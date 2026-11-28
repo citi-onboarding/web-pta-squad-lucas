@@ -94,6 +94,13 @@
   - The behavior already existed, so this is not Red: `./node_modules/.bin/playwright test` against a manual `vite preview` on port 4273 → `32 passed` on the first run, including the two new tests.
   - A one-off script, not versioned, also checked these states at 390 px, in light and dark and on a 500 px tall screen: ERP seller conflict and names loading failure. No horizontal overflow and no axe violation; on the short screen the dialog scrolls vertically.
 
+## 8. CI time zone defect in a test (2026-11-28)
+
+- [x] 8.1 Fix the time zone pin of `src/app/user-administration.test.tsx`, authorized by João. No production code, scenario or expected value changed.
+  - CI of the pull request (UTC) → `Tests 4 failed | 194 passed (198)`; reproduced locally with `TZ=UTC ./node_modules/.bin/vitest run`. Every earlier local run used a UTC-3 machine zone.
+  - Cause: the test set `process.env.TZ` in `beforeAll`, after the import had already created the date formatter. It now sets it in `vi.hoisted`.
+  - `./node_modules/.bin/vitest run` with `TZ=UTC`, `TZ=America/Maceio` and `TZ=Asia/Tokyo` → `Tests 198 passed (198)` in each.
+
 ## 4. Consolidation
 
 - [x] 4.1 Run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm build` and `pnpm test:e2e`. Use `./node_modules/.bin/` if `pnpm` is unavailable, and record which command ran.

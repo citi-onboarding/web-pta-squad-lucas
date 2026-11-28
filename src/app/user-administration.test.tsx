@@ -1,7 +1,7 @@
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createQueryClient } from "@/shared/lib/query/create-query-client";
 import { server } from "@/shared/testing/msw/server";
@@ -26,10 +26,14 @@ import {
 
 const serverReason =
   "O servidor não conseguiu responder corretamente. Tente novamente em instantes.";
-const originalTimeZone = process.env.TZ;
+// The date formatter reads the zone when it is imported, so the zone has to be
+// pinned before the imports run.
+const originalTimeZone = vi.hoisted(() => {
+  const previous = process.env.TZ;
 
-beforeAll(() => {
   process.env.TZ = "America/Maceio";
+
+  return previous;
 });
 
 afterAll(() => {
