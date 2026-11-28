@@ -21,8 +21,10 @@ Skip it for routine implementation details, formatting choices, or a local and r
 
 ## Index
 
-| Number | Title | Status | Superseded by |
-| ------ | ----- | ------ | ------------- |
+| Number | Title                                                                                                                                             | Status   | Superseded by |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | ------------- |
+| 0002   | [Hold the provisional admin token in memory only](0002-provisional-in-memory-admin-token.md)                                                      | Proposed | —             |
+| 0001   | [Place the ERP sync badge in its feature and provide the API client through context](0001-erp-sync-feature-placement-and-api-client-provision.md) | Proposed | —             |
 
 <!--
 Add one row per ADR, newest first.

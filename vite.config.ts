@@ -3,6 +3,9 @@ import react from "@vitejs/plugin-react";
 import { fileURLToPath } from "node:url";
 import { configDefaults, defineConfig } from "vitest/config";
 
+// Tests render dates in a fixed zone; scripts that set TZ themselves keep control.
+process.env.TZ ??= "America/Maceio";
+
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: {

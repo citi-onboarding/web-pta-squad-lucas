@@ -1,31 +1,57 @@
 import { render, screen } from "@testing-library/react";
+import { http, HttpResponse } from "msw";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
+
+import { server } from "@/shared/testing/msw/server";
+import { apiUrl } from "@/shared/testing/test-api-client";
+import { TestProviders } from "@/shared/testing/test-providers";
 
 import { routes } from "./router";
 
-describe("application router", () => {
-  it("renders the home route", () => {
-    const router = createMemoryRouter(routes, { initialEntries: ["/"] });
+const SYNCED_MESSAGE =
+  /Sincronizado com o ERP em \d{2}\/\d{2}\/\d{4} \d{2}:\d{2}/;
 
-    render(<RouterProvider router={router} />);
+function renderRoute(path: string) {
+  const router = createMemoryRouter(routes, { initialEntries: [path] });
+
+  return render(
+    <TestProviders>
+      <RouterProvider router={router} />
+    </TestProviders>,
+  );
+}
+
+describe("application router", () => {
+  beforeEach(() => {
+    server.use(
+      http.get(apiUrl("api/v1/sync/status"), () =>
+        HttpResponse.json({
+          lastSuccessfulSyncAt: "2026-11-27T17:05:00.000Z",
+          running: false,
+          erpAvailable: true,
+        }),
+      ),
+    );
+  });
+
+  it("renders the home route with the sync status on top", async () => {
+    renderRoute("/");
 
     expect(
       screen.getByRole("heading", {
         name: /start with enforced architecture/i,
       }),
     ).toBeInTheDocument();
+    expect(await screen.findByText(SYNCED_MESSAGE)).toBeInTheDocument();
   });
 
-  it("renders the not-found route", () => {
-    const router = createMemoryRouter(routes, {
-      initialEntries: ["/missing-route"],
-    });
-
-    render(<RouterProvider router={router} />);
+  it("renders the not-found route with the sync status on top", async () => {
+    renderRoute("/missing-route");
 
     expect(
       screen.getByRole("heading", { name: "Page not found" }),
     ).toBeInTheDocument();
+    expect(await screen.findByText(SYNCED_MESSAGE)).toBeInTheDocument();
   });
 });
