@@ -17,7 +17,7 @@ export const routes: RouteObject[] = [
         errorElement: <RouteErrorPage />,
       },
       {
-        path: "/admin/erp-sync",
+        path: "/sincronizacao",
         element: <SyncRunsPage />,
         errorElement: <RouteErrorPage />,
       },

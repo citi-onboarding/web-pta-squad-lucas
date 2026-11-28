@@ -31,7 +31,7 @@ let statusAuthorization: string | null;
 
 function renderPage() {
   const router = createMemoryRouter(routes, {
-    initialEntries: ["/admin/erp-sync"],
+    initialEntries: ["/sincronizacao"],
   });
   const view = render(
     <TestProviders>

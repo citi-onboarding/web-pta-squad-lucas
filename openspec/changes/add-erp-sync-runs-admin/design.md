@@ -100,7 +100,7 @@ The table loads on token submit and on `Tentar novamente`. While any run has
   on it.
 - [Contract not merged] → Strict schema makes a drift visible as an error state
   instead of wrong labels.
-- [Anyone can open `/admin/erp-sync`] → The screen shows nothing without a
+- [Anyone can open `/sincronizacao`] → The screen shows nothing without a
   valid token; the backend is the authority.
 
 ## Migration Plan
@@ -115,5 +115,5 @@ Approved by the requester: token option A; "Sincronizar agora" stays out of this
 slice; `PARTIAL` → `Parcial`; the `FAILED` label promises a retry (the backend
 retries every 30 minutes); `errorDetail` shown as plain, truncated text (200
 characters is the limit chosen here — adjust if the requester wants another);
-route `/admin/erp-sync` and the `Tipo` labels as proposed; 10-second refresh only
+route `/sincronizacao` and the `Tipo` labels as proposed; 10-second refresh only
 while a run is in progress.

@@ -53,7 +53,7 @@ test("asks for the admin token, lists the runs, and forgets the token on reload"
   page,
 }) => {
   await stubApi(page);
-  await page.goto("/admin/erp-sync");
+  await page.goto("/sincronizacao");
 
   await expect(
     page.getByRole("heading", { level: 1, name: "Sincronização com o ERP" }),
@@ -94,7 +94,7 @@ test("asks for the admin token, lists the runs, and forgets the token on reload"
 
 test("shows the rejection message for a wrong token", async ({ page }) => {
   await stubApi(page);
-  await page.goto("/admin/erp-sync");
+  await page.goto("/sincronizacao");
 
   await page.getByLabel("Token de administrador").fill("wrong");
   await page.getByRole("button", { name: "Carregar execuções" }).click();

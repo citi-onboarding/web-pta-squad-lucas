@@ -13,14 +13,14 @@
 - [x] 2.3 Write unit tests for the `kind` / `result` label maps, including that the `RATE_LIMITED` label contains no duration
 - [x] 2.4 Write render tests for the screen: token field without request, table columns and rows, empty list, `401` clears token and shows message, `500` + `Tentar novamente`, contract error
 - [x] 2.5 Write tests that the token is not written to `localStorage`, `sessionStorage`, `document.cookie`, or the URL, and is not sent to `api/v1/sync/status`
-- [x] 2.6 Write the Playwright + axe test for `/admin/erp-sync` (stubbed endpoint), including reload asking for the token again
+- [x] 2.6 Write the Playwright + axe test for `/sincronizacao` (stubbed endpoint), including reload asking for the token again
 - [x] 2.7 Run the new tests and confirm they fail for the expected reason; record the output
 
 ## 3. Green
 
 - [x] 3.1 Add the in-memory token page state and the admin `ApiClient` composition in `src/app`
 - [x] 3.2 Add runs types, api, queries, label maps, and the screen in `src/features/erp-sync`
-- [x] 3.3 Add the `/admin/erp-sync` route under the shell
+- [x] 3.3 Add the `/sincronizacao` route under the shell
 - [x] 3.4 Run the narrowest tests, then `pnpm test`, until green
 
 ## 4. Refactor

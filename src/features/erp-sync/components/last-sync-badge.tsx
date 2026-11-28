@@ -39,10 +39,7 @@ export function LastSyncBadge() {
 
   return (
     <div className={`w-full ${TONE_CLASSES[getTone(view)]}`}>
-      <p
-        className="mx-auto w-full max-w-5xl px-6 py-3 text-sm sm:px-10"
-        role="status"
-      >
+      <p className="mx-auto w-full max-w-5xl px-4 py-3 text-sm" role="status">
         {getSyncStatusMessage(view, now)}
       </p>
     </div>

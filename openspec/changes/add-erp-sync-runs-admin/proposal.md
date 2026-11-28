@@ -7,7 +7,7 @@ ERP" screen for this. Slice 2 of 2; it builds on `add-erp-sync-status-badge`.
 
 ## What Changes
 
-- Add the administrator screen `Sincronização com o ERP` at `/admin/erp-sync`.
+- Add the administrator screen `Sincronização com o ERP` at `/sincronizacao`.
 - Ask for the provisional admin token on that screen and keep it in memory only
   — never in `localStorage`, `sessionStorage`, cookies, the URL, the bundle, or
   logs. It is gone after a reload or when the tab closes.

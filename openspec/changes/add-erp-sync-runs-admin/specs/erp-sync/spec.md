@@ -8,11 +8,11 @@ reachable, and gives administrators visibility into synchronization runs.
 ### Requirement: Administrator sync screen
 
 The web app SHALL provide a screen titled `Sincronização com o ERP` at
-`/admin/erp-sync`, rendered inside the application shell.
+`/sincronizacao`, rendered inside the application shell.
 
 #### Scenario: Opening the screen
 
-- **WHEN** a user opens `/admin/erp-sync`
+- **WHEN** a user opens `/sincronizacao`
 - **THEN** the screen shows a level-1 heading `Sincronização com o ERP`
 
 ### Requirement: Admin token is requested and kept in memory only
@@ -25,7 +25,7 @@ gone and the screen SHALL ask for it again.
 
 #### Scenario: Screen opened without a token
 
-- **WHEN** a user opens `/admin/erp-sync` for the first time in the tab
+- **WHEN** a user opens `/sincronizacao` for the first time in the tab
 - **THEN** the token field is shown and no request to `api/v1/sync/runs` is made
 
 #### Scenario: Token is not persisted

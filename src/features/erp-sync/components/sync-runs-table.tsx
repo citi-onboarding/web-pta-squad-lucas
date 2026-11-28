@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
+import type { ReactNode } from "react";
 
 import { ApiError } from "@/shared/lib/api/errors";
 import type { ApiClient } from "@/shared/lib/api/create-client";
@@ -12,6 +13,26 @@ import {
   truncateErrorDetail,
 } from "../lib/sync-run-labels";
 import { syncRunsQueryOptions } from "../queries/sync-runs-query";
+
+const columns = ["Início", "Tipo", "Resultado", "Detalhe"] as const;
+const gridClassName =
+  "md:grid md:grid-cols-[10rem_9rem_12rem_minmax(0,1fr)] md:gap-3";
+
+function Cell({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <>
+      <span
+        aria-hidden="true"
+        className="text-xs text-zinc-600 md:hidden dark:text-zinc-400"
+      >
+        {label}
+      </span>
+      <div className="[overflow-wrap:anywhere]" role="cell">
+        {children}
+      </div>
+    </>
+  );
+}
 
 type SyncRunsTableProps = {
   client: ApiClient;
@@ -39,7 +60,7 @@ export function SyncRunsTable({ client, onTokenRejected }: SyncRunsTableProps) {
       <div className="mt-6">
         <p role="alert">Não foi possível carregar as execuções.</p>
         <button
-          className="mt-3 rounded-full border border-zinc-300 px-4 py-2 text-sm font-medium dark:border-zinc-700"
+          className="mt-3 rounded-md border border-zinc-500 px-4 py-2"
           onClick={() => void refetch()}
           type="button"
         >
@@ -62,46 +83,44 @@ export function SyncRunsTable({ client, onTokenRejected }: SyncRunsTableProps) {
   }
 
   return (
-    <table className="mt-6 w-full border-collapse text-left text-sm">
-      <caption className="sr-only">
-        Execuções da sincronização com o ERP
-      </caption>
-      <thead>
-        <tr className="border-b border-zinc-300 dark:border-zinc-700">
-          <th className="py-2 pr-4 font-semibold" scope="col">
-            Início
-          </th>
-          <th className="py-2 pr-4 font-semibold" scope="col">
-            Tipo
-          </th>
-          <th className="py-2 pr-4 font-semibold" scope="col">
-            Resultado
-          </th>
-          <th className="py-2 font-semibold" scope="col">
-            Detalhe
-          </th>
-        </tr>
-      </thead>
-      <tbody>
+    <div
+      aria-label="Execuções da sincronização com o ERP"
+      className="mt-6 text-sm"
+      role="table"
+    >
+      <div role="rowgroup">
+        <div
+          className={`sr-only md:not-sr-only md:border-b md:border-zinc-500 md:pb-2 md:font-semibold ${gridClassName}`}
+          role="row"
+        >
+          {columns.map((column) => (
+            <div key={column} role="columnheader">
+              {column}
+            </div>
+          ))}
+        </div>
+      </div>
+      <div role="rowgroup">
         {data.map((run) => (
-          <tr
-            className="border-b border-zinc-200 align-top dark:border-zinc-800"
+          <div
+            className={`flex flex-col gap-1 border-b border-zinc-300 py-3 md:items-start dark:border-zinc-700 ${gridClassName}`}
             key={run.id}
+            role="row"
           >
-            <td className="py-2 pr-4">{formatDateTime(run.startedAt)}</td>
-            <td className="py-2 pr-4">{getKindLabel(run.kind)}</td>
-            <td className="py-2 pr-4">{getResultLabel(run.result)}</td>
-            <td className="py-2">
+            <Cell label="Início">{formatDateTime(run.startedAt)}</Cell>
+            <Cell label="Tipo">{getKindLabel(run.kind)}</Cell>
+            <Cell label="Resultado">{getResultLabel(run.result)}</Cell>
+            <Cell label="Detalhe">
               <span>{getCountsLabel(run.recordsRead, run.recordsChanged)}</span>
               {run.errorDetail ? (
-                <span className="mt-1 block break-words whitespace-pre-wrap text-zinc-600 dark:text-zinc-400">
+                <span className="mt-1 block [overflow-wrap:anywhere] whitespace-pre-wrap text-zinc-600 dark:text-zinc-400">
                   {truncateErrorDetail(run.errorDetail)}
                 </span>
               ) : null}
-            </td>
-          </tr>
+            </Cell>
+          </div>
         ))}
-      </tbody>
-    </table>
+      </div>
+    </div>
   );
 }

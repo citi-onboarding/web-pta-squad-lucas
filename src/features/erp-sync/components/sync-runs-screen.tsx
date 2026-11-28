@@ -40,10 +40,8 @@ export function SyncRunsScreen({
   }, [forgetRuns, onTokenRejected]);
 
   return (
-    <main className="mx-auto w-full max-w-5xl px-6 py-10 sm:px-10">
-      <h1 className="text-3xl font-semibold tracking-tight text-zinc-950 dark:text-zinc-50">
-        Sincronização com o ERP
-      </h1>
+    <main className="mx-auto min-h-screen w-full max-w-5xl px-4 py-10">
+      <h1 className="text-2xl font-semibold">Sincronização com o ERP</h1>
       {client ? (
         <SyncRunsTable client={client} onTokenRejected={handleRejected} />
       ) : (
