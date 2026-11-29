@@ -10,6 +10,12 @@ import { SyncRunsPage } from "./routes/sync-runs-page";
 export const routes: RouteObject[] = [
   {
     element: <AppLayout />,
+    // Outside the shell there is nothing to share the screen with.
+    errorElement: (
+      <div className="flex min-h-screen flex-col">
+        <RouteErrorPage />
+      </div>
+    ),
     children: [
       {
         path: "/",

@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import type { ReactNode } from "react";
 
 import { ApiError } from "@/shared/lib/api/errors";
@@ -44,6 +44,21 @@ export function SyncRunsTable({ client, onTokenRejected }: SyncRunsTableProps) {
     syncRunsQueryOptions(client),
   );
   const rejected = error instanceof ApiError && error.status === 401;
+  const focusTarget = useRef<HTMLElement | null>(null);
+  const view = rejected
+    ? "rejected"
+    : isError
+      ? "error"
+      : !data
+        ? "loading"
+        : data.length === 0
+          ? "empty"
+          : "table";
+
+  // The token form disappears on submit, so focus follows to what replaces it.
+  useEffect(() => {
+    focusTarget.current?.focus();
+  }, [view]);
 
   useEffect(() => {
     if (rejected) {
@@ -57,7 +72,13 @@ export function SyncRunsTable({ client, onTokenRejected }: SyncRunsTableProps) {
 
   if (isError) {
     return (
-      <div className="mt-6">
+      <div
+        className="mt-6"
+        ref={(element) => {
+          focusTarget.current = element;
+        }}
+        tabIndex={-1}
+      >
         <p role="alert">Não foi possível carregar as execuções.</p>
         <button
           className="mt-3 rounded-md border border-zinc-500 px-4 py-2"
@@ -72,21 +93,42 @@ export function SyncRunsTable({ client, onTokenRejected }: SyncRunsTableProps) {
 
   if (!data) {
     return (
-      <p className="mt-6" role="status">
+      <p
+        className="mt-6"
+        ref={(element) => {
+          focusTarget.current = element;
+        }}
+        role="status"
+        tabIndex={-1}
+      >
         Carregando execuções…
       </p>
     );
   }
 
   if (data.length === 0) {
-    return <p className="mt-6">Nenhuma execução registrada.</p>;
+    return (
+      <p
+        className="mt-6"
+        ref={(element) => {
+          focusTarget.current = element;
+        }}
+        tabIndex={-1}
+      >
+        Nenhuma execução registrada.
+      </p>
+    );
   }
 
   return (
     <div
       aria-label="Execuções da sincronização com o ERP"
       className="mt-6 text-sm"
+      ref={(element) => {
+        focusTarget.current = element;
+      }}
       role="table"
+      tabIndex={-1}
     >
       <div role="rowgroup">
         <div

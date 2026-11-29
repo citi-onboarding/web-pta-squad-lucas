@@ -1,3 +1,4 @@
+import { QueryClient } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import type { JsonBodyType } from "msw";
@@ -126,11 +127,23 @@ describe("LastSyncBadge", () => {
           : new HttpResponse(null, { status: 500 });
       }),
     );
-    renderBadge();
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    render(
+      <TestProviders queryClient={queryClient}>
+        <LastSyncBadge />
+      </TestProviders>,
+    );
 
     await screen.findByText("Sincronizado com o ERP em 27/11/2026 14:05");
     await vi.advanceTimersByTimeAsync(60_000);
-    await vi.waitFor(() => expect(calls).toBe(2));
+    // The refresh must really have failed before the message is checked.
+    await vi.waitFor(() =>
+      expect(queryClient.getQueryState(["erp-sync", "status"])?.status).toBe(
+        "error",
+      ),
+    );
 
     expect(
       screen.getByText("Sincronizado com o ERP em 27/11/2026 14:05"),

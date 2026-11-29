@@ -45,6 +45,20 @@ test("shows the sync status on the not-found route", async ({ page }) => {
   );
 });
 
+test("does not add a scroll below the badge on a short page", async ({
+  page,
+}) => {
+  await stubStatus(page, SYNCED);
+  await page.goto("/missing-route");
+  await expect(page.getByRole("status")).toContainText("Sincronizado");
+
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollHeight - window.innerHeight,
+  );
+
+  expect(overflow).toBeLessThanOrEqual(0);
+});
+
 test("shows the outage message when the ERP is down", async ({ page }) => {
   await stubStatus(page, { ...SYNCED, erpAvailable: false });
   await page.goto("/");

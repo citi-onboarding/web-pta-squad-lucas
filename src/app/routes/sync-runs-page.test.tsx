@@ -1,4 +1,5 @@
-import { render, screen } from "@testing-library/react";
+import { QueryClient } from "@tanstack/react-query";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
@@ -29,12 +30,12 @@ let runsAuthorization: string | null;
 let runsRequests: number;
 let statusAuthorization: string | null;
 
-function renderPage() {
+function renderPage(queryClient?: QueryClient) {
   const router = createMemoryRouter(routes, {
     initialEntries: ["/sincronizacao"],
   });
   const view = render(
-    <TestProviders>
+    <TestProviders queryClient={queryClient}>
       <RouterProvider router={router} />
     </TestProviders>,
   );
@@ -74,6 +75,7 @@ describe("administrator sync page", () => {
   });
 
   afterEach(() => {
+    vi.useRealTimers();
     vi.restoreAllMocks();
   });
 
@@ -148,14 +150,132 @@ describe("administrator sync page", () => {
     }
   });
 
-  it("does not show rows fetched with a previous token to a new token", async () => {
+  it("does not show rows fetched with a previous token once it is rejected and a new token is tried", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let rejectAll = false;
+    server.use(
+      http.get(RUNS_URL, () =>
+        rejectAll
+          ? new HttpResponse(null, { status: 401 })
+          : // A run in progress makes the list refresh every 10 seconds.
+            HttpResponse.json([{ ...RUN, result: null, finishedAt: null }]),
+      ),
+    );
     renderPage();
-    await submitToken("wrong-token-999");
+
+    await submitToken();
+    expect(await screen.findByRole("table")).toBeInTheDocument();
+    expect(screen.getByText("120 lidos · 7 alterados")).toBeInTheDocument();
+
+    rejectAll = true;
+    await vi.advanceTimersByTimeAsync(10_000);
     await screen.findByText(/Token recusado/);
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("120 lidos · 7 alterados"),
+    ).not.toBeInTheDocument();
+
+    await submitToken("second-token-456");
+    expect(
+      screen.queryByText("120 lidos · 7 alterados"),
+    ).not.toBeInTheDocument();
+    await screen.findByText(/Token recusado/);
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("120 lidos · 7 alterados"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("stops refreshing once the run in progress has finished", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let calls = 0;
+    server.use(
+      http.get(RUNS_URL, () => {
+        calls += 1;
+        return HttpResponse.json([
+          calls === 1 ? { ...RUN, result: null, finishedAt: null } : RUN,
+        ]);
+      }),
+    );
+    renderPage();
+
+    await submitToken();
+    expect(await screen.findByText("Em andamento")).toBeInTheDocument();
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(await screen.findByText("OK")).toBeInTheDocument();
+    expect(calls).toBe(2);
+
+    await vi.advanceTimersByTimeAsync(60_000);
+
+    expect(calls).toBe(2);
+  });
+
+  it("still renders the page and loads the runs when the status endpoint fails", async () => {
+    server.use(
+      http.get(STATUS_URL, () => new HttpResponse(null, { status: 500 })),
+    );
+    renderPage();
+
+    expect(
+      await screen.findByRole("heading", {
+        level: 1,
+        name: "Sincronização com o ERP",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByText("Status da sincronização indisponível"),
+    ).toBeInTheDocument();
 
     await submitToken();
 
     expect(await screen.findByRole("table")).toBeInTheDocument();
-    expect(runsAuthorization).toBe(`Bearer ${TOKEN}`);
+  });
+
+  it("forgets the runs from the cache once the screen is left", async () => {
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const { router } = renderPage(queryClient);
+
+    await submitToken();
+    await screen.findByRole("table");
+    expect(queryClient.getQueryData(["erp-sync", "runs"])).toBeDefined();
+
+    await router.navigate("/");
+
+    await waitFor(() =>
+      expect(queryClient.getQueryData(["erp-sync", "runs"])).toBeUndefined(),
+    );
+  });
+
+  it("moves focus to the token field after the token is rejected", async () => {
+    renderPage();
+
+    await submitToken("wrong-token-999");
+
+    await screen.findByText(/Token recusado/);
+    expect(screen.getByLabelText("Token de administrador")).toHaveFocus();
+  });
+
+  it("moves focus to the loading status and then to the table after a token is submitted", async () => {
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    server.use(
+      http.get(RUNS_URL, async () => {
+        await gate;
+        return HttpResponse.json([RUN]);
+      }),
+    );
+    renderPage();
+
+    await submitToken();
+
+    expect(await screen.findByText("Carregando execuções…")).toHaveFocus();
+
+    release();
+
+    expect(await screen.findByRole("table")).toHaveFocus();
   });
 });

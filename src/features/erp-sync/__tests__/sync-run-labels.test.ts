@@ -47,6 +47,16 @@ describe("truncateErrorDetail", () => {
     expect(truncateErrorDetail("x".repeat(200))).toBe("x".repeat(200));
   });
 
+  it("cuts by characters, never splitting an emoji at the cut", () => {
+    const detail = `${"x".repeat(199)}😀${"y".repeat(10)}`;
+
+    expect(truncateErrorDetail(detail)).toBe(`${"x".repeat(199)}😀…`);
+  });
+
+  it("keeps an emoji-only text of exactly 200 characters unchanged", () => {
+    expect(truncateErrorDetail("😀".repeat(200))).toBe("😀".repeat(200));
+  });
+
   it("cuts longer text to 200 characters and appends an ellipsis", () => {
     expect(truncateErrorDetail("x".repeat(500))).toBe(`${"x".repeat(200)}…`);
   });

@@ -36,6 +36,7 @@ describe("syncRunsQueryOptions", () => {
 
     expect(options.queryKey).toEqual(["erp-sync", "runs"]);
     expect(options.retry).toBe(false);
+    expect(options.gcTime).toBe(0);
     await options.queryFn?.({} as never);
     expect(request).toHaveBeenCalledWith(
       "api/v1/sync/runs",

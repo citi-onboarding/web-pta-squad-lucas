@@ -14,6 +14,8 @@ export function syncRunsQueryOptions(client: ApiClient) {
     queryKey: SYNC_RUNS_QUERY_KEY,
     queryFn: () => getSyncRuns(client),
     retry: false,
+    // Admin rows must not outlive the screen that asked for them.
+    gcTime: 0,
     refetchInterval: (query) =>
       query.state.data?.some((run) => run.result === null)
         ? RUNNING_REFRESH_MS

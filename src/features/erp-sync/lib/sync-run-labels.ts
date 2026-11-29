@@ -23,7 +23,10 @@ export function getCountsLabel(recordsRead: number, recordsChanged: number) {
 }
 
 export function truncateErrorDetail(detail: string) {
-  return detail.length > MAX_ERROR_DETAIL_LENGTH
-    ? `${detail.slice(0, MAX_ERROR_DETAIL_LENGTH)}…`
+  // Count characters, not UTF-16 units, so an emoji is never cut in half.
+  const characters = Array.from(detail);
+
+  return characters.length > MAX_ERROR_DETAIL_LENGTH
+    ? `${characters.slice(0, MAX_ERROR_DETAIL_LENGTH).join("")}…`
     : detail;
 }

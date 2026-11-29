@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { FormEvent } from "react";
 
 type AdminTokenFormProps = {
@@ -8,7 +8,15 @@ type AdminTokenFormProps = {
 
 export function AdminTokenForm({ rejected, onSubmit }: AdminTokenFormProps) {
   const inputId = useId();
+  const inputRef = useRef<HTMLInputElement>(null);
   const [value, setValue] = useState("");
+
+  // The form is shown again after a rejection, so the field is where to retype.
+  useEffect(() => {
+    if (rejected) {
+      inputRef.current?.focus();
+    }
+  }, [rejected]);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -36,6 +44,7 @@ export function AdminTokenForm({ rejected, onSubmit }: AdminTokenFormProps) {
         autoComplete="off"
         className="mt-1 block w-full rounded-md border border-zinc-500 bg-transparent px-3 py-2"
         id={inputId}
+        ref={inputRef}
         onChange={(event) => setValue(event.target.value)}
         type="password"
         value={value}

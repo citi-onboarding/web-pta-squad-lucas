@@ -5,7 +5,7 @@ import { createBrowserApiClient } from "@/shared/lib/api/client";
 
 // Provisional until login (F01) exists: the admin token lives only in this
 // component's state, so a reload or leaving the screen forgets it. It is never
-// written to a browser store, the URL, or logs. See ADR-0002.
+// written to a browser store, the URL, or logs. See ADR-0004.
 export function SyncRunsPage() {
   const [token, setToken] = useState<string | null>(null);
   const [tokenRejected, setTokenRejected] = useState(false);
