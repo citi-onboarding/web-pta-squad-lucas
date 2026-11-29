@@ -28,10 +28,12 @@ to date as the change evolves.
 
 ## Index
 
-| Change ID                                                         | Title                                       | Status      | Related ADRs |
-| ----------------------------------------------------------------- | ------------------------------------------- | ----------- | ------------ |
-| [s1-04-web-user-administration](s1-04-web-user-administration.md) | Web user administration and invitation page | in-progress | ADR-0002     |
-| [s1-04-web-authentication](s1-04-web-authentication.md)           | Web sign-in, role access and sign-out       | in-progress | ADR-0001     |
+| Change ID                                                         | Title                                       | Status      | Related ADRs       |
+| ----------------------------------------------------------------- | ------------------------------------------- | ----------- | ------------------ |
+| [add-erp-sync-runs-admin](add-erp-sync-runs-admin.md)             | ERP sync runs screen for administrators     | in-progress | ADR-0004, ADR-0003 |
+| [add-erp-sync-status-badge](add-erp-sync-status-badge.md)         | ERP sync status badge on every screen       | in-progress | ADR-0003           |
+| [s1-04-web-user-administration](s1-04-web-user-administration.md) | Web user administration and invitation page | in-progress | ADR-0002           |
+| [s1-04-web-authentication](s1-04-web-authentication.md)           | Web sign-in, role access and sign-out       | in-progress | ADR-0001           |
 
 <!--
 Add one row per change doc.
