@@ -1,5 +1,5 @@
 ---
-title: ADR-0001
+title: ADR-0003
 status: proposed
 date: 2026-11-27
 owners: []
@@ -8,7 +8,7 @@ supersedes: null
 superseded_by: null
 ---
 
-# 0001: Place the ERP sync badge in its feature and provide the API client through context
+# 0003: Place the ERP sync badge in its feature and provide the API client through context
 
 ## Context
 

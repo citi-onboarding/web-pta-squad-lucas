@@ -61,6 +61,6 @@ recordsChanged, errorDetail | null }>` from backend PR `S1-03-erp-sync`
   the requester); the UI does not state that interval.
 - **Code:** new route in `src/app`, new screen, schema, fetcher, and query in
   `src/features/erp-sync`, an in-memory admin token holder composed in
-  `src/app` (ADR-0002). Unit tests with MSW; Playwright + axe for the new route. ADR for
+  `src/app` (ADR-0004). Unit tests with MSW; Playwright + axe for the new route. ADR for
   the provisional token handling.
 - **Dependencies:** none added.

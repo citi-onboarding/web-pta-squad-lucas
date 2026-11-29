@@ -76,6 +76,7 @@ The table SHALL have the columns `Início`, `Tipo`, `Resultado`, and `Detalhe`.
 #### Scenario: Manual run with error detail
 
 - **WHEN** a run has `kind` `MANUAL`, `result` `FAILED`, `recordsRead` 0, `recordsChanged` 0, and `errorDetail` `ERP timeout`
+- **THEN** its row shows `Pedida por alguém` and the detail `0 lidos · 0 alterados` followed by `ERP timeout`
 
 #### Scenario: Error detail is plain text
 
@@ -86,7 +87,6 @@ The table SHALL have the columns `Início`, `Tipo`, `Resultado`, and `Detalhe`.
 
 - **WHEN** a run has an `errorDetail` of 500 characters
 - **THEN** the row shows its first 200 characters followed by `…`
-- **THEN** its row shows `Pedida por alguém` and the detail `0 lidos · 0 alterados` followed by `ERP timeout`
 
 ### Requirement: Result labels
 
@@ -114,6 +114,24 @@ The `RATE_LIMITED` label MUST NOT state or imply a specific waiting time.
 
 - **WHEN** a run has `result` `PARTIAL`
 - **THEN** its row shows `Parcial`
+
+### Requirement: Runs refresh while a run is in progress
+
+While the list contains a run whose `result` is `null`, the screen SHALL request
+the runs again every 10 seconds. When no run is in progress, the screen MUST NOT
+refresh the list on its own.
+
+#### Scenario: A run in progress refreshes the list
+
+- **GIVEN** the list contains a run with `result` `null`
+- **WHEN** 10 seconds pass
+- **THEN** the runs are requested again
+
+#### Scenario: No run in progress means no refresh
+
+- **GIVEN** every run in the list has a `result`
+- **WHEN** 10 seconds pass
+- **THEN** the runs are not requested again
 
 ### Requirement: Loading state
 

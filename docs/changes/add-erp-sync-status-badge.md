@@ -4,7 +4,7 @@ date: 2026-11-28
 status: in-progress
 owners: []
 tags: [erp-sync, status, layout]
-related_adrs: [ADR-0001]
+related_adrs: [ADR-0003]
 openspec_change: openspec/changes/add-erp-sync-status-badge/
 ---
 
@@ -27,15 +27,21 @@ and says plainly when the ERP is down.
   an `Outlet`, and the existing routes are nested under it so one top area is
   shared by all of them.
 - One browser `ApiClient` is created in `src/app/providers.tsx` and provided
-  through `src/shared/lib/api/api-client-context.ts` (see ADR-0001).
+  through `src/shared/lib/api/api-client-context.ts` (see ADR-0003).
 - The badge file lives in `src/features/erp-sync/components/last-sync-badge.tsx`
   instead of `src/shared/components`, because `architecture.md` forbids domain
-  code in shared (see ADR-0001).
+  code in shared (see ADR-0003).
 - The badge container and typography follow the sign-in and users pages of the
   F01 work (`max-w-5xl px-4`, `text-sm`). The outage state keeps its own amber
   band so it stays clearly visible.
 - Playwright is pinned to `pt-BR` and `America/Maceio`, and `vite.config.ts` sets
-  `TZ` for tests, so rendered dates are deterministic.
+  `TZ` only when running under Vitest, so rendered dates are deterministic in
+  tests while `vite dev`, `build`, and `preview` keep the real zone.
+- The shell is a flex column (`min-h-screen`) and the pages use `flex-1` instead
+  of their own `min-h-screen`, so the badge no longer adds a scroll the height of
+  the badge below short pages. The layout route has its own `errorElement`.
+- `TestProviders` accepts an optional `queryClient` so a test can observe the
+  query state.
 
 ## Resulting behavior
 
@@ -48,8 +54,11 @@ and says plainly when the ERP is down.
   in the spec.
 - The status is refreshed every 60 seconds; a failed refresh keeps the last good
   message.
-- The badge appears on `/` and on the not-found route. The route error page
-  replaces the shell and does not show it (out of scope in the proposal).
+- The badge appears on `/` and on the not-found route. When a child route throws,
+  the route error page is shown inside the shell and the badge stays visible
+  above it, because the `errorElement` sits on the child routes. If the shell
+  itself throws, the layout route's own `errorElement` shows the route error page
+  without the badge.
 - The `running` field is validated but not displayed.
 
 ## Impact
@@ -71,18 +80,18 @@ and says plainly when the ERP is down.
 
 All commands ran on branch `S1-03-erp-sync` on 2026-11-28.
 
-| Command                                           | Result                                                                                                  |
-| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `pnpm lint`                                       | exit 0, no findings                                                                                     |
-| `pnpm test:coverage`                              | exit 0; Test Files 29 passed (29); Tests 136 passed (136)                                               |
-| `pnpm test:coverage` (summary)                    | Statements 98.82% (253/256); Branches 95.71% (134/140); Functions 98.8% (83/84); Lines 98.79% (245/248) |
-| `pnpm build` (`pnpm typecheck && vite build`)     | exit 0; 206 modules transformed; `dist/assets/index-BXZt_5kZ.js` 444.27 kB, gzip 136.93 kB              |
-| `pnpm test:datetime-timezones`                    | exit 0; Test Files 1 passed (1); Tests 4 passed (4) in each of the two time zones it runs               |
-| `pnpm test:e2e`                                   | exit 0; 8 passed (9.7s), including the badge on `/`, on the not-found route, and the outage message     |
-| `pnpm verify`                                     | exit 0 (typecheck, lint, 136 tests, spec validation, skills check)                                      |
-| `pnpm spec:validate`, part of `verify`            | `change/add-erp-sync-status-badge` passed; Totals: 2 passed, 0 failed (2 items)                         |
-| `pnpm format:check`                               | **exit 1**: "Code style issues found in 53 files" (see Not verified)                                    |
-| `pnpm exec prettier --check --end-of-line auto .` | "All matched files use Prettier code style!"                                                            |
+| Command                                           | Result                                                                                                                               |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `pnpm lint`                                       | exit 0, no findings                                                                                                                  |
+| `pnpm test:coverage`                              | exit 0; Test Files 29 passed (29); Tests 145 passed (145)                                                                            |
+| `pnpm test:coverage` (summary)                    | Statements 98.88% (267/270); Branches 96.05% (146/152); Functions 98.88% (89/90); Lines 98.85% (259/262)                             |
+| `pnpm build` (`pnpm typecheck && vite build`)     | exit 0; 206 modules transformed; `dist/assets/index-B9DZPpjT.js` 444.77 kB, gzip 137.07 kB                                           |
+| `pnpm test:datetime-timezones`                    | exit 0; Test Files 1 passed (1); Tests 4 passed (4) in each of the two time zones it runs                                            |
+| `pnpm test:e2e`                                   | exit 0; 9 passed (9.1s), including the badge on `/`, on the not-found route, the outage message, and no extra scroll on a short page |
+| `pnpm verify`                                     | exit 0 (typecheck, lint, 145 tests, spec validation, skills check)                                                                   |
+| `pnpm spec:validate`, part of `verify`            | `change/add-erp-sync-status-badge` passed; Totals: 2 passed, 0 failed (2 items)                                                      |
+| `pnpm format:check`                               | **exit 1**: "Code style issues found in 52 files" (see Not verified)                                                                 |
+| `pnpm exec prettier --check --end-of-line auto .` | "All matched files use Prettier code style!"                                                                                         |
 
 Test counts are for the whole repository; they are not split per change.
 
@@ -98,12 +107,12 @@ ERP); screenshots attached to the PR description:
 
 Not verified:
 
-- `pnpm format:check` passing as run by CI. Locally it fails on 53 files, all of
+- `pnpm format:check` passing as run by CI. Locally it fails on 52 files, all of
   which have `w/crlf` in `git ls-files --eol` (index `i/lf`), and `core.autocrlf`
   is `true` (system Git config). The same check passes with
   `--end-of-line auto`. It was not run on a clean LF checkout or in CI.
 - Automated coverage of the real backend and the real ERP: none. Only the manual
-  observations below exist, and they have no recorded command output in this
+  observations above exist, and they have no recorded command output in this
   repository.
 - Screenshots: attached to the pull request description; no image is stored in
   the repository. The amber screenshot was taken before the last layout
@@ -118,7 +127,7 @@ Not verified:
 - Design: `openspec/changes/add-erp-sync-status-badge/design.md`
 - Spec: `openspec/changes/add-erp-sync-status-badge/specs/erp-sync/spec.md`
 - Tasks: `openspec/changes/add-erp-sync-status-badge/tasks.md`
-- ADR: `docs/adr/0001-erp-sync-feature-placement-and-api-client-provision.md`
+- ADR: `docs/adr/0003-erp-sync-feature-placement-and-api-client-provision.md`
 - Companion change: `docs/changes/add-erp-sync-runs-admin.md`
 
 ## Usage

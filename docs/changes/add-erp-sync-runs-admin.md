@@ -4,7 +4,7 @@ date: 2026-11-28
 status: in-progress
 owners: []
 tags: [erp-sync, admin, runs]
-related_adrs: [ADR-0002, ADR-0001]
+related_adrs: [ADR-0004, ADR-0003]
 openspec_change: openspec/changes/add-erp-sync-runs-admin/
 ---
 
@@ -21,7 +21,7 @@ read and changed. This change adds the `Sincronização com o ERP` screen.
 - Route `/sincronizacao`, aligned with the F01 menu link, rendered inside the
   application shell from `add-erp-sync-status-badge`.
 - `SyncRunsScreen` asks for a provisional administrator token. The token is
-  held in React memory only (ADR-0002) and replaced by session login once F01 is
+  held in React memory only (ADR-0004) and replaced by session login once F01 is
   merged.
 - `getSyncRuns` calls `GET /api/v1/sync/runs` with `Authorization: Bearer`
   through an `ApiClient` built with `getAuthHeaders`. The response is validated
@@ -39,6 +39,14 @@ read and changed. This change adds the `Sincronização com o ERP` screen.
   four-column grid.
 - The path was changed from `/admin/erp-sync` to `/sincronizacao` in the router,
   the tests, and the OpenSpec artifacts.
+- The runs query uses `gcTime: 0`, so admin rows leave the cache when the screen
+  is left. The query key still has no credential or session counter (see the
+  known limitation in `design.md`).
+- Focus: after a `401` it moves to the token field; after a token is submitted it
+  moves to the loading status and then to the table (or the empty or error
+  message that replaces it).
+- `errorDetail` is truncated by characters (`Array.from`), so an emoji at the cut
+  is never split.
 
 ## Resulting behavior
 
@@ -53,6 +61,8 @@ read and changed. This change adds the `Sincronização com o ERP` screen.
   `Tentar novamente` button.
 - A rate-limited run has a label that promises no retry time.
 - Reloading the page asks for the token again.
+- The page still renders when `GET /api/v1/sync/status` fails; the badge then
+  shows its unavailable message and the runs still load.
 
 ## Impact
 
@@ -75,18 +85,18 @@ read and changed. This change adds the `Sincronização com o ERP` screen.
 
 All commands ran on branch `S1-03-erp-sync` on 2026-11-28.
 
-| Command                                           | Result                                                                                                  |
-| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `pnpm lint`                                       | exit 0, no findings                                                                                     |
-| `pnpm test:coverage`                              | exit 0; Test Files 29 passed (29); Tests 136 passed (136)                                               |
-| `pnpm test:coverage` (summary)                    | Statements 98.82% (253/256); Branches 95.71% (134/140); Functions 98.8% (83/84); Lines 98.79% (245/248) |
-| `pnpm build` (`pnpm typecheck && vite build`)     | exit 0; 206 modules transformed; `dist/assets/index-BXZt_5kZ.js` 444.27 kB, gzip 136.93 kB              |
-| `pnpm test:datetime-timezones`                    | exit 0; Test Files 1 passed (1); Tests 4 passed (4) in each of the two time zones it runs               |
-| `pnpm test:e2e`                                   | exit 0; 8 passed (9.7s), including the token flow, the runs list, and the wrong-token message           |
-| `pnpm verify`                                     | exit 0 (typecheck, lint, 136 tests, spec validation, skills check)                                      |
-| `pnpm spec:validate`, part of `verify`            | `change/add-erp-sync-runs-admin` passed; Totals: 2 passed, 0 failed (2 items)                           |
-| `pnpm format:check`                               | **exit 1**: "Code style issues found in 53 files" (see Not verified)                                    |
-| `pnpm exec prettier --check --end-of-line auto .` | "All matched files use Prettier code style!"                                                            |
+| Command                                           | Result                                                                                                   |
+| ------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `pnpm lint`                                       | exit 0, no findings                                                                                      |
+| `pnpm test:coverage`                              | exit 0; Test Files 29 passed (29); Tests 145 passed (145)                                                |
+| `pnpm test:coverage` (summary)                    | Statements 98.88% (267/270); Branches 96.05% (146/152); Functions 98.88% (89/90); Lines 98.85% (259/262) |
+| `pnpm build` (`pnpm typecheck && vite build`)     | exit 0; 206 modules transformed; `dist/assets/index-B9DZPpjT.js` 444.77 kB, gzip 137.07 kB               |
+| `pnpm test:datetime-timezones`                    | exit 0; Test Files 1 passed (1); Tests 4 passed (4) in each of the two time zones it runs                |
+| `pnpm test:e2e`                                   | exit 0; 9 passed (9.1s), including the token flow, the runs list, and the wrong-token message            |
+| `pnpm verify`                                     | exit 0 (typecheck, lint, 145 tests, spec validation, skills check)                                       |
+| `pnpm spec:validate`, part of `verify`            | `change/add-erp-sync-runs-admin` passed; Totals: 2 passed, 0 failed (2 items)                            |
+| `pnpm format:check`                               | **exit 1**: "Code style issues found in 52 files" (see Not verified)                                     |
+| `pnpm exec prettier --check --end-of-line auto .` | "All matched files use Prettier code style!"                                                             |
 
 Test counts are for the whole repository; they are not split per change.
 
@@ -111,7 +121,7 @@ repository.
 
 Not verified:
 
-- `pnpm format:check` passing as run by CI. Locally it fails on 53 files, all of
+- `pnpm format:check` passing as run by CI. Locally it fails on 52 files, all of
   which have `w/crlf` in `git ls-files --eol` (index `i/lf`), and `core.autocrlf`
   is `true` (system Git config). The same check passes with
   `--end-of-line auto`. It was not run on a clean LF checkout or in CI.
@@ -132,8 +142,8 @@ Not verified:
 - Design: `openspec/changes/add-erp-sync-runs-admin/design.md`
 - Spec: `openspec/changes/add-erp-sync-runs-admin/specs/erp-sync/spec.md`
 - Tasks: `openspec/changes/add-erp-sync-runs-admin/tasks.md`
-- ADRs: `docs/adr/0002-provisional-in-memory-admin-token.md`,
-  `docs/adr/0001-erp-sync-feature-placement-and-api-client-provision.md`
+- ADRs: `docs/adr/0004-provisional-in-memory-admin-token.md`,
+  `docs/adr/0003-erp-sync-feature-placement-and-api-client-provision.md`
 - Companion change: `docs/changes/add-erp-sync-status-badge.md`
 
 ## Usage
@@ -149,10 +159,9 @@ Open `/sincronizacao`, type the administrator token, and choose
   real ERP outage.
 - The provisional token is kept only in React memory and is replaced by session
   login once F01 is merged. Until then the token form stays by decision
-  (ADR-0002).
-- Both ADRs of this branch are numbered 0001 and 0002, as are the two ADRs on the
-  F01 branch. They are not renumbered here; that is to be settled when the F01
-  branch merges.
+  (ADR-0004).
+- The two ADRs of this branch were renumbered to 0003 and 0004 so they do not
+  collide with ADR-0001 and ADR-0002 of the F01 branch.
 - Starting a run from the screen (`POST /api/v1/sync/run`) is out of scope.
 - The change was left `in-progress`: it has not been archived, and archiving
   needs its own explicit confirmation.

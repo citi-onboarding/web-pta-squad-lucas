@@ -31,9 +31,10 @@ runs screen is `add-erp-sync-runs-admin`.
 - Navigation menu, authentication (F01), internationalization, and any change to
   the backend contract.
 - The path `src/shared/components/last-sync-badge.tsx` named in the task: the
-  badge lives in the feature instead (see design.md D2 and ADR-0001).
-- The route error page: it replaces the shell when a route throws and is not
-  covered by "every screen".
+  badge lives in the feature instead (see design.md D2 and ADR-0003).
+- Changing the route error page itself: it stays as it is. The indicator is
+  shown above it when a child route throws, because the error element sits on
+  the child routes inside the shell.
 
 ## Capabilities
 

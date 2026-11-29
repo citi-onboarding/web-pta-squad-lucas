@@ -41,7 +41,7 @@ Relevant facts:
 | D. Nginx or dev proxy injects the header                              | Rejected. Anyone who can load the site becomes admin, and privileged behavior moves into this repository's delivery layer. |
 | E. Backend exchanges the token for an `HttpOnly` cookie               | Best long-term shape, but needs a backend endpoint and CSRF handling — that is F01, out of scope.                          |
 
-Shape of option A (approved; recorded in ADR-0002):
+Shape of option A (approved; recorded in ADR-0004):
 
 - `src/app/routes/sync-runs-page.tsx` keeps `token: string | null` and
   `rejected: boolean` in React state. Leaving the screen or reloading forgets
@@ -61,13 +61,12 @@ Shape of option A (approved; recorded in ADR-0002):
 Rejected alternative inside A: keeping the token in the feature — the F01
 replacement would then need to edit `erp-sync`; composition in `src/app` keeps
 the provisional part in one place.
-the provisional part in one place.
 
 ### D2. Runs schema and query
 
 `types/sync-run.ts`: strict enums for `kind` and `result` (`result` nullable),
-`startedAt` with `z.iso.datetime({ offset: true })` → `parseAbsolute`,
-`finishedAt` nullable likewise, non-negative integers for record counts,
+`startedAt` with `z.string().transform(parseAbsolute)` (a string without `Z` or
+a numeric offset fails validation), `finishedAt` nullable likewise, non-negative integers for record counts,
 `errorDetail: z.string().nullable()`. Unknown enum → `ApiContractError`.
 
 `syncRunsQueryOptions(client)`: key `["erp-sync", "runs"]`, `retry: false` (the
@@ -90,6 +89,15 @@ not part of the contract and may change).
 The table loads on token submit and on `Tentar novamente`. While any run has
 `result: null`, refetch every 10 s; otherwise no polling (approved).
 
+## Known limitation
+
+The runs query key (`["erp-sync", "runs"]`) does not include a credential or a
+session counter, by choice: the token is a secret and keys show in devtools.
+Rows fetched with one token are kept from showing under another only by
+`removeQueries` on submit and on `401`, and by `gcTime: 0` once the screen
+unmounts. If F01 introduces sessions, the key should be revisited so the
+session identity (never the token itself) is part of it.
+
 ## Risks / Trade-offs
 
 - [Token visible to scripts while the tab is open] → Same-origin scripts could
@@ -105,7 +113,7 @@ The table loads on token submit and on `Tentar novamente`. While any run has
 
 ## Migration Plan
 
-Additive. When F01 lands: delete `src/app/admin-token.tsx` and the token field,
+Additive. When F01 lands: delete the token state in `src/app/routes/sync-runs-page.tsx` and the token field,
 and let the auth module supply `getAuthHeaders`. Rollback is reverting the
 change.
 

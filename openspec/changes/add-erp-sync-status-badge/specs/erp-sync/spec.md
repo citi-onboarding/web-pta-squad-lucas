@@ -21,6 +21,16 @@ status SHALL be exposed to assistive technology as a polite live status region.
 - **WHEN** a user opens a route that does not exist
 - **THEN** the not-found screen also shows the sync status message in its top area
 
+#### Scenario: Status stays above the route error page
+
+- **WHEN** a route throws while it is rendered inside the application shell
+- **THEN** the route error page is shown and the sync status message stays in the top area above it
+
+#### Scenario: Shell failure shows the route error page
+
+- **WHEN** the application shell itself throws
+- **THEN** the route error page is shown
+
 ### Requirement: Status is read from the open status endpoint
 
 The web app SHALL obtain the status from `GET /api/v1/sync/status`, relative to

@@ -12,6 +12,7 @@
 - [x] 2.2 Write unit tests for `getSyncRuns` with MSW through a client built with `getAuthHeaders`: path `api/v1/sync/runs`, `Authorization: Bearer <token>`, no `limit` parameter
 - [x] 2.3 Write unit tests for the `kind` / `result` label maps, including that the `RATE_LIMITED` label contains no duration
 - [x] 2.4 Write render tests for the screen: token field without request, table columns and rows, empty list, `401` clears token and shows message, `500` + `Tentar novamente`, contract error
+- [x] 2.4a Write tests for the refresh requirement: `sync-runs-query.test.ts` (10 s interval only while a run has `result` `null`) and `sync-runs-page.test.tsx` (the list refreshes, then stops once the run has finished)
 - [x] 2.5 Write tests that the token is not written to `localStorage`, `sessionStorage`, `document.cookie`, or the URL, and is not sent to `api/v1/sync/status`
 - [x] 2.6 Write the Playwright + axe test for `/sincronizacao` (stubbed endpoint), including reload asking for the token again
 - [x] 2.7 Run the new tests and confirm they fail for the expected reason; record the output
@@ -31,6 +32,6 @@
 ## 5. Consolidation
 
 - [x] 5.1 Run `pnpm format:check`, `pnpm verify` (typecheck, lint, tests, `openspec validate --strict`, skills check), `pnpm test:coverage`, `pnpm build`, and `pnpm test:e2e`
-- [ ] 5.2 Write `docs/changes/add-erp-sync-runs-admin.md` from `docs/templates/change.md` with the real validation output
-- [ ] 5.3 Write the ADR for the provisional in-memory admin token (security invariant) from `docs/templates/adr.md` and update the ADR index
+- [x] 5.2 Write `docs/changes/add-erp-sync-runs-admin.md` from `docs/templates/change.md` with the real validation output
+- [x] 5.3 Write the ADR for the provisional in-memory admin token (security invariant) from `docs/templates/adr.md` and update the ADR index
 - [ ] 5.4 Ask for explicit confirmation before archiving the change

@@ -1,5 +1,5 @@
 ---
-title: ADR-0002
+title: ADR-0004
 status: proposed
 date: 2026-11-27
 owners: []
@@ -8,7 +8,7 @@ supersedes: null
 superseded_by: null
 ---
 
-# 0002: Hold the provisional admin token in memory only
+# 0004: Hold the provisional admin token in memory only
 
 ## Context
 

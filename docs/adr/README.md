@@ -23,8 +23,8 @@ Skip it for routine implementation details, formatting choices, or a local and r
 
 | Number | Title                                                                                                                                             | Status   | Superseded by |
 | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | ------------- |
-| 0002   | [Hold the provisional admin token in memory only](0002-provisional-in-memory-admin-token.md)                                                      | Proposed | —             |
-| 0001   | [Place the ERP sync badge in its feature and provide the API client through context](0001-erp-sync-feature-placement-and-api-client-provision.md) | Proposed | —             |
+| 0004   | [Hold the provisional admin token in memory only](0004-provisional-in-memory-admin-token.md)                                                      | Proposed | —             |
+| 0003   | [Place the ERP sync badge in its feature and provide the API client through context](0003-erp-sync-feature-placement-and-api-client-provision.md) | Proposed | —             |
 
 <!--
 Add one row per ADR, newest first.

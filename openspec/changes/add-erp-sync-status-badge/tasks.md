@@ -17,7 +17,7 @@
 
 ## 3. Green
 
-- [x] 3.1 Add `ApiClientProvider` / `useApiClient` in `src/shared/lib/api` and provide one browser client from `src/app/providers.tsx`
+- [x] 3.1 Add `ApiClientContext` / `useApiClient` in `src/shared/lib/api/api-client-context.ts` and provide one browser client from `src/app/providers.tsx`
 - [x] 3.2 Add `src/features/erp-sync` types, api, queries, message rules, and indicator with the minimum code to pass
 - [x] 3.3 Add the layout route in `src/app` and nest existing routes under it
 - [x] 3.4 Run the narrowest tests, then `pnpm test`, until green
@@ -30,6 +30,6 @@
 ## 5. Consolidation
 
 - [x] 5.1 Run `pnpm format:check`, `pnpm verify` (typecheck, lint, tests, `openspec validate --strict`, skills check), `pnpm test:coverage`, `pnpm build`, and `pnpm test:e2e`
-- [ ] 5.2 Write `docs/changes/add-erp-sync-status-badge.md` from `docs/templates/change.md` with the real validation output
-- [ ] 5.3 Evaluate an ADR for the injected `ApiClient` composition (D4) following `docs/adr/README.md`
+- [x] 5.2 Write `docs/changes/add-erp-sync-status-badge.md` from `docs/templates/change.md` with the real validation output
+- [x] 5.3 Evaluate an ADR for the injected `ApiClient` composition (D4) following `docs/adr/README.md`
 - [ ] 5.4 Ask for explicit confirmation before archiving the change
