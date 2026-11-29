@@ -21,10 +21,12 @@ Skip it for routine implementation details, formatting choices, or a local and r
 
 ## Index
 
-| Number | Title                                                                                                                                             | Status   | Superseded by |
-| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | ------------- |
-| 0004   | [Hold the provisional admin token in memory only](0004-provisional-in-memory-admin-token.md)                                                      | Proposed | —             |
-| 0003   | [Place the ERP sync badge in its feature and provide the API client through context](0003-erp-sync-feature-placement-and-api-client-provision.md) | Proposed | —             |
+| Number                                                    | Title                                                                                                                                             | Status   | Superseded by |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | ------------- |
+| 0004                                                      | [Hold the provisional admin token in memory only](0004-provisional-in-memory-admin-token.md)                                                      | Proposed | —             |
+| 0003                                                      | [Place the ERP sync badge in its feature and provide the API client through context](0003-erp-sync-feature-placement-and-api-client-provision.md) | Proposed | —             |
+| [0002](0002-invitation-link-token-handling.md)            | Invitation link token in the URL fragment, never kept by the browser                                                                              | Proposed | —             |
+| [0001](0001-web-session-identity-and-route-protection.md) | Session identity as server state and route protection composed in `app`                                                                           | Proposed | —             |
 
 <!--
 Add one row per ADR, newest first.
