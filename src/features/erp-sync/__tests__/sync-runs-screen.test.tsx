@@ -33,34 +33,31 @@ function stubRuns(body: JsonBodyType, status = 200) {
 function renderScreen(
   props: Partial<Parameters<typeof SyncRunsScreen>[0]> = {},
 ) {
-  const onSubmitToken = vi.fn();
-  const onTokenRejected = vi.fn();
+  const onUnauthorized = vi.fn();
 
   render(
     <TestProviders>
       <SyncRunsScreen
-        client={createTestApiClient()}
-        tokenRejected={false}
-        onSubmitToken={onSubmitToken}
-        onTokenRejected={onTokenRejected}
+        apiClient={createTestApiClient()}
+        onUnauthorized={onUnauthorized}
         {...props}
       />
     </TestProviders>,
   );
 
-  return { onSubmitToken, onTokenRejected };
+  return { onUnauthorized };
 }
 
-describe("SyncRunsScreen without a token", () => {
-  it("asks for the token and does not request the runs", () => {
-    let requests = 0;
+describe("SyncRunsScreen with the session", () => {
+  it("requests the runs as soon as it opens, without a token field or Authorization header", async () => {
+    const requests: Request[] = [];
     server.use(
-      http.get(RUNS_URL, () => {
-        requests += 1;
-        return HttpResponse.json([]);
+      http.get(RUNS_URL, ({ request }) => {
+        requests.push(request.clone());
+        return HttpResponse.json([makeRun()]);
       }),
     );
-    renderScreen({ client: null });
+    renderScreen();
 
     expect(
       screen.getByRole("heading", {
@@ -68,40 +65,18 @@ describe("SyncRunsScreen without a token", () => {
         name: "Sincronização com o ERP",
       }),
     ).toBeInTheDocument();
-    expect(screen.getByLabelText("Token de administrador")).toHaveAttribute(
-      "type",
-      "password",
-    );
-    expect(requests).toBe(0);
-  });
-
-  it("hands the typed token to the caller", async () => {
-    const { onSubmitToken } = renderScreen({ client: null });
-
-    await userEvent.type(
-      screen.getByLabelText("Token de administrador"),
-      "abc123",
-    );
-    await userEvent.click(
-      screen.getByRole("button", { name: "Carregar execuções" }),
-    );
-
-    expect(onSubmitToken).toHaveBeenCalledWith("abc123");
-  });
-
-  it("explains that the token was rejected", () => {
-    renderScreen({ client: null, tokenRejected: true });
-
     expect(
-      screen.getByText(
-        "Token recusado. Informe o token de administrador novamente.",
-      ),
+      await screen.findByRole("table", {
+        name: "Execuções da sincronização com o ERP",
+      }),
     ).toBeInTheDocument();
-    expect(screen.getByLabelText("Token de administrador")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Token de administrador")).toBeNull();
+    expect(requests).toHaveLength(1);
+    expect(requests[0]?.headers.get("Authorization")).toBeNull();
   });
 });
 
-describe("SyncRunsScreen with a token", () => {
+describe("SyncRunsScreen list", () => {
   it("shows the columns and one row per run in the order received", async () => {
     stubRuns([
       makeRun({ id: "a", startedAt: "2026-11-27T17:05:00.000Z" }),
@@ -221,11 +196,11 @@ describe("SyncRunsScreen with a token", () => {
     ).toBeInTheDocument();
   });
 
-  it("reports a rejected token to the caller on 401", async () => {
+  it("reports an unauthorized answer to the caller on 401", async () => {
     stubRuns({ message: "unauthorized" }, 401);
-    const { onTokenRejected } = renderScreen();
+    const { onUnauthorized } = renderScreen();
 
-    await vi.waitFor(() => expect(onTokenRejected).toHaveBeenCalledTimes(1));
+    await vi.waitFor(() => expect(onUnauthorized).toHaveBeenCalledTimes(1));
   });
 
   it("offers a retry after a server error", async () => {

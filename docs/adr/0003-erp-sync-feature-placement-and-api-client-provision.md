@@ -22,6 +22,8 @@ Change: `openspec/changes/add-erp-sync-status-badge/`.
 - `src/shared/lib/api/api-client-context.ts` exposes a React context and a `useApiClient` hook. `src/app/providers.tsx` creates one browser `ApiClient` and provides it. Query options keep receiving the client as an argument.
 - Later features that need a differently configured client (for example, with `getAuthHeaders`) build it in `src/app` and pass it down; they do not read it from a global.
 
+**Update (2026-11-29, integration with F01):** the context was removed. Like the other features, the badge and the runs screen receive the `ApiClient` as a prop, and `src/app` passes `getApiClient()` (credentials included), as ADR-0001 establishes. The placement decision above is unchanged.
+
 ## Consequences
 
 ### Positive

@@ -1,8 +1,12 @@
 import type { User } from "@/features/auth/types/user";
+import { LastSyncBadge } from "@/features/erp-sync/components/last-sync-badge";
+
+import { getApiClient } from "../api-client";
 
 import { rolePages } from "../role-access";
 import { PlaceholderPage } from "./placeholder-page";
 import { RoleMenu } from "./role-menu";
+import { SyncRunsRoute } from "./sync-runs-route";
 import { UsersRoute } from "./users-route";
 
 export function RolePage({ path, role }: { path: string; role: User["role"] }) {
@@ -10,9 +14,14 @@ export function RolePage({ path, role }: { path: string; role: User["role"] }) {
 
   return (
     <>
+      <header className="w-full">
+        <LastSyncBadge apiClient={getApiClient()} />
+      </header>
       <RoleMenu role={role} />
       {page?.path === "/usuarios" ? (
         <UsersRoute />
+      ) : page?.path === "/sincronizacao" ? (
+        <SyncRunsRoute />
       ) : page ? (
         <PlaceholderPage title={page.title} />
       ) : (

@@ -5,7 +5,7 @@ import type { JsonBodyType } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { server } from "@/shared/testing/msw/server";
-import { apiUrl } from "@/shared/testing/test-api-client";
+import { apiUrl, createTestApiClient } from "@/shared/testing/test-api-client";
 import { TestProviders } from "@/shared/testing/test-providers";
 
 import { LastSyncBadge } from "../components/last-sync-badge";
@@ -24,7 +24,7 @@ function stubStatus(body: JsonBodyType, status = 200) {
 function renderBadge() {
   return render(
     <TestProviders>
-      <LastSyncBadge />
+      <LastSyncBadge apiClient={createTestApiClient()} />
     </TestProviders>,
   );
 }
@@ -132,7 +132,7 @@ describe("LastSyncBadge", () => {
     });
     render(
       <TestProviders queryClient={queryClient}>
-        <LastSyncBadge />
+        <LastSyncBadge apiClient={createTestApiClient()} />
       </TestProviders>,
     );
 

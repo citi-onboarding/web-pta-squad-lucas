@@ -6,7 +6,7 @@ import { getSyncRuns } from "../api/get-sync-runs";
 
 const RUNNING_REFRESH_MS = 10_000;
 
-// The admin token is a secret and not a response input, so it is not in the key.
+// The session is sent as a cookie, so it is not a response input in the key.
 export const SYNC_RUNS_QUERY_KEY = ["erp-sync", "runs"] as const;
 
 export function syncRunsQueryOptions(client: ApiClient) {

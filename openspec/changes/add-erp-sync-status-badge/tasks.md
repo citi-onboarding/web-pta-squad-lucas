@@ -33,3 +33,10 @@
 - [x] 5.2 Write `docs/changes/add-erp-sync-status-badge.md` from `docs/templates/change.md` with the real validation output
 - [x] 5.3 Evaluate an ADR for the injected `ApiClient` composition (D4) following `docs/adr/README.md`
 - [ ] 5.4 Ask for explicit confirmation before archiving the change
+
+## 6. Integration with F01 (pull request #11 review, 2026-11-29)
+
+- [x] 6.1 Merge `develop` and update the spec: the badge is shown above the menu on every signed-in page and not on the sign-in screen.
+- [x] 6.2 Red: `src/app/erp-sync-pages.test.tsx` badge cases failed on their assertions (status text not found on `/clientes` and `/carga`); the sign-in case was regression coverage.
+- [x] 6.3 Green: `LastSyncBadge` receives `apiClient` and `RolePage` renders it; `ApiClientContext` and `use-sync-status` removed. Confirmed by Lucas before Green; `vitest run` -> `250 passed`.
+- [x] 6.4 Refactor dispensed by Lucas; ADR 0003 updated to prop injection.

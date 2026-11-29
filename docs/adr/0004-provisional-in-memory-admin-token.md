@@ -1,14 +1,16 @@
 ---
 title: ADR-0004
-status: proposed
+status: superseded
 date: 2026-11-27
 owners: []
 tags: [erp-sync, security, authentication]
 supersedes: null
-superseded_by: null
+superseded_by: ADR-0001
 ---
 
 # 0004: Hold the provisional admin token in memory only
+
+> **Superseded (2026-11-29):** the backend stopped accepting `ADMIN_API_TOKEN` when F01 was merged, and the screen now uses the session described in ADR-0001. This record is kept for history.
 
 ## Context
 

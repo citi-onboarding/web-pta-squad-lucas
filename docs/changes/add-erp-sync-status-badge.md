@@ -43,6 +43,8 @@ and says plainly when the ERP is down.
 - `TestProviders` accepts an optional `queryClient` so a test can observe the
   query state.
 
+- **Integration with F01 (pull request #11 review, 2026-11-29):** the badge is rendered above the role menu on every signed-in page (`RolePage`) and receives the `ApiClient` as a prop; the application shell (`AppLayout`), the home, not-found and route error page changes, and `ApiClientContext` were removed. The sign-in and password creation screens do not show it.
+
 ## Resulting behavior
 
 - ERP available with a successful sync: `Sincronizado com o ERP em [data e hora]`
@@ -120,6 +122,8 @@ Not verified:
 - Docker image and Nginx behavior: not run, because static delivery and Nginx
   were not changed.
 - The 390 px layout of the badge has no automated test.
+
+- **Integration with F01 (2026-11-29):** see tasks 6.1 to 6.4 of this change.
 
 ## Related artifacts
 

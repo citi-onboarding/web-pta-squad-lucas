@@ -36,17 +36,17 @@ function Cell({ label, children }: { label: string; children: ReactNode }) {
 
 type SyncRunsTableProps = {
   client: ApiClient;
-  onTokenRejected: () => void;
+  onUnauthorized: () => void;
 };
 
-export function SyncRunsTable({ client, onTokenRejected }: SyncRunsTableProps) {
+export function SyncRunsTable({ client, onUnauthorized }: SyncRunsTableProps) {
   const { data, error, isError, refetch } = useQuery(
     syncRunsQueryOptions(client),
   );
-  const rejected = error instanceof ApiError && error.status === 401;
+  const unauthorized = error instanceof ApiError && error.status === 401;
   const focusTarget = useRef<HTMLElement | null>(null);
-  const view = rejected
-    ? "rejected"
+  const view = unauthorized
+    ? "unauthorized"
     : isError
       ? "error"
       : !data
@@ -55,18 +55,20 @@ export function SyncRunsTable({ client, onTokenRejected }: SyncRunsTableProps) {
           ? "empty"
           : "table";
 
-  // The token form disappears on submit, so focus follows to what replaces it.
+  // Focus follows the state that replaces the previous one.
   useEffect(() => {
     focusTarget.current?.focus();
   }, [view]);
 
   useEffect(() => {
-    if (rejected) {
-      onTokenRejected();
+    if (unauthorized) {
+      onUnauthorized();
     }
-  }, [rejected, onTokenRejected]);
+    // Reported once per failure, whatever the identity of the callback.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [unauthorized]);
 
-  if (rejected) {
+  if (unauthorized) {
     return null;
   }
 

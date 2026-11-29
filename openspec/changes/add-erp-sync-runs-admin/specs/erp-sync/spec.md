@@ -8,53 +8,45 @@ reachable, and gives administrators visibility into synchronization runs.
 ### Requirement: Administrator sync screen
 
 The web app SHALL provide a screen titled `Sincronização com o ERP` at
-`/sincronizacao`, rendered inside the application shell.
+`/sincronizacao`, inside the signed-in area and listed in the administrator
+menu. Only a signed-in `ADMIN` SHALL see it; any other role SHALL see
+`Você não tem acesso a esta página`, and a visitor without a session SHALL be
+taken to the sign-in screen.
 
-#### Scenario: Opening the screen
+#### Scenario: Administrator opens the screen
 
-- **WHEN** a user opens `/sincronizacao`
+- **GIVEN** an `ADMIN` is signed in
+- **WHEN** they open `/sincronizacao`
 - **THEN** the screen shows a level-1 heading `Sincronização com o ERP`
 
-### Requirement: Admin token is requested and kept in memory only
+#### Scenario: Another role opens the screen
 
-While no admin token is held, the screen SHALL show a password field labelled
-`Token de administrador` and MUST NOT request the runs. The token MUST NOT be
-written to `localStorage`, `sessionStorage`, cookies, IndexedDB, or the URL, and
-MUST NOT appear in logs or error reports. After a page reload the token SHALL be
-gone and the screen SHALL ask for it again.
+- **GIVEN** a `SELLER` is signed in
+- **WHEN** they open `/sincronizacao`
+- **THEN** the screen shows `Você não tem acesso a esta página` and no request to `api/v1/sync/runs` is made
 
-#### Scenario: Screen opened without a token
+### Requirement: Runs are requested with the session
 
-- **WHEN** a user opens `/sincronizacao` for the first time in the tab
-- **THEN** the token field is shown and no request to `api/v1/sync/runs` is made
+The screen SHALL request the runs as soon as it opens, authenticated only by the
+session cookie of the signed-in administrator. It MUST NOT ask for an admin
+token and MUST NOT send an `Authorization` header.
 
-#### Scenario: Token is not persisted
+#### Scenario: No token is asked for
 
-- **WHEN** the administrator submits a token
-- **THEN** `localStorage`, `sessionStorage`, `document.cookie`, and the URL do not contain it
+- **GIVEN** an `ADMIN` is signed in
+- **WHEN** they open `/sincronizacao`
+- **THEN** no `Token de administrador` field is shown and the runs are requested without an `Authorization` header
 
-#### Scenario: Token is lost on reload
+### Requirement: Runs are listed in the order received
 
-- **GIVEN** the administrator submitted a token and the runs are shown
-- **WHEN** the page is reloaded
-- **THEN** the token field is shown again
+The web app SHALL request `GET /api/v1/sync/runs` relative to the API base URL
+without a `limit` parameter, and SHALL show one table row per run in the order
+received (newest first).
 
-#### Scenario: Token is not logged
+#### Scenario: Runs are shown newest first
 
-- **WHEN** the administrator submits a token and the request is rejected with `401`
-- **THEN** no console output or reported error contains the token
-
-### Requirement: Runs are listed with the admin token
-
-After a token is submitted, the web app SHALL request `GET /api/v1/sync/runs`
-relative to the API base URL with `Authorization: Bearer <token>` and without a
-`limit` parameter, and SHALL show one table row per run in the order received
-(newest first). The token SHALL NOT be sent to `GET /api/v1/sync/status`.
-
-#### Scenario: Request carries the bearer token
-
-- **WHEN** the administrator submits the token `abc123`
-- **THEN** the runs request carries `Authorization: Bearer abc123`
+- **WHEN** the runs endpoint answers with two runs
+- **THEN** the table shows one row per run in the order received
 
 ### Requirement: Runs table columns
 
@@ -145,21 +137,21 @@ While the runs are being requested, the screen SHALL show `Carregando execuçõe
 ### Requirement: Empty and failure states
 
 The screen SHALL show `Nenhuma execução registrada.` for an empty list. On `401`
-it SHALL discard the token, show the token field again, and show
-`Token recusado. Informe o token de administrador novamente.` On any other
-failure, including a response that does not match the contract, it SHALL show
-`Não foi possível carregar as execuções.` with a `Tentar novamente` button that
-repeats the request with the same token.
+the web app SHALL check the session again and take a visitor whose session has
+ended to the sign-in screen. On any other failure, including a response that does
+not match the contract, it SHALL show `Não foi possível carregar as execuções.`
+with a `Tentar novamente` button that repeats the request.
 
 #### Scenario: No runs yet
 
 - **WHEN** the runs endpoint answers `[]`
 - **THEN** the screen shows `Nenhuma execução registrada.`
 
-#### Scenario: Token rejected
+#### Scenario: Session ended
 
-- **WHEN** the runs endpoint answers `401`
-- **THEN** the token is discarded, the token field is shown again, and the rejection message is shown
+- **GIVEN** an `ADMIN` opened `/sincronizacao`
+- **WHEN** the runs endpoint answers `401` and the session check also answers `401`
+- **THEN** the sign-in screen is shown
 
 #### Scenario: Server error and retry
 

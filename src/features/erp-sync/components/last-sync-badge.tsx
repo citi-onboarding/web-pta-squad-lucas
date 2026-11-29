@@ -1,7 +1,11 @@
+import { useQuery } from "@tanstack/react-query";
+
+import type { ApiClient } from "@/shared/lib/api/create-client";
+
 import { getSyncStatusMessage } from "../lib/sync-status-message";
 import type { SyncStatusView } from "../lib/sync-status-message";
 import { useNow } from "../lib/use-now";
-import { useSyncStatus } from "../queries/use-sync-status";
+import { syncStatusQueryOptions } from "../queries/sync-status-query";
 
 type Tone = "synced" | "outage" | "neutral";
 
@@ -27,8 +31,8 @@ function getTone(view: SyncStatusView): Tone {
   return view.status.lastSuccessfulSyncAt === null ? "neutral" : "synced";
 }
 
-export function LastSyncBadge() {
-  const { data, isError } = useSyncStatus();
+export function LastSyncBadge({ apiClient }: { apiClient: ApiClient }) {
+  const { data, isError } = useQuery(syncStatusQueryOptions(apiClient));
   const now = useNow();
   // A failed refresh keeps the last good answer on screen.
   const view: SyncStatusView = data

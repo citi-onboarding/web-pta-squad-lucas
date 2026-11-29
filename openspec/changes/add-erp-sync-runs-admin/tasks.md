@@ -35,3 +35,12 @@
 - [x] 5.2 Write `docs/changes/add-erp-sync-runs-admin.md` from `docs/templates/change.md` with the real validation output
 - [x] 5.3 Write the ADR for the provisional in-memory admin token (security invariant) from `docs/templates/adr.md` and update the ADR index
 - [ ] 5.4 Ask for explicit confirmation before archiving the change
+
+## 6. Integration with F01 (pull request #11 review, 2026-11-29)
+
+- [x] 6.1 Merge `develop` and update the spec: the screen uses the session, lives inside the signed-in area for `ADMIN` only, and a `401` leads to sign-in.
+- [x] 6.2 Red: rewrite `sync-runs-screen.test.tsx` for `{ apiClient, onUnauthorized }`, add `src/app/erp-sync-pages.test.tsx`, and remove the token page test.
+  - `vitest run` -> `19 failed | 231 passed`, every failure an assertion (element not found or callback not called). The refusal of another role was already true and is regression coverage.
+- [x] 6.3 Green: `SyncRunsRoute` in `RolePage`, session client, token form and page removed; Playwright specs rewritten for the session.
+  - Confirmed by Lucas before Green. `vitest run` -> `250 passed` in three full runs without changing the tests (one earlier full run had two user administration timeouts that passed afterwards). Playwright: 36 passed; the 2 `review-fixes.spec.ts` failures also happen on `develop` with the installed Chromium.
+- [x] 6.4 Refactor dispensed by Lucas: the new route follows `UsersRoute`, the rest was removal. ADR 0004 superseded by ADR-0001; ADR 0003 updated.

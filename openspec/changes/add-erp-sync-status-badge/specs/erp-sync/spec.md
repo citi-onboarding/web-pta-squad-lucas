@@ -7,35 +7,33 @@ reachable, and gives administrators visibility into synchronization runs.
 
 ### Requirement: Sync status is shown on every screen
 
-The web app SHALL show the ERP sync status in the top area of every screen
-rendered inside the application shell, including the not-found screen. The
-status SHALL be exposed to assistive technology as a polite live status region.
+The web app SHALL show the ERP sync status in the top area of every screen of
+the signed-in area (every page reached through the role menu), above the menu.
+The status SHALL be exposed to assistive technology as a polite live status
+region. The sign-in and password creation screens do not show it.
 
-#### Scenario: Status appears on the home screen
+#### Scenario: Status appears on a signed-in page
 
-- **WHEN** a user opens `/` and the status endpoint answers successfully
+- **GIVEN** a `SELLER` is signed in and the status endpoint answers successfully
+- **WHEN** they open `/clientes`
 - **THEN** the top area of the screen shows the sync status message
 
-#### Scenario: Status appears on the not-found screen
+#### Scenario: Status appears on the administrator pages
 
-- **WHEN** a user opens a route that does not exist
-- **THEN** the not-found screen also shows the sync status message in its top area
+- **GIVEN** an `ADMIN` is signed in
+- **WHEN** they open `/usuarios`
+- **THEN** the top area of the screen shows the sync status message
 
-#### Scenario: Status stays above the route error page
+#### Scenario: Status is not shown on the sign-in screen
 
-- **WHEN** a route throws while it is rendered inside the application shell
-- **THEN** the route error page is shown and the sync status message stays in the top area above it
-
-#### Scenario: Shell failure shows the route error page
-
-- **WHEN** the application shell itself throws
-- **THEN** the route error page is shown
+- **WHEN** a visitor without a session opens `/entrar`
+- **THEN** no sync status message is shown
 
 ### Requirement: Status is read from the open status endpoint
 
 The web app SHALL obtain the status from `GET /api/v1/sync/status`, relative to
-the configured API base URL, and MUST NOT send an `Authorization` header or any
-token with that request.
+the configured API base URL, and MUST NOT send an `Authorization` header with
+that request.
 
 #### Scenario: Request carries no credentials
 

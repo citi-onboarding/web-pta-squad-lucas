@@ -14,7 +14,7 @@ export function RouteErrorPage() {
   }, [error]);
 
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center px-6 py-20">
+    <main className="mx-auto flex min-h-screen max-w-2xl flex-col justify-center px-6 py-20">
       <h1 className="text-4xl font-semibold text-zinc-950 dark:text-zinc-50">
         Something went wrong
       </h1>

@@ -48,6 +48,8 @@ read and changed. This change adds the `Sincronização com o ERP` screen.
 - `errorDetail` is truncated by characters (`Array.from`), so an emoji at the cut
   is never split.
 
+- **Integration with F01 (pull request #11 review, 2026-11-29):** the screen now uses the session of the signed-in administrator. The admin token form, `SyncRunsPage`, `AppLayout` and `ApiClientContext` were removed; `/sincronizacao` renders `SyncRunsRoute` inside `RolePage` for `ADMIN` only (like `/usuarios`), and a `401` checks the session again and leads to sign-in.
+
 ## Resulting behavior
 
 - Without a token the screen shows only the token field; no request to the runs
@@ -99,6 +101,8 @@ All commands ran on branch `S1-03-erp-sync` on 2026-11-28.
 | `pnpm exec prettier --check --end-of-line auto .` | "All matched files use Prettier code style!"                                                             |
 
 Test counts are for the whole repository; they are not split per change.
+
+- **Integration with F01 (2026-11-29):** see tasks 6.1 to 6.4. The manual observations below used the provisional token and predate the integration.
 
 ## Observed manually on 2026-11-28
 

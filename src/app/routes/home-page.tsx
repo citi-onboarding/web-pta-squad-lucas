@@ -7,7 +7,7 @@ import { ExampleCard } from "@/features/example/components/example-card";
 
 export function HomePage() {
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col justify-center px-6 py-20 sm:px-10">
+    <main className="mx-auto flex min-h-screen w-full max-w-5xl flex-col justify-center px-6 py-20 sm:px-10">
       <div className="max-w-3xl">
         <p className="text-sm font-semibold tracking-widest text-blue-600 uppercase dark:text-blue-400">
           React and Vite scalable core
