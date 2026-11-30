@@ -1,11 +1,11 @@
 ---
 change_id: add-contract-list-page
 date: 2026-11-29
-status: in-progress
+status: shipped
 owners: []
 tags: [contracts, manager, notice-deadline]
 related_adrs: []
-openspec_change: openspec/changes/add-contract-list-page/
+openspec_change: openspec/changes/archive/2026-11-29-add-contract-list-page/
 ---
 
 # Contracts list page for the manager
@@ -47,7 +47,7 @@ Let the commercial manager see which supply contracts need a notice to the custo
 
 ## Related artifacts
 
-- Proposal, design, spec and tasks under `openspec/changes/add-contract-list-page/`.
+- Proposal, design, spec and tasks under `openspec/changes/archive/2026-11-29-add-contract-list-page/`; the `contracts` capability is now in `openspec/specs/contracts/spec.md`.
 - ADR 0001 (session identity and route protection).
 
 ## Usage

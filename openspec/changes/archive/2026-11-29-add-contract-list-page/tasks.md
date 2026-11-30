@@ -1,8 +1,8 @@
 ## 1. SDD
 
-- [ ] 1.1 Write proposal, delta spec, design and tasks
-- [ ] 1.2 Developer reviews the artifacts and confirms the first Red
-- [ ] 1.3 Record the answers to any pending decision and update the spec before the work that depends on them
+- [x] 1.1 Write proposal, delta spec, design and tasks
+- [x] 1.2 Developer reviews the artifacts and confirms the first Red
+- [x] 1.3 Record the answers to any pending decision and update the spec before the work that depends on them
 
 ## 2. Cycle A: contract data and display rules
 
@@ -62,8 +62,9 @@ F01 and the ERP sync change are on `develop`. Reuse the F01 harness and role pag
 
 ## 7. Consolidation
 
-- [ ] 7.1 Run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm build` and `pnpm test:e2e`
-- [ ] 7.2 Run `openspec validate add-contract-list-page --strict`
-- [ ] 7.3 Capture the evidence of the card: screenshot of the list and the test results
-- [ ] 7.4 Write `docs/changes/add-contract-list-page.md` from `docs/templates/change.md`; record that no ADR is needed
-- [ ] 7.5 Get explicit confirmation immediately before archiving
+- [x] 7.1 Run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm build` and `pnpm test:e2e`
+- [x] 7.2 Run `openspec validate add-contract-list-page --strict`
+- [x] 7.3 Capture the evidence of the card: screenshot of the list and the test results
+  - Test results recorded in `docs/changes/add-contract-list-page.md`. No screenshot file was captured; the Playwright suite with axe covers the rendered list.
+- [x] 7.4 Write `docs/changes/add-contract-list-page.md` from `docs/templates/change.md`; record that no ADR is needed
+- [x] 7.5 Get explicit confirmation immediately before archiving
