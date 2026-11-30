@@ -72,7 +72,31 @@ Web production build and the backend of `origin/develop` (`14691cf`), run from a
 - Accepted sign-in: `login` `200`, then `me` `200`, flash, destination "Painel do comercial". The `__Host-session` cookie was `HttpOnly`, `Secure`, `SameSite=Strict`, with no expiry; scripts saw no cookie and web storage stayed empty.
 - Reload kept the session. "Sair": `logout` `204`, cookie removed, plain cover, return entry, empty fields. Going back stayed on sign-in after `me` `401`.
 - Session deleted on the server only, in the disposable database, with the cookie kept: the next navigation got `me` `401` and showed sign-in with no return entry and no cover.
-- **Timing differs from the nominal values.** After the login response, the flash appeared at about 356 ms, but the destination at 522–531 ms (nominal 420) and the end of the fade at about 950 ms (nominal 750). Observed in two runs on one machine, through DOM mutations; the cause was not investigated. The automated timing tests use a fake clock and do not detect this.
+- **Timing, corrected reading.** The first two runs showed content under the destination URL at 522–531 ms and the cover removed at about 950 ms. The 522–531 ms was not the placement of the destination at 420 ms: the first record the check made under that URL was the confirmed content, after `GET /me`.
+
+### Transition timing
+
+Accepted as a limitation for now (João, 2026-11-30). Times are from the acceptance, on one machine, with headless Chromium on an Intel GPU. The automated timing tests use a fake clock and do not detect any of this.
+
+Measured:
+
+- The same check, repeated six times on the production build without instrumentation: content at 488–543 ms and cover removed at 885–935 ms.
+- Medians of 10 interleaved runs on a temporary instrumented copy, against the real local backend (`origin/develop` at `5fbe2df`, new disposable database): reveal timer at 420.7 ms; cancelling and writing the identity 0.9 ms more; route changed at 450 ms; identity request sent at 462 ms; `GET /me` took 11.7 ms; content at 483 ms; fade started at 503 ms and lasted 330.6 ms; cover removed at 834 ms.
+- Releasing the scene runs during the unmount, before the navigation. Its forced context loss took 15 ms (maximum 53 ms), and 24.5 ms with a simulated API; releasing the other resources took about 3 ms.
+- A/B on the instrumented copy: without the forced loss, or with it deferred by 1.5 s, the route changed at 434–436 ms instead of 450 ms (simulated API: 435–437 instead of 466). With the flash not painted, the call took 7 ms (simulated: 9 ms), so its duration depends on pending graphics work. The cover was removed at 821–829 ms instead of 834 ms (simulated: 824–825 instead of 833), a difference within the spread between runs.
+- The first frame after the contact timer came a median 37–45 ms later across the variants with the real backend. Compiling the contact sprite in advance, tried with the simulated API only, cut the script time of the scene frame from about 23 to 11 ms.
+
+Estimated:
+
+- The design allows waiting for `GET /me`, within the 1,000 ms limit, and one frame before the fade. Of the 84 ms measured beyond the nominal 750 ms, about 55 ms are the application's own cost: until the route changes, then mounting, rendering and starting the fade.
+- Because that first frame is late, the flash probably does not cover the screen yet at 420 ms. No frame was captured to confirm it.
+
+Not proven:
+
+- Why the first two runs removed the cover at 947 and 951 ms, slightly above the later range, or what causes the spread between runs.
+- That the forced context loss explains the whole delay: removing it did not bring the end near 750 ms.
+- That compiling the sprite in advance makes the flash start earlier.
+- Anything in a visible window, on a phone or on a weak GPU.
 
 ### Visual and browser evidence
 
@@ -109,7 +133,7 @@ Open the portal and sign in with a registered email and password. "Sair" returns
 ## Implementation notes
 
 - Coverage of `src/features/auth/scene/` is low in Vitest, 7.14% of lines, because jsdom has no WebGL. `connection.ts` is covered by pure tests (86.04% of lines); `create-scene.ts`, `motion.ts`, `camera.ts` and `arcs.ts` are at 0% there. Browser tests and the evidence above observe the real scene only from outside or in a temporary instrumented build; the flash origin and the fade curves have no automated test.
-- Slow rendering delays the transition. Releasing the scene waits for queued frames: in software rendering the route took 2.5 to 6.3 s more, against 13 to 30 ms more on an Intel GPU with a simulated API. The contact sprite also compiles at the contact (about 19 ms on that GPU, 445 ms in software). Not handled; measure on a phone before deferring the release.
+- Slow rendering delays the transition. Releasing the scene waits for queued frames. In an earlier measurement with a simulated API, the route took 2.5 to 6.3 s more in software rendering and 13 to 30 ms more on an Intel GPU; the later measurement above found it 30 ms (real backend) and 46 ms (simulated) after the nominal 420 ms. The contact sprite also compiles at the contact (about 19 ms on that GPU, 445 ms in software). Not handled: check the flash and any stall on a phone (task 6.5) before deferring the release.
 - The browser test "Escape does not close the dialog…" in `e2e/review-fixes.spec.ts`, unrelated to this change, has failed intermittently.
 - In an earlier stage, 16 `erp-sync` tests unrelated to this change failed with `TZ=UTC`; not rerun here. The test configuration uses `America/Maceio` by default.
 - Pending refactor, skipped because of the deadline (task 6.3): an explicit clear for the scene arcs, an explicit "introduction already done" option instead of the 10 s offset, and renaming `isRevealed` to `isAwaitingPage`.

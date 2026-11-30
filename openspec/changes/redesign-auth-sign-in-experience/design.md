@@ -169,7 +169,7 @@ Holding the reveal across routes in `src/app` and adding a runtime 3D dependency
 
 ## Risks / Trade-offs
 
-- [Releasing the scene delays the reveal on weak machines: `loseContext()` waits for queued frames, and the contact sprite compiles at the contact] → not handled now (João, 2026-11-30). Stage 4 measured +13 to +30 ms on the route with an Intel GPU and 2.5 to 6.3 s in software rendering; measure on a phone in the stage 6 evidence, and defer the release only if a stall is visible.
+- [Releasing the scene delays the reveal on weak machines: `loseContext()` waits for queued frames, and the contact sprite compiles at the contact] → not handled now (João, 2026-11-30). Stage 4 measured +13 to +30 ms on the route with an Intel GPU and 2.5 to 6.3 s in software rendering. A later A/B measurement on that GPU put the route at 450 ms with the real backend and 466 ms with a simulated one, and at 434 to 437 ms without the forced loss or with it deferred, with little change at the end of the fade. João accepted the slack as a limitation for now; the measured, estimated and unproven parts are in the change document. Check the flash and any stall on a phone in the stage 6 evidence, and defer the release only if a stall is visible.
 - [Reduced motion preference changed while the screen is open] → the scene follows it at once, as the prototype does (João, 2026-11-30).
 
 - [Scene creation blocks the main thread after the form appears] → measure with CPU throttling and on a phone; if it hurts input, split texture generation across frames.
