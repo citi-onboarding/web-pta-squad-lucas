@@ -105,3 +105,22 @@ export function createSurfaceTextures(tex: Tex) {
 
   return { noise, brushed, braid };
 }
+
+// The soft round glow of the contact sprite.
+export function createGlowTexture(tex: Tex) {
+  return tex(
+    128,
+    128,
+    (g, w) => {
+      const gr = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2);
+
+      gr.addColorStop(0, "rgba(255,255,255,1)");
+      gr.addColorStop(0.18, "rgba(225,238,255,.85)");
+      gr.addColorStop(0.45, "rgba(140,190,255,.25)");
+      gr.addColorStop(1, "rgba(120,170,255,0)");
+      g.fillStyle = gr;
+      g.fillRect(0, 0, w, w);
+    },
+    true,
+  );
+}

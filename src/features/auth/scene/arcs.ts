@@ -140,9 +140,32 @@ export function createArcs(scene: T.Scene, plug: T.Object3D, sock: T.Object3D) {
     }
   };
 
+  // The small blue-white discharge exactly at the connection.
+  const contact = () => {
+    for (let i = 0; i < 5; i++) {
+      const t = Math.random() * 6.28;
+      const r0 = 0.8 + Math.random() * 0.1;
+      const r1 = r0 + 0.14 + Math.random() * 0.2;
+
+      fire(
+        S(-0.05, Math.sin(t) * r0, -Math.cos(t) * r0),
+        S(
+          -0.06 - Math.random() * 0.1,
+          Math.sin(t + 0.2) * r1,
+          -Math.cos(t + 0.2) * r1,
+        ),
+        0.08 + Math.random() * 0.07,
+        0.09,
+        2.4,
+      );
+    }
+    zap.position.copy(S(-0.25, 0, 0.1));
+    zapI = 11;
+  };
+
   // Ages the running arcs by the elapsed time and only then starts new ones, so
   // that a new arc is drawn at least once even after a long frame.
-  return (elapsedSeconds: number, starting: number) => {
+  return (elapsedSeconds: number, starting: number, isContact = false) => {
     for (const A of arcs) {
       if (A.life <= 0) continue;
       A.life -= elapsedSeconds;
@@ -154,6 +177,7 @@ export function createArcs(scene: T.Scene, plug: T.Object3D, sock: T.Object3D) {
       if (A.rt <= 0) buildArc(A);
     }
     for (let i = 0; i < starting; i++) spawnIdle();
+    if (isContact) contact();
     if (arcs.some((A) => A.life > 0)) {
       glowM.opacity = 0.22 + Math.random() * 0.16;
     }

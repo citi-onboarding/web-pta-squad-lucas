@@ -375,9 +375,10 @@ export function createArchitecture(
   createFloor(scene, tex, envMap);
 
   return {
-    // The amber lines of the column light up during the introduction.
-    setLineLevel(level: number) {
-      pillar.emissiveIntensity = 1.5 * level;
+    // The amber lines of the column light up during the introduction and gain
+    // energy at the contact.
+    setLineLevel(level: number, energy: number) {
+      pillar.emissiveIntensity = (1.5 + energy * 1.6) * level;
     },
   };
 }

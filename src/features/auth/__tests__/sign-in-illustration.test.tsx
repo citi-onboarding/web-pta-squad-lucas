@@ -25,13 +25,13 @@ const user: User = {
   erpSellerName: null,
 };
 
-// The scene controller of design D1, faked because jsdom cannot render 3D.
+// The scene controller of designs D1 and D5, faked because jsdom cannot render 3D.
 function buildController() {
   return {
     setBusy: vi.fn(),
     connect: vi.fn(),
+    contactPoint: vi.fn(() => ({ x: 0, y: 0 })),
     reset: vi.fn(),
-    onContact: vi.fn(() => () => {}),
     isDrawable: vi.fn(() => true),
     dispose: vi.fn(),
   };
@@ -94,9 +94,10 @@ function renderScreen({
   authenticate = () => Promise.resolve(user),
   strict = false,
 }: RenderOptions) {
+  const onReveal = vi.fn<(signedIn: User) => void>();
   const props = {
     authenticate: vi.fn(authenticate),
-    onSignedIn: vi.fn<(signedIn: User) => void>(),
+    onReveal,
     loadScene,
   };
   const tree = (
@@ -122,16 +123,16 @@ async function signIn(password = "test-password") {
 
 async function expectSignInToComplete(screenProps: {
   authenticate: ReturnType<typeof vi.fn>;
-  onSignedIn: ReturnType<typeof vi.fn>;
+  onReveal: ReturnType<typeof vi.fn>;
 }) {
   await signIn();
 
-  await waitFor(() => expect(screenProps.onSignedIn).toHaveBeenCalled());
+  await waitFor(() => expect(screenProps.onReveal).toHaveBeenCalled());
   expect(screenProps.authenticate.mock.calls[0]?.[0]).toStrictEqual({
     email: user.email,
     password: "test-password",
   });
-  expect(screenProps.onSignedIn.mock.calls[0]?.[0]).toStrictEqual(user);
+  expect(screenProps.onReveal.mock.calls[0]?.[0]).toStrictEqual(user);
 }
 
 function getIllustration() {

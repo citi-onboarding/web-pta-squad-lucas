@@ -1,8 +1,14 @@
 import { useRef } from "react";
 
+import { useConnection } from "../queries/use-connection";
 import { useSignInFlow } from "../queries/use-sign-in-flow";
 import type { Authenticate } from "../queries/sign-in-mutation";
-import type { LoadScene, SceneController } from "../types/scene";
+import type {
+  ContactPoint,
+  LoadScene,
+  SceneController,
+  StageHandle,
+} from "../types/scene";
 import type { User } from "../types/user";
 import { SceneStage } from "./scene-stage";
 import { SignInForm } from "./sign-in-form";
@@ -13,16 +19,22 @@ type SignInScreenProps = {
   createdEmail?: string | null;
   // Injected by tests; the scene module is imported by default.
   loadScene?: LoadScene;
-  onSignedIn: (user: User) => void;
+  // Where the plug meets the socket, at the instant of the contact.
+  onContact?: (point: ContactPoint) => void;
+  // The accepted user, when the destination is to be placed.
+  onReveal: (user: User) => void;
 };
 
 export function SignInScreen({
   authenticate,
   createdEmail,
   loadScene,
-  onSignedIn,
+  onContact,
+  onReveal,
 }: SignInScreenProps) {
   const sceneRef = useRef<SceneController | null>(null);
+  const stageRef = useRef<StageHandle | null>(null);
+  const connect = useConnection({ sceneRef, stageRef, onContact, onReveal });
   const {
     emailRef,
     passwordRef,
@@ -31,7 +43,7 @@ export function SignInScreen({
     message,
     handleEdit,
     handleSubmit,
-  } = useSignInFlow({ authenticate, onSignedIn });
+  } = useSignInFlow({ authenticate, onAccepted: connect });
 
   return (
     <main className="sign-in">
@@ -39,6 +51,7 @@ export function SignInScreen({
         isBusy={isPending}
         loadScene={loadScene}
         sceneRef={sceneRef}
+        stageRef={stageRef}
       />
       <div className="panel">
         <div className="view">

@@ -24,12 +24,12 @@ const failureMessages: Record<
 
 type UseSignInFlowOptions = {
   authenticate: Authenticate;
-  onSignedIn: (user: User) => void;
+  onAccepted: (user: User) => void;
 };
 
 export function useSignInFlow({
   authenticate,
-  onSignedIn,
+  onAccepted,
 }: UseSignInFlowOptions) {
   const { mutate, error } = useMutation(signInMutationOptions(authenticate));
   const [flow, dispatch] = useReducer(signInFlowReducer, { phase: "idle" });
@@ -74,7 +74,7 @@ export function useSignInFlow({
     if (failure) return;
 
     mutate(credentials, {
-      onSuccess: onSignedIn,
+      onSuccess: onAccepted,
       onError: (failed) => {
         const isRejected = failed instanceof ApiError && failed.status === 401;
 

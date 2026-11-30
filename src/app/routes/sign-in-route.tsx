@@ -47,7 +47,7 @@ export function SignInRoute() {
         return signedIn;
       }}
       createdEmail={createdEmail}
-      onSignedIn={async (signedIn) => {
+      onReveal={async (signedIn) => {
         // A pending anonymous answer must not overwrite the signed-in user.
         await queryClient.cancelQueries({ queryKey });
         queryClient.setQueryData(queryKey, signedIn);

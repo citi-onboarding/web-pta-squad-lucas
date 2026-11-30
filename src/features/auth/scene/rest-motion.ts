@@ -4,7 +4,8 @@ import { createDischargeSchedule } from "../lib/discharge-schedule";
 import { calmFloat, floatPose, introAt } from "../lib/scene-motion";
 import { poseCamera } from "./camera";
 import type { createParallax, Framing } from "./camera";
-import { IDLE_X } from "./constants";
+import type { createConnection } from "./connection";
+import { CONN_X, IDLE_X } from "./constants";
 import { V } from "./geometry";
 
 type RestMotionParts = {
@@ -12,19 +13,27 @@ type RestMotionParts = {
   plug: T.Object3D;
   cam: T.PerspectiveCamera;
   key: T.SpotLight;
+  sock: T.Object3D;
+  connection: ReturnType<typeof createConnection>;
   parallax: ReturnType<typeof createParallax>;
   // The column and the lights each have amber lines that light up.
-  amberLines: { setLineLevel: (level: number) => void }[];
+  amberLines: { setLineLevel: (level: number, energy: number) => void }[];
   updateCable: (plug: T.Object3D, elapsedSeconds: number) => void;
-  updateArcs: (elapsedSeconds: number, starting: number) => void;
+  updateArcs: (
+    elapsedSeconds: number,
+    starting: number,
+    isContact: boolean,
+  ) => void;
 };
 
-// The motion of the scene while the plug is apart from the socket.
+// The motion of the scene: at rest and, once accepted, through the connection.
 export function createRestMotion({
   scene,
   plug,
   cam,
   key,
+  sock,
+  connection,
   parallax,
   amberLines,
   updateCable,
@@ -47,17 +56,33 @@ export function createRestMotion({
       floatAmplitude = calmFloat(floatAmplitude, isBusy, elapsed);
 
       const pose = floatPose(seconds, floatAmplitude);
+      const { blend, insertion, push, isConnecting, isContact, energy } =
+        connection.at(seconds);
+      // The floating and the rest misalignment fade out as the pins align.
+      const x = IDLE_X + (CONN_X - IDLE_X) * insertion;
 
-      plug.position.set(IDLE_X + pose.x, pose.y, 0);
-      plug.rotation.set(0, pose.yaw, pose.roll);
+      plug.position.set(x + pose.x * blend, pose.y * blend, 0);
+      plug.rotation.set(0, pose.yaw * blend, pose.roll * blend);
       scene.updateMatrixWorld(true);
       updateCable(plug, elapsed);
 
       const intro = introAt(seconds);
 
-      amberLines.forEach((lines) => lines.setLineLevel(intro.lights));
-      updateArcs(elapsed, discharges.due(seconds, isBusy));
-      poseCamera(cam, framing, parallax.advance(elapsed), intro.camera);
+      amberLines.forEach((lines) => lines.setLineLevel(intro.lights, energy));
+      // No idle discharge once the connection has started.
+      updateArcs(
+        elapsed,
+        isConnecting ? 0 : discharges.due(seconds, isBusy),
+        isContact,
+      );
+      poseCamera(
+        cam,
+        framing,
+        parallax.advance(elapsed, !isConnecting),
+        intro.camera,
+        push,
+        sock.localToWorld(V(-0.6, 0, 0)),
+      );
       key.target.position.copy(plug.localToWorld(V(-1, 0, 0)));
     },
   };

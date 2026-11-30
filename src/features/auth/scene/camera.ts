@@ -35,13 +35,16 @@ export function fitCamera(
 
 export type Framing = ReturnType<typeof fitCamera>;
 
-// Places the camera for a pointer position, from -1 to 1 on each axis, and for
-// the progress of the introduction, from 0 to 1.
+// Places the camera for a pointer position, from -1 to 1 on each axis, for the
+// progress of the introduction, and for how far it has pushed towards a point
+// during the connection, both from 0 to 1.
 export function poseCamera(
   cam: T.PerspectiveCamera,
   { distance, look }: Framing,
   pointer: { x: number; y: number },
   intro: number,
+  push: number,
+  pushTowards: T.Vector3,
 ) {
   const yaw = -pointer.x * 0.058 + (1 - intro) * 0.05;
   const pitch = pointer.y * 0.036 - (1 - intro) * 0.04;
@@ -51,10 +54,16 @@ export function poseCamera(
     .normalize();
 
   direction.applyAxisAngle(right, pitch);
+
+  const target = look.clone().lerp(pushTowards, push * 0.18);
+
   cam.position
-    .copy(look)
-    .addScaledVector(direction, distance * (1 + (1 - intro) * 0.08));
-  cam.lookAt(look);
+    .copy(target)
+    .addScaledVector(
+      direction,
+      distance * (1 - push * 0.045) * (1 + (1 - intro) * 0.08),
+    );
+  cam.lookAt(target);
 }
 
 // Follows the mouse over the stage with some delay. Touch and pen are ignored.
@@ -78,9 +87,14 @@ export function createParallax(stage: HTMLElement) {
   stage.addEventListener("pointerleave", center);
 
   return {
-    advance(elapsedSeconds: number) {
-      current.x = approach(current.x, target.x, 3.2, elapsedSeconds);
-      current.y = approach(current.y, target.y, 3.2, elapsedSeconds);
+    // When it stops following, it returns to the center quickly.
+    advance(elapsedSeconds: number, isFollowing: boolean) {
+      const rate = isFollowing ? 3.2 : 16;
+      const x = isFollowing ? target.x : 0;
+      const y = isFollowing ? target.y : 0;
+
+      current.x = approach(current.x, x, rate, elapsedSeconds);
+      current.y = approach(current.y, y, rate, elapsedSeconds);
 
       return current;
     },

@@ -5,15 +5,21 @@ import { createArchitecture } from "./architecture";
 import { createArcs } from "./arcs";
 import { createCable } from "./cable";
 import { createCamera, createParallax, fitCamera } from "./camera";
+import { createConnection } from "./connection";
 import { BG, TH } from "./constants";
 import { createEnvironment } from "./environment";
 import { createFrameLoop } from "./frame-loop";
+import { V } from "./geometry";
 import { createLights } from "./lights";
 import { createMaterials } from "./materials";
 import { createPlug } from "./plug";
 import { createRestMotion } from "./rest-motion";
 import { createSocket } from "./socket";
-import { createSurfaceTextures, createTextureFactory } from "./textures";
+import {
+  createGlowTexture,
+  createSurfaceTextures,
+  createTextureFactory,
+} from "./textures";
 
 function disposeMeshes(root: T.Object3D) {
   root.traverse((object) => {
@@ -71,6 +77,11 @@ export function createScene(
   const { key } = lights;
   const updateCable = createCable(scene, M.cable);
   const updateArcs = createArcs(scene, plug, sock);
+  const connection = createConnection(
+    scene,
+    sock,
+    createGlowTexture(textures.tex),
+  );
 
   const cam = createCamera();
   const parallax = createParallax(stage);
@@ -89,6 +100,8 @@ export function createScene(
     plug,
     cam,
     key,
+    sock,
+    connection,
     parallax,
     amberLines: [architecture, lights],
     updateCable,
@@ -128,9 +141,25 @@ export function createScene(
 
   return {
     setBusy: motion.setBusy,
+    connect(connectedAt) {
+      connection.start((connectedAt - startedAt) / 1000);
+    },
+    contactPoint() {
+      cam.updateMatrixWorld();
+
+      const point = sock.localToWorld(V(-0.05, 0, 0)).project(cam);
+      const box = stage.getBoundingClientRect();
+
+      return {
+        x: box.left + ((point.x + 1) / 2) * box.width,
+        y: box.top + ((1 - point.y) / 2) * box.height,
+      };
+    },
+    isDrawable: () => !R.getContext().isContextLost(),
     dispose() {
       loop.dispose();
       parallax.dispose();
+      connection.dispose();
       resizeObserver.disconnect();
       disposeMeshes(scene);
       textures.dispose();

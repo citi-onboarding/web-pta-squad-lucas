@@ -47,10 +47,11 @@ export function createLights(scene: T.Scene, rig: T.Object3D) {
     return { light: l, base: i };
   });
 
-  // The amber points light up during the introduction, from 0 to 1.
-  const setLineLevel = (level: number) =>
+  // The amber points light up during the introduction, from 0 to 1, and gain
+  // energy at the contact, also from 0 to 1.
+  const setLineLevel = (level: number, energy: number) =>
     ambers.forEach(({ light, base }) => {
-      light.intensity = base * level;
+      light.intensity = base * (1 + energy * 1.4) * level;
     });
 
   return { key, setLineLevel };
