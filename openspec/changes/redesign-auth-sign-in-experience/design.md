@@ -28,6 +28,8 @@ Current code that shapes the approach (checked on `origin/develop` `4088d93`):
 
 `SceneStage` renders the prototype's static SVG at once and calls `import("../scene/create-scene")` in an effect after the first paint. It checks `typeof WebGL2RenderingContext !== "undefined"` and then `canvas.getContext("webgl2")` before creating the renderer; no WebGL1 fallback. A failed chunk, no WebGL2, or `webglcontextlost` keeps or restores the static SVG and disposes the scene (fixes F5). The canvas fades in over 0.9 s once ready. The loader is injected (`loadScene` prop with the real `import()` as default) so tests can pass a fake scene. Verify in `dist` that `three` is not in the entry chunk. Rejected: `React.lazy` (needs an error boundary, no gain for an imperative scene), `requestIdleCallback` delay.
 
+As built: the support check runs before the chunk is requested, on a throwaway canvas whose context is released at once, because a context asked from the scene canvas would fix its attributes before the renderer sets them. Each scene gets its own canvas, since a released context cannot be reused. The load starts one task after the first animation frame.
+
 ### D3. Imperative controller in a ref; inputs stay uncontrolled (approved D8)
 
 `SceneStage` is a sibling of the form, its creation effect has no changing dependencies, and it publishes the controller through a ref owned by `SignInScreen`. Re-renders caused by validation or failures do not reach the scene. Test: typing, a validation message and a rejected attempt call `loadScene`/the factory once. Rejected: external store, React context.
@@ -85,6 +87,8 @@ src/features/auth/
                scene-stage · static-scene · sign-in.css
   queries/     use-sign-in-flow (next to the existing identity and mutation options)
   lib/         sign-in-flow · connection-timeline · connection-clock · validate-credentials
+               mount-scene (scene lifecycle: support check, deferred load, fallback, release)
+  types/       user · scene
   scene/       create-scene · constants · geometry · textures · materials · environment
                plug · socket · architecture · lights · cable · arcs · camera
 src/app/
@@ -101,6 +105,21 @@ Second deviation (approved by João on 2026-11-30): the failure message fades it
 ### D11. Three.js migration and lights (approved D13, D14)
 
 Per the study's table: ESM imports, no `ColorManagement.legacyMode`, `outputColorSpace = SRGBColorSpace`, `colorSpace` on color textures only, `PCFShadowMap`, `webgl2` only, and the PMREM texture assigned to every PBR material's `envMap` (confirmed in 0.187.0 source: without `material.envMap`, `envMapIntensity` is replaced by `scene.environmentIntensity`). No `rim` light. Lights start from the study's physical values (hemisphere 1.01, side 1.73, key ≈ 58, wash ≈ 24) and point lights are recalibrated by eye against the r149 baseline in the order: tone mapping, environment, hemisphere and side, key, wash, points, shadows. Changing `ShaderChunk` is not authorized. Pins keep the prototype length (tips at x ≈ 1.04, hidden by occlusion); the contract applies to the body touching the rim.
+
+Calibration result (stage 2). Each component was isolated in both renderers at the same still pose (the prototype under reduced motion) and searched with `intensity` and `decay` only. With every light and the environment off, both frames are identical pixel by pixel. Values that differ from the prototype:
+
+| Parameter                      | Prototype (r149)   | 0.187.0        |
+| ------------------------------ | ------------------ | -------------- |
+| Hemisphere intensity           | 0.32               | 1.01           |
+| Side directional intensity     | 0.55               | 1.73           |
+| Key spot intensity             | 3.6                | 58             |
+| Wash spot intensity            | 1.1                | 24             |
+| Amber point 1 intensity, decay | 0.6, 1.5           | 1.16, 0.8      |
+| Amber point 2 intensity, decay | 0.45, 1.5          | 0.67, 0.8      |
+| Amber point 3 intensity, decay | 0.75, 1.5          | 1.12, 0.8      |
+| Shadow map type                | `PCFSoftShadowMap` | `PCFShadowMap` |
+
+Exposure (1.0), every `envMapIntensity`, light distances, angles, colors and positions, and the shadow bias, normal bias and map size are the prototype's; the shadow radius keeps its default, with no measurable effect from 0 to 4. The searched optima of the environment, side, key and wash were within 4% of these values and were not applied. The remaining difference comes mostly from the environment, which three prefilters differently now. The rest pose is the prototype's reduced-motion pose, with the cable control points already settled.
 
 ### D12. Visual evidence
 

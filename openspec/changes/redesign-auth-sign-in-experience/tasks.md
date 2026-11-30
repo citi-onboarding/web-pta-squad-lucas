@@ -17,11 +17,11 @@ Each Red, Green and Refactor transition below needs João's explicit confirmatio
 
 ## 3. Stage 2: static scene
 
-- [ ] 3.1 Add `three@0.187.0` and `@types/three@0.187.0` (approved D6)
-- [ ] 3.2 Red: the developer writes the tests for "Sign-in illustration" (static image first, form usable while loading, no WebGL2, chunk failure, context lost, scene not recreated by typing or failures, illustration label) with an injected fake scene loader, plus a Playwright check that disables WebGL2 and still signs in; run them and record the failures
-- [ ] 3.3 Green: `SceneStage`, `static-scene` (prototype SVG), `import()` after the first paint, WebGL2 check, controller ref, `dispose` of listeners, observers, geometries, textures and renderer (F4, F5); port geometry, materials, environment, textures, architecture and lights at a fixed rest pose with the migration of design D11, without `rim`
-- [ ] 3.4 Refactor review
-- [ ] 3.5 Evidence: rest pose compared with capture 01 and the r149 baseline; light calibration in the order of design D11 with region color measurements; `dist` shows `three` outside the entry chunk; static SVG screenshot; short summary
+- [x] 3.1 Add `three@0.187.0` and `@types/three@0.187.0` (approved D6)
+- [x] 3.2 Red: the developer writes the tests for "Sign-in illustration" (static image first, form usable while loading, no WebGL2, chunk failure, context lost, scene not recreated by typing or failures, illustration label) with an injected fake scene loader, plus a Playwright check that disables WebGL2 and still signs in; run them and record the failures
+- [x] 3.3 Green: `SceneStage`, `static-scene` (prototype SVG), `import()` after the first paint, WebGL2 check, controller ref, `dispose` of listeners, observers, geometries, textures and renderer (F4, F5); port geometry, materials, environment, textures, architecture and lights at a fixed rest pose with the migration of design D11, without `rim`
+- [x] 3.4 Refactor review: moved `offersWebGL2` and `mountScene` to `lib/mount-scene.ts`, with no behavior or test change
+- [x] 3.5 Evidence: rest pose compared with capture 01 and the r149 baseline; light calibration in the order of design D11 with region color measurements; `dist` shows `three` outside the entry chunk; static SVG screenshot; short summary
 
 ## 4. Stage 3: rest, parallax and discharges
 
