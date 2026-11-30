@@ -1,13 +1,13 @@
 import { mutationOptions } from "@tanstack/react-query";
 
-import type { ApiClient } from "@/shared/lib/api/create-client";
-
-import { signIn } from "../api/sign-in";
 import type { Credentials } from "../api/sign-in";
+import type { User } from "../types/user";
 
-export function signInMutationOptions(client: ApiClient) {
+export type Authenticate = (credentials: Credentials) => Promise<User>;
+
+export function signInMutationOptions(authenticate: Authenticate) {
   return mutationOptions({
-    mutationFn: (credentials: Credentials) => signIn(client, credentials),
+    mutationFn: authenticate,
     networkMode: "always",
   });
 }

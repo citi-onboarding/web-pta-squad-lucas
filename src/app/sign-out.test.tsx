@@ -22,6 +22,7 @@ import {
   endSessionOnSignOut,
   failureReasons,
   problem,
+  signInHeading,
 } from "./testing/router-harness";
 
 describe("sign-out", () => {
@@ -68,7 +69,7 @@ describe("sign-out", () => {
         screen.getByRole("heading", { name: "Usuários" }),
       ).toBeInTheDocument();
       expect(
-        screen.queryByRole("heading", { name: "Entrar no portal" }),
+        screen.queryByRole("heading", { name: signInHeading }),
       ).not.toBeInTheDocument();
     },
   );

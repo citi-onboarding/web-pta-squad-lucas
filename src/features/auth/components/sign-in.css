@@ -1,0 +1,443 @@
+/*
+ * Ported from the approved DistriLux prototype. Every selector stays under
+ * .sign-in, and the screen keeps its own light palette under any color scheme.
+ */
+
+/* Geist, SIL Open Font License 1.1: see ../assets/geist-license.txt. */
+@font-face {
+  font-family: "Geist";
+  src: url("../assets/geist-latin-wght-normal.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212,
+    U+2215, U+FEFF, U+FFFD;
+}
+
+.sign-in {
+  --navy: #0b1633;
+  --navy2: #152349;
+  --amber: #f4a524;
+  --bg: #f4f6fa;
+  --white: #fff;
+  --ink: #0b1633;
+  --muted: #5a6580;
+  --line: #d6dce7;
+  --line2: #c3cbda;
+  --err: #9e2a23;
+  --errbg: #fbefee;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+
+  display: grid;
+  grid-template-columns: 60fr 40fr;
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--ink);
+  color-scheme: light;
+  font:
+    16px/1.5 Geist,
+    Inter,
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.sign-in * {
+  min-width: 0;
+}
+
+.sign-in :focus-visible {
+  outline: 2px solid var(--navy);
+  outline-offset: 3px;
+}
+
+/* Stage: a plain placeholder until the illustration exists. */
+.sign-in .stage {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background: #050a18;
+}
+
+.sign-in .brand {
+  position: absolute;
+  top: clamp(22px, 4.4vh, 44px);
+  left: clamp(22px, 3.8vw, 60px);
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #fff;
+}
+
+.sign-in .brand svg {
+  flex: none;
+  width: 30px;
+  height: 24px;
+}
+
+.sign-in .word {
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: 0.015em;
+  line-height: 1;
+}
+
+.sign-in .word b {
+  color: var(--amber);
+  font-weight: 700;
+}
+
+/* Form panel */
+.sign-in .panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 56px clamp(28px, 5vw, 88px) 88px;
+  background: var(--bg);
+}
+
+.sign-in .view {
+  width: 100%;
+  max-width: 440px;
+  margin-inline: auto;
+}
+
+.sign-in h1 {
+  margin: 0;
+  font-size: clamp(30px, 2.55vw, 40px);
+  font-weight: 700;
+  letter-spacing: -0.028em;
+  line-height: 1.08;
+  text-wrap: balance;
+}
+
+.sign-in .sub {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 17px;
+}
+
+.sign-in .notice {
+  margin: 18px 0 0;
+  padding: 12px 14px;
+  border: 1px solid #cfe0d0;
+  border-radius: 10px;
+  background: #f0f7f1;
+  color: #245c33;
+  font-size: 14.5px;
+  line-height: 1.45;
+}
+
+.sign-in form {
+  margin-top: clamp(28px, 4.6vh, 44px);
+}
+
+.sign-in label {
+  display: block;
+  margin: 0 0 9px;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.sign-in .field {
+  position: relative;
+  margin-bottom: 22px;
+}
+
+.sign-in .field svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+}
+
+.sign-in .field .icon {
+  position: absolute;
+  top: 50%;
+  left: 18px;
+  width: 20px;
+  height: 20px;
+  color: #7a849c;
+  pointer-events: none;
+  transform: translateY(-50%);
+  transition: color 0.15s;
+}
+
+.sign-in .field input {
+  width: 100%;
+  height: 56px;
+  padding: 0 52px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--white);
+  color: var(--ink);
+  font-size: 16px;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+
+.sign-in .field input::placeholder {
+  color: var(--muted);
+}
+
+.sign-in .field input:hover {
+  border-color: var(--line2);
+}
+
+/* The transparent outline remains visible in forced colors mode. */
+.sign-in .field input:focus {
+  border-color: var(--navy2);
+  outline: 2px solid transparent;
+  box-shadow: 0 0 0 4px rgb(244 165 36 / 22%);
+}
+
+.sign-in .field:focus-within .icon {
+  color: var(--navy);
+}
+
+.sign-in .field input[aria-invalid="true"] {
+  border-color: #c4554d;
+}
+
+.sign-in .eye {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: #7a849c;
+  cursor: pointer;
+  transform: translateY(-50%);
+  transition:
+    color 0.15s,
+    background 0.15s;
+}
+
+.sign-in .eye:hover {
+  background: #f0f2f7;
+  color: var(--navy);
+}
+
+.sign-in .eye svg {
+  width: 21px;
+  height: 21px;
+}
+
+.sign-in .caps {
+  min-height: 24px;
+  margin: -8px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/*
+ * The text fades only on the way out: fading it in would leave it below the
+ * required contrast while the transition runs.
+ */
+.sign-in .msg {
+  display: grid;
+  grid-template-rows: 0fr;
+  margin-top: 0;
+  opacity: 0;
+  transition:
+    grid-template-rows 0.24s var(--ease),
+    opacity 0.2s ease,
+    margin 0.24s var(--ease);
+}
+
+.sign-in .msg.on {
+  grid-template-rows: 1fr;
+  margin-top: 18px;
+  opacity: 1;
+  transition:
+    grid-template-rows 0.24s var(--ease),
+    margin 0.24s var(--ease);
+}
+
+.sign-in .msg > div {
+  overflow: hidden;
+}
+
+.sign-in .msg p {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid #f0cfcb;
+  border-radius: 10px;
+  background: var(--errbg);
+  color: var(--err);
+  font-size: 14.5px;
+  line-height: 1.45;
+}
+
+.sign-in .msg p svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-width: 1.6;
+}
+
+.sign-in .submit {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  height: 56px;
+  margin-top: 30px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--navy);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 7%),
+    0 1px 2px rgb(11 22 51 / 18%);
+  color: #fff;
+  font-size: 17px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 0.18s,
+    box-shadow 0.18s,
+    transform 0.1s;
+}
+
+.sign-in .submit:hover {
+  background: var(--navy2);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 9%),
+    0 6px 18px -8px rgb(11 22 51 / 55%);
+}
+
+.sign-in .submit:active {
+  transform: scale(0.995);
+}
+
+.sign-in .submit .arrow {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-width: 1.8;
+  transition: transform 0.2s var(--ease);
+}
+
+.sign-in .submit:hover .arrow {
+  transform: translateX(3px);
+}
+
+.sign-in .submit[aria-busy="true"] {
+  background: var(--navy2);
+  cursor: progress;
+}
+
+.sign-in .spin {
+  width: 18px;
+  height: 18px;
+  border: 2px solid rgb(255 255 255 / 25%);
+  border-top-color: var(--amber);
+  border-radius: 50%;
+  animation: sign-in-spin 0.7s linear infinite;
+}
+
+@keyframes sign-in-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.sign-in .foot {
+  position: absolute;
+  right: 0;
+  bottom: clamp(20px, 3.6vh, 36px);
+  left: 0;
+  padding: 0 24px;
+  color: var(--muted);
+  font-size: 14px;
+  text-align: center;
+}
+
+/*
+ * Entrance: the prototype's slide without its fade, so text is never painted
+ * below its final contrast. Filling backwards leaves no transform behind.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  .sign-in .view > h1,
+  .sign-in .view > p,
+  .sign-in .view > form,
+  .sign-in .foot {
+    animation: sign-in-rise 0.6s var(--ease) backwards;
+  }
+
+  .sign-in .view > .sub {
+    animation-delay: 0.06s;
+  }
+
+  .sign-in .view > form {
+    animation-delay: 0.12s;
+  }
+
+  .sign-in .foot {
+    animation-delay: 0.3s;
+  }
+}
+
+@keyframes sign-in-rise {
+  from {
+    transform: translateY(8px);
+  }
+}
+
+@media (max-width: 860px) {
+  .sign-in {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: clamp(210px, 34dvh, 330px) auto;
+    align-content: start;
+  }
+
+  .sign-in .panel {
+    justify-content: flex-start;
+    padding: 30px 22px 26px;
+  }
+
+  .sign-in form {
+    margin-top: 24px;
+  }
+
+  .sign-in .submit {
+    margin-top: 24px;
+  }
+
+  .sign-in .foot {
+    position: static;
+    margin-top: 30px;
+    padding: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sign-in *,
+  .sign-in *::before,
+  .sign-in *::after {
+    animation-duration: 0.001ms !important;
+    transition-duration: 0.001ms !important;
+  }
+}

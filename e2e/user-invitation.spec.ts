@@ -106,22 +106,22 @@ for (const colorScheme of ["light", "dark"] as const) {
 
       await expect(page).toHaveURL(/\/entrar$/);
       await expect(page.getByText(notice)).toBeVisible();
-      await expect(page.getByRole("textbox", { name: "E-mail" })).toHaveValue(
-        email,
-      );
-      await expect(page.getByLabel("Senha")).toHaveValue("");
+      await expect(
+        page.getByRole("textbox", { name: "E-mail corporativo" }),
+      ).toHaveValue(email);
+      await expect(page.getByLabel("Senha", { exact: true })).toHaveValue("");
       await expectNoHorizontalScroll(page);
       await expectNoAccessibilityViolations(page);
 
       await page.reload();
 
       await expect(
-        page.getByRole("heading", { name: "Entrar no portal" }),
+        page.getByRole("heading", { name: "Bem-vindo(a) de volta" }),
       ).toBeVisible();
       await expect(page.getByText(notice)).toHaveCount(0);
-      await expect(page.getByRole("textbox", { name: "E-mail" })).toHaveValue(
-        "",
-      );
+      await expect(
+        page.getByRole("textbox", { name: "E-mail corporativo" }),
+      ).toHaveValue("");
     });
   });
 }

@@ -2,6 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
 
+import { signIn } from "@/features/auth/api/sign-in";
 import { SignInScreen } from "@/features/auth/components/sign-in-screen";
 import { identityQueryOptions } from "@/features/auth/queries/identity-query";
 
@@ -34,13 +35,19 @@ export function SignInRoute() {
     return <Navigate replace to={destinationFor(user.role)} />;
   }
 
+  const { queryKey } = identityQueryOptions(apiClient);
+
   return (
     <SignInScreen
-      apiClient={apiClient}
+      authenticate={async (credentials) => {
+        const signedIn = await signIn(apiClient, credentials);
+
+        await queryClient.cancelQueries({ queryKey });
+
+        return signedIn;
+      }}
       createdEmail={createdEmail}
       onSignedIn={async (signedIn) => {
-        const { queryKey } = identityQueryOptions(apiClient);
-
         // A pending anonymous answer must not overwrite the signed-in user.
         await queryClient.cancelQueries({ queryKey });
         queryClient.setQueryData(queryKey, signedIn);

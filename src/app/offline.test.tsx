@@ -19,6 +19,7 @@ import {
   renderSignIn,
   submitSignIn,
   unauthorized,
+  signInHeading,
 } from "./testing/router-harness";
 
 // What a browser does when the connection drops: it announces it.
@@ -36,7 +37,7 @@ describe("offline browser", () => {
     handleIdentity(unauthorized);
     server.use(http.post(loginUrl, () => HttpResponse.error()));
     renderSignIn();
-    await screen.findByRole("heading", { name: "Entrar no portal" });
+    await screen.findByRole("heading", { name: signInHeading });
 
     goOffline();
     await submitSignIn("test-password");

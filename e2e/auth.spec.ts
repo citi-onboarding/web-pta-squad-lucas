@@ -82,6 +82,20 @@ async function mockApi(
   });
 }
 
+function paintedBackground(start: Element) {
+  let element: Element | null = start;
+
+  while (element) {
+    const { backgroundColor } = getComputedStyle(element);
+
+    if (backgroundColor !== "rgba(0, 0, 0, 0)") return backgroundColor;
+
+    element = element.parentElement;
+  }
+
+  return null;
+}
+
 async function expectWithinViewport(locator: Locator) {
   await locator.scrollIntoViewIfNeeded();
   await expect(locator).toBeInViewport({ ratio: 1 });
@@ -115,9 +129,104 @@ async function expectMenu(page: Page, entries: string[]) {
   await expectWithinViewport(menu.getByRole("button", { name: "Sair" }));
 }
 
+// Freezes CSS animations at their first frame, before the page creates them.
+async function freezeAnimations(page: Page) {
+  const session = await page.context().newCDPSession(page);
+
+  await session.send("Animation.enable");
+  await session.send("Animation.setPlaybackRate", { playbackRate: 0 });
+}
+
+function entranceState(element: Element) {
+  const { opacity, transform } = getComputedStyle(element);
+
+  return {
+    opacity,
+    transform,
+    animations: element.getAnimations().map((animation) => {
+      const timing = animation.effect!.getTiming();
+
+      return { delay: timing.delay, duration: timing.duration };
+    }),
+  };
+}
+
+function entranceElements(page: Page) {
+  return [
+    { element: page.getByRole("heading", { level: 1 }), delay: 0 },
+    { element: page.getByText("Acesse sua conta na DistriLux."), delay: 60 },
+    { element: page.locator("form"), delay: 120 },
+    {
+      element: page.getByText("Portal de Pedidos DistriLux · Uso interno"),
+      delay: 300,
+    },
+  ];
+}
+
+test.describe("sign-in entrance", () => {
+  test("slides up without fading, staying usable and accessible", async ({
+    page,
+  }) => {
+    await freezeAnimations(page);
+    await mockApi(page, null);
+    await page.goto("/entrar");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+
+    for (const { element, delay } of entranceElements(page)) {
+      expect(await element.evaluate(entranceState)).toEqual({
+        opacity: "1",
+        transform: "matrix(1, 0, 0, 1, 0, 8)",
+        animations: [{ delay, duration: 600 }],
+      });
+    }
+
+    await expectNoHorizontalScroll(page);
+    await expectNoAccessibilityViolations(page);
+
+    const email = page.getByRole("textbox", { name: "E-mail corporativo" });
+
+    await email.click();
+    await expect(email).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(page.getByLabel("Senha", { exact: true })).toBeFocused();
+  });
+
+  test.describe("with reduced motion", () => {
+    test.use({ contextOptions: { reducedMotion: "reduce" } });
+
+    test("shows the form in place", async ({ page }) => {
+      await freezeAnimations(page);
+      await mockApi(page, null);
+      await page.goto("/entrar");
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+
+      for (const { element } of entranceElements(page)) {
+        expect(await element.evaluate(entranceState)).toEqual({
+          opacity: "1",
+          transform: "none",
+          animations: [],
+        });
+      }
+    });
+  });
+});
+
 for (const colorScheme of ["light", "dark"] as const) {
   test.describe(`${colorScheme} color scheme`, () => {
     test.use({ colorScheme });
+
+    test("sign-in keeps its light form panel", async ({ page }) => {
+      await mockApi(page, null);
+      await page.goto("/entrar");
+
+      const heading = page.getByRole("heading", { level: 1 });
+
+      await expect(heading).toBeVisible();
+      // The first painted background behind the heading is the form panel.
+      expect(await heading.evaluate(paintedBackground)).toBe(
+        "rgb(244, 246, 250)",
+      );
+    });
 
     test("sign-in and rejected credentials fit and are accessible", async ({
       page,
@@ -125,8 +234,8 @@ for (const colorScheme of ["light", "dark"] as const) {
       await mockApi(page, null);
       await page.goto("/entrar");
 
-      const email = page.getByRole("textbox", { name: "E-mail" });
-      const password = page.getByLabel("Senha");
+      const email = page.getByRole("textbox", { name: "E-mail corporativo" });
+      const password = page.getByLabel("Senha", { exact: true });
       const submit = page.getByRole("button", { name: "Entrar" });
 
       for (const control of [email, password, submit]) {
@@ -141,8 +250,10 @@ for (const colorScheme of ["light", "dark"] as const) {
       await submit.click();
 
       await expect(page.getByRole("alert")).toHaveText(
-        "E-mail ou senha incorretos",
+        "E-mail ou senha incorretos. Confira os dados e tente novamente.",
       );
+      await expect(password).toHaveValue("");
+      await expect(password).toBeFocused();
       await expectNoHorizontalScroll(page);
       await expectNoAccessibilityViolations(page);
     });
