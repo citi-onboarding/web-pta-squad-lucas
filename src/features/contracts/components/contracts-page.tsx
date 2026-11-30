@@ -1,10 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
+import { useEffect } from "react";
 
 import type { ApiClient } from "@/shared/lib/api/create-client";
+import { ApiError } from "@/shared/lib/api/errors";
+import { getFailureReason } from "@/shared/lib/get-failure-reason";
 
 import { contractsQueryOptions } from "../queries/contracts-query";
 import { formatDate } from "../lib/format-date";
-import { getFailureReason } from "../lib/failure-reason";
 import { statusText } from "../lib/status-text";
 
 const chip =
@@ -33,10 +35,23 @@ const legend = [
 
 const cell = "px-3 py-2 align-top";
 
-export function ContractsPage({ client }: { client: ApiClient }) {
+type ContractsPageProps = {
+  client: ApiClient;
+  onUnauthorized: () => void;
+};
+
+export function ContractsPage({ client, onUnauthorized }: ContractsPageProps) {
   const { data, error, isPending, isError, refetch } = useQuery(
     contractsQueryOptions(client),
   );
+
+  // Reported once per failure so the application checks the session again.
+  useEffect(() => {
+    if (error instanceof ApiError && error.status === 401) {
+      onUnauthorized();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [error]);
 
   return (
     <div>

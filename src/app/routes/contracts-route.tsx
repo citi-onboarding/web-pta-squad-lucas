@@ -1,20 +1,25 @@
+import { useQueryClient } from "@tanstack/react-query";
+
+import { identityQueryOptions } from "@/features/auth/queries/identity-query";
 import { ContractsPage } from "@/features/contracts/components/contracts-page";
-import { createBrowserApiClient } from "@/shared/lib/api/client";
-import type { ApiClient } from "@/shared/lib/api/create-client";
 
-let apiClient: ApiClient | undefined;
-
-// Created on first use because the client captures `fetch` when it is built.
-function getApiClient() {
-  apiClient ??= createBrowserApiClient();
-
-  return apiClient;
-}
+import { getApiClient } from "../api-client";
 
 export function ContractsRoute() {
+  const queryClient = useQueryClient();
+  const apiClient = getApiClient();
+
   return (
     <main className="mx-auto w-full max-w-5xl px-4 py-8">
-      <ContractsPage client={getApiClient()} />
+      <ContractsPage
+        client={apiClient}
+        // The page guard redirects when the new check finds no session.
+        onUnauthorized={() =>
+          void queryClient.refetchQueries({
+            queryKey: identityQueryOptions(apiClient).queryKey,
+          })
+        }
+      />
     </main>
   );
 }

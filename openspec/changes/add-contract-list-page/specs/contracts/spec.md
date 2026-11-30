@@ -172,4 +172,9 @@ The contracts page and its menu item SHALL be available only to a signed-in mana
 #### Scenario: Server refuses the role
 
 - **WHEN** the API answers 403 to a request for the list
-- **THEN** the page does not show any contract data
+- **THEN** the page shows the server error alert, with the reason of the shared failure messages and without the server text, and no table or legend
+
+#### Scenario: Session ended while the page is open
+
+- **WHEN** the API answers 401 to a request for the list
+- **THEN** the application checks the identity again and, as the session has ended, takes the user to the sign-in screen without showing any contract data

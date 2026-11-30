@@ -28,7 +28,7 @@ function renderPage() {
 
   return render(
     <QueryClientProvider client={queryClient}>
-      <ContractsPage client={client} />
+      <ContractsPage client={client} onUnauthorized={() => undefined} />
     </QueryClientProvider>,
   );
 }
@@ -219,6 +219,15 @@ describe("contracts page", () => {
       expect(
         screen.queryByRole("list", { name: "Legenda das situações" }),
       ).not.toBeInTheDocument();
+    });
+
+    it("uses the shared failure reason for a rate limited request", async () => {
+      server.use(http.get(url, () => HttpResponse.json({}, { status: 429 })));
+      renderPage();
+
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "Muitas tentativas em pouco tempo. Aguarde um minuto e tente novamente.",
+      );
     });
 
     it("explains a connection failure", async () => {

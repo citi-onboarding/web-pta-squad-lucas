@@ -44,16 +44,21 @@ Each Red, Green and Refactor transition in cycles A to F needs explicit confirma
 - [x] 5.3 Refactor review
   - Skipped with João's approval: small files, no new duplication; extracting a row component would be cosmetic only; the copied failure messages are handled by 6.1a.
 
-## 6. Manager-only access (BLOCKED until this branch is rebased on F01 `S1-04-auth-roles`)
+## 6. Manager-only access
 
-Do not start before F01 is committed and the rebase is done. Reuse the F01 harness and role pages; the `/contratos` entry for the manager role already exists there. Resolve conflicts in `router.tsx` and the placeholder page first.
+F01 and the ERP sync change are on `develop`. Reuse the F01 harness and role pages; the `/contratos` entry for the manager role already exists there as a placeholder page.
 
-- [ ] 6.1 Rebase on `S1-04-auth-roles` and re-run the full suite
-- [ ] 6.1a Replace the local failure messages of the `contracts` feature with `src/shared/lib/get-failure-reason.ts` (provided by F01) and delete the local copy; the error state tests must stay green
-- [ ] 6.1b Reassess the "Server refuses the role" scenario against the F01 handling of 401 and 403 and update the spec before the Red of this group
-- [ ] 6.2 Red: write tests for "Manager-only access": the manager sees the menu item and the page with the list; seller, finance and administrator do not see the item and are blocked on the route, with no contracts request answered into the page; a 403 from the API shows no contract data
-- [ ] 6.3 Green: replace the unguarded route with the F01 guarded route for the manager role
-- [ ] 6.4 Refactor review
+- [x] 6.1 Rebase on `origin/develop` and re-run the full suite
+  - Conflict only in `router.tsx`; resolved by taking the develop router (the generic guarded `/contratos` route). The unguarded `ContractsRoute` registration and `src/app/contracts-route.test.tsx` were dropped from the rebased commit because they contradict the F01 role tests; `contracts-route.tsx` stays unused until 6.3. `pnpm verify`: 308 tests in 44 files.
+- [x] 6.1a Replace the local failure messages of the `contracts` feature with `src/shared/lib/get-failure-reason.ts` (provided by F01) and delete the local copy; the error state tests must stay green
+- [x] 6.1b Reassess the "Server refuses the role" scenario against the F01 handling of 401 and 403 and update the spec before the Red of this group
+  - F01 only maps `401` on `me` to anonymous; a `403` on a business request is an `ApiError` like any other, so the scenario now expects the server error alert with the shared reason. A `401` on a business request (identity recheck, ADR 0001) is not covered by this change; see the open question in the hand-off.
+- [x] 6.2 Red: write tests for "Manager-only access": the manager sees the menu item and the page with the list; seller, finance and administrator do not see the item and are blocked on the route, with no contracts request answered into the page; a 403 from the API shows no contract data
+- [x] 6.2a Red: write the test for the "Session ended while the page is open" scenario (401 on the list triggers the identity check and ends on sign-in); confirm it fails before 6.3
+  - Red confirmed: failed with `Unable to find role="heading" and name "Entrar no portal"` (the provisional page was shown).
+- [x] 6.3 Green: replace the unguarded route with the F01 guarded route for the manager role
+- [x] 6.4 Refactor review
+  - Inlined the one-use `unauthorized` variable in `contracts-page.tsx`. Not extracted: the 401 report effect duplicates `use-report-unauthorized` of `user-administration` and the sync runs table, but sharing it means editing other features and is outside this change; worth a follow-up to promote it to `src/shared`.
 
 ## 7. Consolidation
 
