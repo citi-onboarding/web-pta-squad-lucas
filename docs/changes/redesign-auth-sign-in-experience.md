@@ -47,21 +47,22 @@ Replace the plain F01 sign-in form with the approved DistriLux prototype: a ligh
 - API: no contract change; the same authentication endpoints are consumed.
 - Routing: `src/app` now owns a transition layer; the identity guard and the sign-in route report to it. Routes rendered without the provider have no transition.
 - Security: identity handling follows ADR-0001. No credential or simulated authentication is in the bundle.
-- Bundle: `three` is outside the entry chunk. The scene chunk is about 602 kB (153 kB gzip) and Vite warns that it is over 500 kB. The entry chunk is about 481 kB (148 kB gzip).
+- Bundle: `three` is outside the entry chunk. The scene chunk is about 602 kB (153 kB gzip) and Vite warns that it is over 500 kB. The entry chunk is about 486 kB (149 kB gzip), with the merged contract list page.
 - Delivery: `Dockerfile`, Nginx configuration and the health file are unchanged.
 - Archive order: this change can only be archived after `s1-04-web-authentication` (design D13).
 
 ## Validations executed
 
-All run on 2026-11-30 with pnpm 12.5.1. Each commit of the last two stages passed `format:check`, `verify`, `build`, strict validation of this change and `test:e2e` on an isolated copy of its tree.
+All run on 2026-11-30 with pnpm 12.5.1. Each commit of the last two stages passed `format:check`, `verify`, `build`, strict validation of this change and `test:e2e` on an isolated copy of its tree. The counts below are from the tree that merges `origin/develop` at `578c57d` (contract list page, #13), merged without conflicts; everything under "Real local backend" and "Visual and browser evidence" was recorded before that merge.
 
 - `pnpm format:check` → exit 0.
 - `pnpm verify` (typecheck, lint, tests, strict OpenSpec validation, skills check) → exit 0.
-- `pnpm test:coverage` → 46 files and 374 tests passed. Whole project: 57.19% statements, 81.48% branches, 73.81% functions, 57.54% lines.
+- `pnpm test:coverage` → 53 files and 413 tests passed. Whole project: 58.01% statements, 82.14% branches, 74.49% functions, 58.41% lines.
 - `pnpm build` → exit 0.
-- `pnpm test:e2e` → 65 passed. These tests use a simulated API and software WebGL.
+- `pnpm test:e2e` → 72 passed. These tests use a simulated API and software WebGL.
 - `pnpm exec openspec validate redesign-auth-sign-in-experience --strict` → valid.
 - Docker image: not built, because static delivery did not change.
+- `/contratos` after the merge, with a simulated API at 1440 and 390 px: light page background, no horizontal page scroll and no accessibility violations.
 
 ### Real local backend
 
