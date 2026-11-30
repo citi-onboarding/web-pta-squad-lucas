@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
@@ -189,6 +190,18 @@ const currentView = (page: Page) =>
 const distance = (a: number[], b: number[]) =>
   Math.max(...a.map((value, i) => Math.abs(value - b[i]!)));
 
+// The direction from the scene to the camera, in degrees. The third row of the
+// column-major view matrix is the camera's own backward axis in the world.
+function viewAngles(matrix: number[]) {
+  const [x, y, z] = [matrix[2]!, matrix[6]!, matrix[10]!];
+  const degrees = 180 / Math.PI;
+
+  return {
+    sideways: Math.atan2(x, z) * degrees,
+    vertical: Math.asin(y) * degrees,
+  };
+}
+
 const MOVED = 0.005;
 const STILL = 0.002;
 
@@ -365,6 +378,59 @@ test.describe("illustration motion at rest", () => {
     // 2 s of introduction. Adding up capped frame steps, it would still be
     // moving when the observation ends.
     expect(away.at(-1)!.at - views[0]!.at).toBeLessThan(5_000);
+  });
+
+  test("turns 6.65° and 4.13° towards the corners of the illustration", async ({
+    page,
+  }) => {
+    await installProbe(page);
+    await openSignIn(page);
+    await page.waitForTimeout(2_500);
+
+    const rest = viewAngles(await settledView(page));
+    const box = (await page.getByLabel(illustrationName).boundingBox())!;
+
+    for (const [corner, x, y] of [
+      ["top left", -1, -1],
+      ["bottom right", 1, 1],
+    ] as const) {
+      // One pixel inside the edge.
+      await page.mouse.move(
+        box.x + 1 + ((x + 1) / 2) * (box.width - 2),
+        box.y + 1 + ((y + 1) / 2) * (box.height - 2),
+        { steps: 4 },
+      );
+      await expect
+        .poll(
+          async () =>
+            Math.abs(
+              viewAngles(await currentView(page)).sideways - rest.sideways,
+            ),
+          { message: "the camera follows the mouse", timeout: 5_000 },
+        )
+        .toBeGreaterThan(1);
+
+      const angles = viewAngles(await settledView(page));
+
+      expect
+        .soft(
+          Math.abs(angles.sideways - rest.sideways + x * 6.65),
+          `sideways in the ${corner} corner: ${angles.sideways - rest.sideways}`,
+        )
+        .toBeLessThan(0.2);
+      expect
+        .soft(
+          Math.abs(angles.vertical - rest.vertical + y * 4.13),
+          `vertical in the ${corner} corner: ${angles.vertical - rest.vertical}`,
+        )
+        .toBeLessThan(0.2);
+    }
+
+    const { violations } = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+      .analyze();
+
+    expect(violations).toEqual([]);
   });
 
   test("follows a mouse pointer, but not touch or pen", async ({ page }) => {

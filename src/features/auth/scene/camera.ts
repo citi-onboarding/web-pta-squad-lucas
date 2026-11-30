@@ -46,8 +46,8 @@ export function poseCamera(
   push: number,
   pushTowards: T.Vector3,
 ) {
-  const yaw = -pointer.x * 0.058 + (1 - intro) * 0.05;
-  const pitch = pointer.y * 0.036 - (1 - intro) * 0.04;
+  const yaw = -pointer.x * 0.116 + (1 - intro) * 0.05;
+  const pitch = pointer.y * 0.072 - (1 - intro) * 0.04;
   const direction = camDir.clone().applyAxisAngle(V(0, 1, 0), yaw);
   const right = V()
     .crossVectors(V(0, 1, 0), direction)
