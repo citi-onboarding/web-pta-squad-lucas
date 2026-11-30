@@ -1,7 +1,26 @@
 import * as T from "three";
 
+import { createSpring } from "../lib/spring";
 import { CR, RAD, SEG } from "./constants";
 import { add, V } from "./geometry";
+
+function createPointSpring(
+  stiffness: number,
+  damping: number,
+  start: T.Vector3,
+) {
+  const x = createSpring(stiffness, damping, start.x);
+  const y = createSpring(stiffness, damping, start.y);
+  const z = createSpring(stiffness, damping, start.z);
+  const point = start.clone();
+
+  return (target: T.Vector3, elapsedSeconds: number) =>
+    point.set(
+      x.advance(target.x, elapsedSeconds),
+      y.advance(target.y, elapsedSeconds),
+      z.advance(target.z, elapsedSeconds),
+    );
+}
 
 // A tube whose mesh is updated in place, without creating new geometry.
 export function createCable(scene: T.Scene, material: T.Material) {
@@ -87,8 +106,11 @@ export function createCable(scene: T.Scene, material: T.Material) {
     cGeo.attributes.normal!.needsUpdate = true;
   };
 
-  // The cable at rest behind the plug, with its two free points settled.
-  return (plug: T.Object3D) => {
+  // The two free points trail behind the plug, each on its own spring.
+  let dragSpring: ReturnType<typeof createPointSpring> | undefined;
+  let slackSpring: ReturnType<typeof createPointSpring> | undefined;
+
+  return (plug: T.Object3D, elapsedSeconds: number) => {
     const attachF = plug.localToWorld(V(-2.7, 0, 0));
     const attachE = plug.localToWorld(V(-3.05, 0, 0));
     const axisW = V(1, 0, 0).applyQuaternion(
@@ -101,6 +123,14 @@ export function createCable(scene: T.Scene, material: T.Material) {
     const cT = P1.clone().lerp(dT, 0.55);
 
     cT.y -= 0.45;
-    updateCable(cT, dT, attachE, attachF);
+    // The first call places them at rest.
+    dragSpring ??= createPointSpring(140, 16, dT);
+    slackSpring ??= createPointSpring(38, 7.5, cT);
+    updateCable(
+      slackSpring(cT, elapsedSeconds),
+      dragSpring(dT, elapsedSeconds),
+      attachE,
+      attachF,
+    );
   };
 }

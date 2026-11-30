@@ -1,4 +1,6 @@
 export type SceneController = {
+  // Calms the motion while a sign-in is pending.
+  setBusy: (isBusy: boolean) => void;
   dispose: () => void;
 };
 

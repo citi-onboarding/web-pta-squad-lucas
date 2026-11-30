@@ -360,6 +360,60 @@ describe("sign-in illustration", () => {
   });
 });
 
+describe("sign-in illustration while signing in", () => {
+  const rejected = () =>
+    new ApiError("Unauthorized", {
+      status: 401,
+      url: "https://api.invalid/api/v1/auth/login",
+      body: null,
+    });
+  const busyCalls = (scene: Scene) =>
+    scene
+      .controllers()[0]!
+      .setBusy.mock.calls.map((call: unknown[]) => call[0]);
+
+  it("calms the scene only while a sign-in is pending", async () => {
+    const scene = fakeScene();
+    const answer = Promise.withResolvers<User>();
+
+    renderScreen({ ...scene, authenticate: () => answer.promise });
+    await waitForReadyScene(scene);
+
+    await userEvent
+      .setup()
+      .click(screen.getByRole("button", { name: "Entrar" }));
+    await screen.findByText("Informe seu e-mail corporativo.");
+    expect(busyCalls(scene)).not.toContain(true);
+
+    await signIn();
+    await screen.findByRole("button", { name: "Entrando…" });
+    await waitFor(() => expect(busyCalls(scene).at(-1)).toBe(true));
+
+    await act(async () => answer.reject(rejected()));
+    await screen.findByText(/E-mail ou senha incorretos\./);
+    await waitFor(() => expect(busyCalls(scene).at(-1)).toBe(false));
+    expect(scene.createScene).toHaveBeenCalledTimes(1);
+  });
+
+  it("calms a scene that becomes ready while a sign-in is pending", async () => {
+    const scene = fakeScene();
+    const chunk = Promise.withResolvers<{
+      createScene: Scene["createScene"];
+    }>();
+
+    renderScreen({
+      loadScene: () => chunk.promise,
+      authenticate: () => new Promise<never>(() => {}),
+    });
+    await signIn();
+    await screen.findByRole("button", { name: "Entrando…" });
+    chunk.resolve({ createScene: scene.createScene });
+    await waitForReadyScene(scene);
+
+    await waitFor(() => expect(busyCalls(scene).at(-1)).toBe(true));
+  });
+});
+
 // Regression coverage: signing in must never depend on the illustration.
 describe("signing in without the illustration", () => {
   it("accepts the form while the 3D scene is still loading", async () => {

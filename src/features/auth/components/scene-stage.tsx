@@ -10,11 +10,13 @@ import { StaticScene } from "./static-scene";
 const loadSceneModule: LoadScene = () => import("../scene/create-scene");
 
 type SceneStageProps = {
+  isBusy: boolean;
   loadScene?: LoadScene;
   sceneRef: RefObject<SceneController | null>;
 };
 
 export function SceneStage({
+  isBusy,
   loadScene = loadSceneModule,
   sceneRef,
 }: SceneStageProps) {
@@ -41,6 +43,11 @@ export function SceneStage({
       }),
     [loader, sceneRef],
   );
+
+  // Also reaches a scene that becomes ready while the sign-in is pending.
+  useEffect(() => {
+    if (isReady) sceneRef.current?.setBusy(isBusy);
+  }, [isBusy, isReady, sceneRef]);
 
   return (
     <section

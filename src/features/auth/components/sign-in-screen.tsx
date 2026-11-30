@@ -35,7 +35,11 @@ export function SignInScreen({
 
   return (
     <main className="sign-in">
-      <SceneStage loadScene={loadScene} sceneRef={sceneRef} />
+      <SceneStage
+        isBusy={isPending}
+        loadScene={loadScene}
+        sceneRef={sceneRef}
+      />
       <div className="panel">
         <div className="view">
           <h1>Bem-vindo(a) de volta</h1>

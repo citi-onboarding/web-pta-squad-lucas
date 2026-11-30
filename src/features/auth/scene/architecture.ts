@@ -188,6 +188,8 @@ function createColumn(rig: T.Object3D, tex: Tex, envMap: T.Texture) {
   g.rotateY(-Math.PI / 2);
   g.translate(0.381, FLOOR + PH / 2, (PZ0 + PZ1) / 2);
   add(g, pillarMat, rig, false, true);
+
+  return pillarMat;
 }
 
 // Back wall, at world z = -7.
@@ -367,7 +369,15 @@ export function createArchitecture(
   tex: Tex,
   envMap: T.Texture,
 ) {
-  createColumn(rig, tex, envMap);
+  const pillar = createColumn(rig, tex, envMap);
+
   createBackWall(scene, tex, envMap);
   createFloor(scene, tex, envMap);
+
+  return {
+    // The amber lines of the column light up during the introduction.
+    setLineLevel(level: number) {
+      pillar.emissiveIntensity = 1.5 * level;
+    },
+  };
 }
