@@ -4,6 +4,7 @@ import { LastSyncBadge } from "@/features/erp-sync/components/last-sync-badge";
 import { getApiClient } from "../api-client";
 
 import { rolePages } from "../role-access";
+import { ContractsRoute } from "./contracts-route";
 import { PlaceholderPage } from "./placeholder-page";
 import { RoleMenu } from "./role-menu";
 import { SyncRunsRoute } from "./sync-runs-route";
@@ -18,7 +19,9 @@ export function RolePage({ path, role }: { path: string; role: User["role"] }) {
         <LastSyncBadge apiClient={getApiClient()} />
       </header>
       <RoleMenu role={role} />
-      {page?.path === "/usuarios" ? (
+      {page?.path === "/contratos" ? (
+        <ContractsRoute />
+      ) : page?.path === "/usuarios" ? (
         <UsersRoute />
       ) : page?.path === "/sincronizacao" ? (
         <SyncRunsRoute />
