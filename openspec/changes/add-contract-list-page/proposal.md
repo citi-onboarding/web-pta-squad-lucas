@@ -9,7 +9,7 @@ The commercial manager has no screen to see which supply contracts need a notice
 - Build the status text in the web from the status code returned by the API, show a legend with the four statuses, and show every date as DD/MM/AAAA without time zone shifts.
 - Preserve the order returned by the API (closest notice deadline first).
 - Show loading, error (with a retry action) and empty states.
-- Restrict the page and its menu item to the manager role. This depends on the web role protection of F01 (`S1-04-auth-roles`, not merged) and is the last task group, blocked until the rebase on F01.
+- Restrict the page and its menu item to the manager role. This uses the web role protection of F01 (merged in #10) and was the last task group.
 
 No **BREAKING** changes.
 
