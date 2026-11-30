@@ -22,7 +22,7 @@ Current code that shapes the approach (checked on `origin/develop` `4088d93`):
 
 ### D1. Plain Three.js behind a scene factory (approved D6)
 
-`three@0.187.0` with ESM imports behind `createScene(stage, canvas, options)`, which returns a controller: `setBusy(on)`, `connect()`, `reset()`, `onContact(listener)`, `isDrawable()`, `dispose()`. The port follows the prototype module by module (`scene/`: constants, geometry, textures, materials, environment, plug, socket, architecture, lights, cable, arcs, camera, create-scene). Rejected: React Three Fiber (rewrite against the porting rule, pins React below 19.4), R3F with drei (more weight, little use).
+`three@0.187.0` with ESM imports behind `createScene(stage, canvas, options)`, which returns a controller: `setBusy(on)`, `connect(startedAt)`, `contactPoint()`, `reset()`, `isDrawable()`, `dispose()`. The port follows the prototype module by module (`scene/`: constants, geometry, textures, materials, environment, plug, socket, architecture, lights, cable, arcs, camera, create-scene). Rejected: React Three Fiber (rewrite against the porting rule, pins React below 19.4), R3F with drei (more weight, little use).
 
 ### D2. Load after the first paint, static image first (approved D7)
 
@@ -43,16 +43,23 @@ The screen unmounts at the reveal and remounts after sign-out, so the prototype'
 | idle, error, resetting | submit with invalid fields  | error (field + kind) |
 | idle, error, resetting | submit with valid fields    | busy                 |
 | busy                   | authentication rejects      | error (kind)         |
-| busy                   | authentication resolves     | connecting           |
 | error                  | edit a field                | idle                 |
 | resetting              | pull-back finished (750 ms) | idle                 |
-| connecting             | reveal reached              | connected (terminal) |
 
-Initial phase: `resetting` when the screen is entered from "Sair" (D8), `idle` otherwise. Anything outside the table is ignored, which is what blocks duplicate submissions. Side effects (scene calls, timers, focus) run in effects or handlers, never in the reducer, because `StrictMode` invokes reducers twice. Non-credential failures (`400`, `429`, connection, server) do not mark a field and keep the password; only `401` clears it (D2 of the study).
+Initial phase: `resetting` when the screen is entered from "Sair" (D8), `idle` otherwise. Anything outside the table is ignored, which is what blocks duplicate submissions. Side effects (scene calls, timers, focus) run in effects or handlers, never in the reducer, because `StrictMode` invokes reducers twice. Accepted deviation (João, 2026-11-30): the approved flow had separate `connecting` and `connected` phases after `busy`. As built in stage 4, `busy` also covers the connection, from an accepted authentication until the screen leaves at the reveal: it keeps the pending button and ignores submissions and edits, so there is no `connecting` phase and no phase change when the authentication resolves. Non-credential failures (`400`, `429`, connection, server) do not mark a field and keep the password; only `401` clears it (D2 of the study).
 
 ### D5. Connection clock outside the render loop (fixes F1, F3)
 
 `lib/connection-timeline.ts` holds the pure times and easing (0, 100, 350, 420; 80 ms flash; 330 ms fade; 750 ms pull-back; prototype curves). A `connection-clock` schedules `contact` at 350 ms and `reveal` at 420 ms with `setTimeout` and `performance.now()`, injected for tests. The scene reads the same start time to pose the plug but only draws; if it stops drawing, the reveal still fires. At acceptance the screen takes the skip path (reveal at once, plain cover) when the scene is not ready, not drawable (fallback), out of view (`IntersectionObserver`) or the page is hidden, or when reduced motion is on (with the reduced-motion fade). A scene chunk that resolves after acceptance is discarded. Springs integrate in fixed sub-steps and floating, arcs and the contact sprite use elapsed time (F3).
+
+Interfaces of stage 4. All times are milliseconds of real time.
+
+- `connection-timeline`, pure and without `three`: `CONNECTION_MS` is `{ contact: 350, reveal: 420, flash: 80, fade: 330 }`; `connectionPoseAt(elapsedMs)` returns `{ blend, insertion, push }`, where `blend` is the share of the rest offsets that remains (eased out from 1 to 0 between 0 and 100 ms), `insertion` goes from `IDLE_X` (0) to `CONN_X` (1), eased in and out between 100 and 350 ms, and `push` is the camera approach, eased in and out between 80 and 380 ms; `contactSparkAt(msSinceContact)` returns `{ visible, scale, opacity }` for the prototype's contact sprite.
+- `connection-clock`: `startConnectionClock({ onContact, onReveal }, clock)` returns `{ startedAt, cancel }`. `clock` is `{ now, setTimeout, clearTimeout }`, by default the browser's. `startedAt` is `now()` at the call; the two callbacks are scheduled from it with timers, each runs once, and `cancel` stops those that have not run. Leaving the screen cancels them.
+- Screen and scene: at acceptance the screen starts the clock and calls `connect(startedAt)`, so both measure from the same instant. When the clock reaches the contact, the screen asks the scene for `contactPoint()`, the socket contact in viewport coordinates, and passes it to `onContact(point)`. This replaces the `onContact(listener)` of D1: a listener fed by the render loop would not fire for a scene that stopped drawing. A scene released before the contact gives no point, and `onReveal(user)` still runs. Rejected: contact reported by the first frame at or after 350 ms, as in the prototype.
+- As built: `queries/use-connection` takes these decisions, `lib/watch-in-view` keeps the in-view report (an element counts as in view without the browser API or before its first report, and a missing `matchMedia` means no reduced motion preference), and the stage lets the screen discard a scene that is not ready. In the scene, `scene/connection` holds the timeline position, the contact glow and the energy, which approaches 1 at rate 14 from the nominal contact instant, so it and the sprite follow real time; `scene/motion` applies them with the motion at rest.
+- Accepted deviation from the prototype (João, 2026-11-30): the render loop does not stop 1,250 ms after the acceptance. The screen leaves at the reveal, which releases the scene.
+- Skip conditions are read once, at acceptance: no ready scene, `isDrawable()` false, the stage out of view as last reported by an `IntersectionObserver`, `document.hidden`, or a matching `prefers-reduced-motion: reduce` query. The skip path starts no clock and calls `onReveal` at once, without `onContact`.
 
 ### D6. `authenticate` injected; identity written at the reveal (approved D10, D11)
 
@@ -85,14 +92,14 @@ src/features/auth/
   assets/      Geist variable .woff2 · OFL license text
   components/  sign-in-screen · sign-in-form · password-field · form-message · brand-mark
                scene-stage · static-scene · sign-in.css
-  queries/     use-sign-in-flow (next to the existing identity and mutation options)
+  queries/     use-sign-in-flow · use-connection (next to the existing identity and mutation options)
   lib/         sign-in-flow · connection-timeline · connection-clock · validate-credentials
                mount-scene (scene lifecycle: support check, deferred load, fallback, release)
-               spring · scene-motion · discharge-schedule
+               spring · scene-motion · discharge-schedule · easing · watch-in-view
   types/       user · scene
   scene/       create-scene · constants · geometry · textures · materials · environment
                plug · socket · architecture · lights · cable · arcs · camera · frame-loop
-               rest-motion
+               motion · connection
 src/app/
   connection-transition.tsx
   routes/sign-in-route.tsx · routes/require-identity.tsx · use-sign-out.ts (marker)
@@ -104,7 +111,7 @@ Motion at rest (stage 3) keeps its time math in three pure modules, with plain n
 - `scene-motion`: `approach(current, target, rate, elapsedSeconds)` is the exact exponential approach used by every smoothed value (parallax uses rate 3.2); `calmFloat(amplitude, isBusy, elapsedSeconds)` moves the floating amplitude towards 1, or 0.28 while busy, at rate 3; `floatPose(seconds, amplitude)` returns the prototype's floating pose `{ x, y, yaw, roll }`, with `x` as an offset from `IDLE_X`; `introAt(seconds)` returns `{ camera, lights }`, the camera eased out from 0.1 to 2.0 s and the amber lines eased in and out from 0.3 to 1.2 s. Scene time never goes back, so suspension, resizing and form activity do not replay the introduction, and each arrival at the screen is a new visit.
 - `discharge-schedule`: `createDischargeSchedule(random)` returns `{ due(seconds, isBusy): number }`, the number of idle discharges to start now. The first burst is at 1.9 s. A burst has `1 + floor(random × 2.6)` discharges, the one of index `i` delayed by `i × (0.05 + random × 0.08)` s, and the next burst starts 1.5 s (2.6 s while busy, as read when the burst starts) plus `random × 3.2` s after it. Times are absolute in scene time, so they do not drift with the frame rate. Bursts missed while suspended are not replayed together.
 
-As in the prototype, only mouse pointer moves over the stage steer the parallax, and the camera returns to its rest view when the pointer leaves. The scene keeps this per-frame motion, with the busy state and the floating amplitude, in `scene/rest-motion`; `create-scene` assembles the scene and handles drawing, resizing and release. The screen forwards its pending state to `setBusy`, also to a controller that becomes ready while the sign-in is already pending.
+As in the prototype, only mouse pointer moves over the stage steer the parallax, and the camera returns to its rest view when the pointer leaves. The scene keeps this per-frame motion, with the busy state and the floating amplitude, in `scene/motion` (`createMotion`), which since stage 4 also applies the connection; `create-scene` assembles the scene and handles drawing, resizing and release. The screen forwards its pending state to `setBusy`, also to a controller that becomes ready while the sign-in is already pending.
 
 Trade-offs: 1/60 s steps would repeat the prototype exactly at 60 FPS, but leave every other frame still at 120 Hz; with 1/120 s the difference at 60 FPS is not expected to be visible and is checked in the stage 3 evidence. Rejected: the prototype's per-frame `dt` with a cap (slows motion at low frame rates, F3) and a countdown for discharges (drifts by up to one frame per burst). The browser tests observe real behavior from outside: draw calls to the screen, animation frame requests and the camera's `viewMatrix` uniform; busy calming and discharge timing are proven by the pure tests and the stage evidence.
 
@@ -137,7 +144,7 @@ The light of the discharges, dark at rest, was calibrated in stage 3 the same wa
 
 ### D12. Visual evidence
 
-A capture script outside the repository (it reads the references, D16) drives Playwright's Chromium with `page.clock` (fakes `performance.now`, timers and `requestAnimationFrame`), seeded `Math.random`, a fixed date, software WebGL and `page.route` for the API. Baseline: the r149 prototype in the same browser at 1440 × 900, with the CDN `three@0.149.0` and Google Fonts routed to local files, checked against captures 01 and 06. Each stage compares side by side with its capture and measures mean color in fixed regions (plug face, rim, column, amber halo, floor, wall); pixel equality across versions is not required. Stage 1 validates that the fake clock drives the scene. Approved copy differences are listed as expected. Fluidity is checked on a real GPU (desktop and phone); software captures prove nothing about performance. Only the comparison images needed go to the PR.
+A capture script outside the repository (it reads the references, D16) drives Playwright's Chromium with `page.clock` (fakes `performance.now`, timers and `requestAnimationFrame`), seeded `Math.random`, a fixed date, software WebGL and `page.route` for the API. Baseline: the r149 prototype in the same browser at 1440 × 900, with the CDN `three@0.149.0` and Google Fonts routed to local files, checked against captures 01 and 06. Each stage compares side by side with its capture and measures mean color in fixed regions (plug face, rim, column, amber halo, floor, wall); pixel equality across versions is not required. Stage 1 validates that the fake clock drives the scene. Approved copy differences are listed as expected. Stage 4 compares only the 3D layer of the connection (captures 04 to 06, with the baseline's DOM flash held transparent where it would cover the scene); capture 07, the flash itself, is compared in stage 5, which adds the transition layer. Fluidity is checked on a real GPU (desktop and phone); software captures prove nothing about performance. Only the comparison images needed go to the PR.
 
 ### D13. Delta against an unarchived base
 

@@ -32,15 +32,15 @@ Each Red, Green and Refactor transition below needs João's explicit confirmatio
 
 ## 5. Stage 4: connection sequence
 
-- [ ] 5.1 Red: the developer writes the tests for "Connection sequence after accepted credentials" (pure timeline at 0, 100, 350, 420 and 750 ms; contact and reveal scheduled by the clock; no sequence on any failure; skip path when the scene is not ready, not drawable, out of view or the tab is hidden; late chunk discarded; reveal fires even if the scene stops drawing) with the injected clock and fake scene; run them and record the failures
-- [ ] 5.2 Green: `connection-timeline`, `connection-clock`, `connect()` in the scene (alignment, insertion, push, contact discharge, sprite, energy), `onContact(point)` and `onReveal(user)` from the screen (design D5)
-- [ ] 5.3 Refactor review
-- [ ] 5.4 Evidence: frames at about 60, 220, 340 and 400 ms compared with captures 04 to 07 and the r149 baseline at the same instants; short summary
+- [x] 5.1 Red: the developer writes the tests for "Connection sequence after accepted credentials" (pure timeline at 0, 100, 350, 420 and 750 ms; contact and reveal scheduled by the clock; no sequence on any failure; skip path when the scene is not ready, not drawable, out of view or the tab is hidden; late chunk discarded; reveal fires even if the scene stops drawing) with the injected clock and fake scene; include already that a reduced motion preference skips the sequence (design D5), while the rest of "Reduced motion" stays in stage 6 (7.1); run them and record the failures
+- [x] 5.2 Green: `connection-timeline`, `connection-clock`, `connect()` in the scene (alignment, insertion, push, contact discharge, sprite, energy), `onContact(point)` and `onReveal(user)` from the screen (design D5); `SignInRoute` passes its current handler as `onReveal`, so the identity is written at the reveal, after the second cancellation (design D6, moved here from 6.2 with João's approval)
+- [x] 5.3 Refactor review: renamed `scene/rest-motion.ts` to `scene/motion.ts` (`createMotion`), which now also drives the connection, with no behavior or test change
+- [x] 5.4 Evidence: the 3D layer at about 60 and 220 ms and at the contact compared with captures 04 to 06 and the r149 baseline at the same instants (design D12); capture 07, the flash, is left to 6.4; short summary
 
 ## 6. Stage 5: destination reveal and sign-out
 
 - [ ] 6.1 Red: the developer writes the tests for "Destination revealed after identity confirmation" (prompt, slow and over-the-limit identity answers, identity failure and `401` after sign-in, no internal content before confirmation, cover not interactive), the existing "Late anonymous identity answer" with the deferred write, and "Return to sign-in after sign-out" (pull-back after "Sair" and its `401`, introduction after a reload, an ended session or password creation, empty fields, back navigation), with MSW and fake timers; Playwright + axe for the reveal; run them and record the failures
-- [ ] 6.2 Green: `connection-transition` above the router (flash, cover, release, limit), settle reports from `RequireIdentity` and `SignInRoute`, identity written at the reveal with a second cancellation, sign-out marker and `entry="signed-out"`, scene starting connected with `reset()`, light page background (design D7 to D9, P1 and P2 as decided)
+- [ ] 6.2 Green: `connection-transition` above the router (flash, cover, release, limit), settle reports from `RequireIdentity` and `SignInRoute` (the identity written at the reveal was done in 5.2), sign-out marker and `entry="signed-out"`, scene starting connected with `reset()`, light page background (design D7 to D9, P1 and P2 as decided)
 - [ ] 6.3 Refactor review
 - [ ] 6.4 Evidence: flash covering the screen compared with capture 07, the reveal into each role destination at 1440 × 900 (no capture target; capture 08 does not apply), the sign-out pull-back compared with the r149 baseline; short summary
 
