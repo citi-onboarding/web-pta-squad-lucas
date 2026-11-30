@@ -88,13 +88,25 @@ src/features/auth/
   queries/     use-sign-in-flow (next to the existing identity and mutation options)
   lib/         sign-in-flow · connection-timeline · connection-clock · validate-credentials
                mount-scene (scene lifecycle: support check, deferred load, fallback, release)
+               spring · scene-motion · discharge-schedule
   types/       user · scene
   scene/       create-scene · constants · geometry · textures · materials · environment
-               plug · socket · architecture · lights · cable · arcs · camera
+               plug · socket · architecture · lights · cable · arcs · camera · frame-loop
+               rest-motion
 src/app/
   connection-transition.tsx
   routes/sign-in-route.tsx · routes/require-identity.tsx · use-sign-out.ts (marker)
 ```
+
+Motion at rest (stage 3) keeps its time math in three pure modules, with plain numbers, no `three` import and no clock of their own. The render loop reads the real clock and passes it in; times are in seconds, and scene time starts when the scene is created. All constants are the prototype's.
+
+- `spring`: `createSpring(stiffness, damping, position)` returns `{ advance(target, elapsedSeconds): number }`, one per axis of the two cable points (140 and 16, 38 and 7.5). It integrates with semi-implicit Euler in fixed steps of 1/120 s and carries the remainder to the next call, so the same elapsed time gives the same position however it is split into frames. A long gap leaves it finite and at its target.
+- `scene-motion`: `approach(current, target, rate, elapsedSeconds)` is the exact exponential approach used by every smoothed value (parallax uses rate 3.2); `calmFloat(amplitude, isBusy, elapsedSeconds)` moves the floating amplitude towards 1, or 0.28 while busy, at rate 3; `floatPose(seconds, amplitude)` returns the prototype's floating pose `{ x, y, yaw, roll }`, with `x` as an offset from `IDLE_X`; `introAt(seconds)` returns `{ camera, lights }`, the camera eased out from 0.1 to 2.0 s and the amber lines eased in and out from 0.3 to 1.2 s. Scene time never goes back, so suspension, resizing and form activity do not replay the introduction, and each arrival at the screen is a new visit.
+- `discharge-schedule`: `createDischargeSchedule(random)` returns `{ due(seconds, isBusy): number }`, the number of idle discharges to start now. The first burst is at 1.9 s. A burst has `1 + floor(random × 2.6)` discharges, the one of index `i` delayed by `i × (0.05 + random × 0.08)` s, and the next burst starts 1.5 s (2.6 s while busy, as read when the burst starts) plus `random × 3.2` s after it. Times are absolute in scene time, so they do not drift with the frame rate. Bursts missed while suspended are not replayed together.
+
+As in the prototype, only mouse pointer moves over the stage steer the parallax, and the camera returns to its rest view when the pointer leaves. The scene keeps this per-frame motion, with the busy state and the floating amplitude, in `scene/rest-motion`; `create-scene` assembles the scene and handles drawing, resizing and release. The screen forwards its pending state to `setBusy`, also to a controller that becomes ready while the sign-in is already pending.
+
+Trade-offs: 1/60 s steps would repeat the prototype exactly at 60 FPS, but leave every other frame still at 120 Hz; with 1/120 s the difference at 60 FPS is not expected to be visible and is checked in the stage 3 evidence. Rejected: the prototype's per-frame `dt` with a cap (slows motion at low frame rates, F3) and a countdown for discharges (drifts by up to one frame per burst). The browser tests observe real behavior from outside: draw calls to the screen, animation frame requests and the camera's `viewMatrix` uniform; busy calming and discharge timing are proven by the pure tests and the stage evidence.
 
 The prototype CSS is ported almost as is, every selector under `.sign-in`, with no `body` rules. F7: footer and placeholder use `#5A6580`. F8: the message text is removed after its hide transition and `aria-describedby` points only from the failing field. Geist (OFL) is a local variable `.woff2` under `src/features/auth/assets/` referenced from `sign-in.css`, so Vite hashes it and nginx's `/assets/` cache rule applies; the OFL text goes next to it. The study suggested `public/`, which would skip hashing. Rejected: Tailwind classes for the prototype CSS (visual drift), Google Fonts (third-party request).
 
@@ -120,6 +132,8 @@ Calibration result (stage 2). Each component was isolated in both renderers at t
 | Shadow map type                | `PCFSoftShadowMap` | `PCFShadowMap` |
 
 Exposure (1.0), every `envMapIntensity`, light distances, angles, colors and positions, and the shadow bias, normal bias and map size are the prototype's; the shadow radius keeps its default, with no measurable effect from 0 to 4. The searched optima of the environment, side, key and wash were within 4% of these values and were not applied. The remaining difference comes mostly from the environment, which three prefilters differently now. The rest pose is the prototype's reduced-motion pose, with the cable control points already settled.
+
+The light of the discharges, dark at rest, was calibrated in stage 3 the same way: isolated in both renderers at three arc positions, with only intensity and decay searched. Its intensity is the prototype's times 1.95 and its decay 0.7 instead of 1.4 (mean pixel difference 0.09, against 1.2 to 1.9 unconverted).
 
 ### D12. Visual evidence
 

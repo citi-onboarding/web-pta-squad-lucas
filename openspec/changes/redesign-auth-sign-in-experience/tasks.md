@@ -25,10 +25,10 @@ Each Red, Green and Refactor transition below needs João's explicit confirmatio
 
 ## 4. Stage 3: rest, parallax and discharges
 
-- [ ] 4.1 Red: the developer writes the tests for "Illustration motion at rest" (no frames out of view or with the tab hidden, resume, no parallax from touch or pen, busy calms the scene) with Playwright and an instrumented `requestAnimationFrame`, plus pure tests for fixed-step springs and elapsed-time motion; run them and record the failures
-- [ ] 4.2 Green: render loop with suspension, intro once per visit, floating, mouse parallax, cable springs in sub-steps, idle discharges and busy mode (F3, F9 measured before any change)
-- [ ] 4.3 Refactor review
-- [ ] 4.4 Evidence: after the intro compared with capture 01, busy compared with capture 03, frame-rate independence checked at a throttled frame rate; short summary
+- [x] 4.1 Red: the developer writes the tests for "Illustration motion at rest" (no frames out of view or with the tab hidden, resume, no parallax from touch or pen, busy calms the scene) with Playwright and an instrumented `requestAnimationFrame`, plus pure tests for fixed-step springs and elapsed-time motion; run them and record the failures
+- [x] 4.2 Green: render loop with suspension, intro once per visit, floating, mouse parallax, cable springs in sub-steps, idle discharges and busy mode (F3, F9 measured before any change)
+- [x] 4.3 Refactor review: moved the per-frame motion at rest, with the busy state and the floating amplitude, to `scene/rest-motion.ts`, with no behavior or test change
+- [x] 4.4 Evidence: after the intro compared with capture 01, busy compared with capture 03, frame-rate independence checked at a throttled frame rate; short summary
 
 ## 5. Stage 4: connection sequence
 
