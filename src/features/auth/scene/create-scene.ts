@@ -1,19 +1,17 @@
 import * as T from "three";
 
-import { createDischargeSchedule } from "../lib/discharge-schedule";
-import { calmFloat, floatPose, introAt } from "../lib/scene-motion";
 import type { SceneController } from "../types/scene";
 import { createArchitecture } from "./architecture";
 import { createArcs } from "./arcs";
 import { createCable } from "./cable";
-import { createCamera, createParallax, fitCamera, poseCamera } from "./camera";
-import { BG, IDLE_X, TH } from "./constants";
+import { createCamera, createParallax, fitCamera } from "./camera";
+import { BG, TH } from "./constants";
 import { createEnvironment } from "./environment";
 import { createFrameLoop } from "./frame-loop";
-import { V } from "./geometry";
 import { createLights } from "./lights";
 import { createMaterials } from "./materials";
 import { createPlug } from "./plug";
+import { createRestMotion } from "./rest-motion";
 import { createSocket } from "./socket";
 import { createSurfaceTextures, createTextureFactory } from "./textures";
 
@@ -76,7 +74,6 @@ export function createScene(
 
   const cam = createCamera();
   const parallax = createParallax(stage);
-  const discharges = createDischargeSchedule(Math.random);
   const measure = () => {
     const w = stage.clientWidth || 1;
     const h = stage.clientHeight || 1;
@@ -87,44 +84,29 @@ export function createScene(
   };
   let framing = measure();
   let isResized = false;
-  let isBusy = false;
-  let floatAmplitude = 1;
+  const motion = createRestMotion({
+    scene,
+    plug,
+    cam,
+    key,
+    parallax,
+    amberLines: [architecture, lights],
+    updateCable,
+    updateArcs,
+  });
   // Scene time, in real seconds since this point.
   const startedAt = performance.now();
-  let seconds = 0;
 
-  // Moves everything to a point in time. Nothing is drawn here.
-  const update = (now: number) => {
-    const elapsed = now - seconds;
-
-    seconds = now;
-    floatAmplitude = calmFloat(floatAmplitude, isBusy, elapsed);
-
-    const pose = floatPose(seconds, floatAmplitude);
-
-    plug.position.set(IDLE_X + pose.x, pose.y, 0);
-    plug.rotation.set(0, pose.yaw, pose.roll);
-    scene.updateMatrixWorld(true);
-    updateCable(plug, elapsed);
-
-    const intro = introAt(seconds);
-
-    architecture.setLineLevel(intro.lights);
-    lights.setLineLevel(intro.lights);
-    updateArcs(elapsed, discharges.due(seconds, isBusy));
-    poseCamera(cam, framing, parallax.advance(elapsed), intro.camera);
-    key.target.position.copy(plug.localToWorld(V(-1, 0, 0)));
-  };
   const draw = () => {
     if (isResized) {
       isResized = false;
       framing = measure();
     }
-    update((performance.now() - startedAt) / 1000);
+    motion.update((performance.now() - startedAt) / 1000, framing);
     R.render(scene, cam);
   };
 
-  update(0);
+  motion.update(0, framing);
   R.render(scene, cam);
 
   const loop = createFrameLoop(stage, draw);
@@ -145,9 +127,7 @@ export function createScene(
   resizeObserver.observe(stage);
 
   return {
-    setBusy(on) {
-      isBusy = on;
-    },
+    setBusy: motion.setBusy,
     dispose() {
       loop.dispose();
       parallax.dispose();
