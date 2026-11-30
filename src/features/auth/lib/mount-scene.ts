@@ -17,7 +17,9 @@ type MountSceneOptions = {
   stage: HTMLElement;
   layer: HTMLElement;
   loadScene: LoadScene;
-  onReady: (controller: SceneController) => void;
+  // Asked when the scene is created, after it has loaded.
+  startsConnected: () => boolean;
+  onReady: (controller: SceneController, startedConnected: boolean) => void;
   onGone: () => void;
 };
 
@@ -26,6 +28,7 @@ export function mountScene({
   stage,
   layer,
   loadScene,
+  startsConnected,
   onReady,
   onGone,
 }: MountSceneOptions) {
@@ -62,12 +65,15 @@ export function mountScene({
       canvas.setAttribute("aria-hidden", "true");
       layer.append(canvas);
 
-      const created = createScene(stage, canvas);
+      const isConnected = startsConnected();
+      const created = createScene(stage, canvas, {
+        startsConnected: isConnected,
+      });
 
       controller = created;
       canvas.addEventListener("webglcontextlost", fallBack);
       // One frame lets the canvas be styled before it fades in.
-      frame = requestAnimationFrame(() => onReady(created));
+      frame = requestAnimationFrame(() => onReady(created, isConnected));
     } catch (error) {
       fallBack();
       void reportError(error, { feature: "sign-in-scene" });

@@ -17,6 +17,8 @@ import "./sign-in.css";
 type SignInScreenProps = {
   authenticate: Authenticate;
   createdEmail?: string | null;
+  // Set when the screen is reached from "Sair".
+  entry?: "signed-out";
   // Injected by tests; the scene module is imported by default.
   loadScene?: LoadScene;
   // Where the plug meets the socket, at the instant of the contact.
@@ -28,6 +30,7 @@ type SignInScreenProps = {
 export function SignInScreen({
   authenticate,
   createdEmail,
+  entry,
   loadScene,
   onContact,
   onReveal,
@@ -48,6 +51,7 @@ export function SignInScreen({
   return (
     <main className="sign-in">
       <SceneStage
+        entry={entry}
         isBusy={isPending}
         loadScene={loadScene}
         sceneRef={sceneRef}

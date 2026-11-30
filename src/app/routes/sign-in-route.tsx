@@ -25,7 +25,13 @@ export function SignInRoute() {
   });
 
   const transition = useConnectionTransition();
+  // Read once, then cleared below, so that only this arrival is a return.
+  const [isReturn] = useState(transition.isReturnPending);
   const showsForm = !user;
+
+  useEffect(() => {
+    transition.consumeReturn();
+  }, [transition]);
 
   useEffect(() => {
     if (showsForm) transition.settle();
@@ -55,6 +61,7 @@ export function SignInRoute() {
         return signedIn;
       }}
       createdEmail={createdEmail}
+      entry={isReturn ? "signed-out" : undefined}
       onContact={transition.flash}
       onReveal={async (signedIn) => {
         // A pending anonymous answer must not overwrite the signed-in user.

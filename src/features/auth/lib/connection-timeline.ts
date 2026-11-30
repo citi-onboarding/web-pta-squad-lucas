@@ -20,6 +20,21 @@ export function connectionPoseAt(elapsedMs: number) {
   };
 }
 
+const PULL_BACK_MS = 750;
+
+// The same parts on the way back after sign-out, from connected to rest.
+export function pullBackPoseAt(elapsedMs: number) {
+  const u = clamp01(elapsedMs / PULL_BACK_MS);
+  const remaining = 1 - easeInOut(u);
+
+  return {
+    // The rest offsets return over the last 60% of the way.
+    blend: easeInOut(clamp01((u - 0.4) / 0.6)),
+    insertion: remaining,
+    push: remaining,
+  };
+}
+
 // The sprite of the contact: it grows at once, then fades while still growing.
 export function contactSparkAt(msSinceContact: number) {
   const u = msSinceContact / 1000;

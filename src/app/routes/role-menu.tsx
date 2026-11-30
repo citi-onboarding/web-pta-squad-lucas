@@ -3,11 +3,15 @@ import { Link } from "react-router-dom";
 import { getFailureReason } from "@/shared/lib/get-failure-reason";
 import type { User } from "@/features/auth/types/user";
 
+import { useConnectionTransition } from "../connection-transition-context";
 import { rolePages } from "../role-access";
 import { useSignOut } from "../use-sign-out";
 
 export function RoleMenu({ role }: { role: User["role"] }) {
-  const { mutate: signOut, error } = useSignOut();
+  const { coverSignOut } = useConnectionTransition();
+  const { mutate: signOut, error } = useSignOut({
+    beforeClearing: coverSignOut,
+  });
 
   return (
     <nav className="border-b border-zinc-300 px-4 py-3 dark:border-zinc-700">

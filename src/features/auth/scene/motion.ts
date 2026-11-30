@@ -24,7 +24,12 @@ type MotionParts = {
     starting: number,
     isContact: boolean,
   ) => void;
+  // How much of the introduction has already passed when the scene starts.
+  introSeconds: number;
 };
+
+// Long enough for the springs to settle and for any discharge to end.
+const SETTLED_SECONDS = 10;
 
 // The motion of the scene: at rest and, once accepted, through the connection.
 export function createMotion({
@@ -38,11 +43,42 @@ export function createMotion({
   amberLines,
   updateCable,
   updateArcs,
+  introSeconds,
 }: MotionParts) {
   const discharges = createDischargeSchedule(Math.random);
   let isBusy = false;
   let floatAmplitude = 1;
   let seconds = 0;
+
+  const place = (
+    { blend, insertion }: { blend: number; insertion: number },
+    float: ReturnType<typeof floatPose>,
+    elapsed: number,
+  ) => {
+    // The floating and the rest misalignment fade out as the pins align.
+    const x = IDLE_X + (CONN_X - IDLE_X) * insertion;
+
+    plug.position.set(x + float.x * blend, float.y * blend, 0);
+    plug.rotation.set(0, float.yaw * blend, float.roll * blend);
+    scene.updateMatrixWorld(true);
+    updateCable(plug, elapsed);
+  };
+  const frame = (
+    framing: Framing,
+    pointer: { x: number; y: number },
+    intro: number,
+    push: number,
+  ) => {
+    poseCamera(
+      cam,
+      framing,
+      pointer,
+      intro,
+      push,
+      sock.localToWorld(V(-0.6, 0, 0)),
+    );
+    key.target.position.copy(plug.localToWorld(V(-1, 0, 0)));
+  };
 
   return {
     setBusy(on: boolean) {
@@ -55,35 +91,44 @@ export function createMotion({
       seconds = now;
       floatAmplitude = calmFloat(floatAmplitude, isBusy, elapsed);
 
-      const pose = floatPose(seconds, floatAmplitude);
-      const { blend, insertion, push, isConnecting, isContact, energy } =
-        connection.at(seconds);
-      // The floating and the rest misalignment fade out as the pins align.
-      const x = IDLE_X + (CONN_X - IDLE_X) * insertion;
+      const state = connection.at(seconds);
 
-      plug.position.set(x + pose.x * blend, pose.y * blend, 0);
-      plug.rotation.set(0, pose.yaw * blend, pose.roll * blend);
-      scene.updateMatrixWorld(true);
-      updateCable(plug, elapsed);
+      place(state, floatPose(seconds, floatAmplitude), elapsed);
 
-      const intro = introAt(seconds);
+      const intro = introAt(seconds + introSeconds);
 
-      amberLines.forEach((lines) => lines.setLineLevel(intro.lights, energy));
-      // No idle discharge once the connection has started.
+      amberLines.forEach((lines) =>
+        lines.setLineLevel(intro.lights, state.energy),
+      );
+      // Idle discharges only while the plug is apart.
       updateArcs(
         elapsed,
-        isConnecting ? 0 : discharges.due(seconds, isBusy),
-        isContact,
+        state.isApart ? discharges.due(seconds, isBusy) : 0,
+        state.isContact,
       );
-      poseCamera(
-        cam,
+      frame(
         framing,
-        parallax.advance(elapsed, !isConnecting),
+        parallax.advance(elapsed, state.isFollowing),
         intro.camera,
-        push,
-        sock.localToWorld(V(-0.6, 0, 0)),
+        state.push,
       );
-      key.target.position.copy(plug.localToWorld(V(-1, 0, 0)));
+    },
+    // The picture shown with reduced motion: nothing floats, follows or sparks.
+    still(now: number, framing: Framing) {
+      seconds = now;
+      floatAmplitude = 0;
+
+      const pose = connection.still();
+
+      place(pose, floatPose(seconds, 0), SETTLED_SECONDS);
+
+      const energy = pose.insertion;
+
+      amberLines.forEach((lines) => lines.setLineLevel(1, energy));
+      // The first pass ends the discharges, the second puts their light out.
+      updateArcs(SETTLED_SECONDS, 0, false);
+      updateArcs(SETTLED_SECONDS, 0, false);
+      frame(framing, parallax.advance(SETTLED_SECONDS, false), 1, pose.push);
     },
   };
 }

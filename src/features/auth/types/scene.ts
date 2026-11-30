@@ -6,6 +6,8 @@ export type SceneController = {
   setBusy: (isBusy: boolean) => void;
   // Plays the connection from an instant given by `performance.now()`.
   connect: (startedAt: number) => void;
+  // Pulls the plug out of the socket, after sign-out.
+  reset: () => void;
   // Where the plug meets the socket.
   contactPoint: () => ContactPoint;
   isDrawable: () => boolean;
@@ -23,6 +25,8 @@ export type SceneModule = {
   createScene: (
     stage: HTMLElement,
     canvas: HTMLCanvasElement,
+    // The plug starts in the socket, for the return after sign-out.
+    options?: { startsConnected?: boolean },
   ) => SceneController;
 };
 

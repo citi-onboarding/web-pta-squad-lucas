@@ -5,7 +5,12 @@ import { signOutMutationOptions } from "@/features/auth/queries/sign-out-mutatio
 
 import { getApiClient } from "./api-client";
 
-export function useSignOut() {
+type UseSignOutOptions = {
+  // Runs once the session is over, while its pages are still on screen.
+  beforeClearing?: () => void;
+};
+
+export function useSignOut({ beforeClearing }: UseSignOutOptions = {}) {
   const queryClient = useQueryClient();
   const apiClient = getApiClient();
 
@@ -14,6 +19,8 @@ export function useSignOut() {
     onSuccess: async () => {
       const { queryKey } = identityQueryOptions(apiClient);
       const identityHash = hashKey(queryKey);
+
+      beforeClearing?.();
 
       // Cancel first so that no late answer can bring user data back.
       await queryClient.cancelQueries();

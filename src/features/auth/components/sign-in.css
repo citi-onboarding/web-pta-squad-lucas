@@ -81,6 +81,11 @@
   opacity: 1;
 }
 
+/* After "Sair" the scene replaces the image at once, to show the pull-back. */
+.sign-in .stage[data-entry="signed-out"] canvas {
+  transition: none;
+}
+
 .sign-in .brand {
   position: absolute;
   top: clamp(22px, 4.4vh, 44px);

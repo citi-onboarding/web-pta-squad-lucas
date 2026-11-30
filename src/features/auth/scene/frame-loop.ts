@@ -1,9 +1,10 @@
-// Runs one callback per animation frame, only while the stage is in view and the
-// page is visible.
+// Runs one callback per animation frame, only while the stage is in view, the
+// page is visible and the loop is not paused.
 export function createFrameLoop(stage: Element, onFrame: () => void) {
   // Unknown until the observer answers, right after it starts observing.
   let isInView = false;
   let handle: number | null = null;
+  let isPaused = false;
 
   const tick = () => {
     onFrame();
@@ -14,7 +15,7 @@ export function createFrameLoop(stage: Element, onFrame: () => void) {
     handle = null;
   };
   const sync = () => {
-    if (!isInView || document.hidden) stop();
+    if (isPaused || !isInView || document.hidden) stop();
     else handle ??= requestAnimationFrame(tick);
   };
   const observer = new IntersectionObserver((entries) => {
@@ -28,6 +29,10 @@ export function createFrameLoop(stage: Element, onFrame: () => void) {
 
   return {
     isRunning: () => handle !== null,
+    setPaused(paused: boolean) {
+      isPaused = paused;
+      sync();
+    },
     dispose() {
       observer.disconnect();
       document.removeEventListener("visibilitychange", sync);

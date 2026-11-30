@@ -1,5 +1,6 @@
 import * as T from "three";
 
+import { reducedMotionQuery } from "../lib/prefers-reduced-motion";
 import type { SceneController } from "../types/scene";
 import { createArchitecture } from "./architecture";
 import { createArcs } from "./arcs";
@@ -34,6 +35,7 @@ function disposeMeshes(root: T.Object3D) {
 export function createScene(
   stage: HTMLElement,
   canvas: HTMLCanvasElement,
+  { startsConnected = false }: { startsConnected?: boolean } = {},
 ): SceneController {
   const R = new T.WebGLRenderer({
     canvas,
@@ -81,6 +83,7 @@ export function createScene(
     scene,
     sock,
     createGlowTexture(textures.tex),
+    { startsConnected },
   );
 
   const cam = createCamera();
@@ -106,23 +109,42 @@ export function createScene(
     amberLines: [architecture, lights],
     updateCable,
     updateArcs,
+    // The return after sign-out shows the pull-back, not the introduction.
+    introSeconds: startsConnected ? 10 : 0,
   });
   // Scene time, in real seconds since this point.
   const startedAt = performance.now();
+  const sceneSeconds = (at = performance.now()) => (at - startedAt) / 1000;
+  // With reduced motion the scene is drawn only when its content changes.
+  const preference = window.matchMedia(reducedMotionQuery);
+  let isStill = preference.matches;
 
   const draw = () => {
     if (isResized) {
       isResized = false;
       framing = measure();
     }
-    motion.update((performance.now() - startedAt) / 1000, framing);
+    if (isStill) motion.still(sceneSeconds(), framing);
+    else motion.update(sceneSeconds(), framing);
     R.render(scene, cam);
   };
 
-  motion.update(0, framing);
+  if (isStill) motion.still(0, framing);
+  else motion.update(0, framing);
   R.render(scene, cam);
 
   const loop = createFrameLoop(stage, draw);
+
+  loop.setPaused(isStill);
+
+  const followPreference = () => {
+    isStill = preference.matches;
+    loop.setPaused(isStill);
+    if (isStill) draw();
+  };
+
+  preference.addEventListener("change", followPreference);
+
   let size = `${stage.clientWidth}x${stage.clientHeight}`;
   const resizeObserver = new ResizeObserver(() => {
     const next = `${stage.clientWidth}x${stage.clientHeight}`;
@@ -132,9 +154,9 @@ export function createScene(
 
     size = next;
     isResized = true;
-    // Resizing clears the canvas, so a running scene draws before the paint.
-    // A suspended one waits for its next frame.
-    if (loop.isRunning()) draw();
+    // Resizing clears the canvas, so a still or running scene draws before the
+    // paint. A suspended one waits for its next frame.
+    if (isStill || loop.isRunning()) draw();
   });
 
   resizeObserver.observe(stage);
@@ -142,7 +164,10 @@ export function createScene(
   return {
     setBusy: motion.setBusy,
     connect(connectedAt) {
-      connection.start((connectedAt - startedAt) / 1000);
+      connection.start(sceneSeconds(connectedAt));
+    },
+    reset() {
+      connection.reset(sceneSeconds());
     },
     contactPoint() {
       cam.updateMatrixWorld();
@@ -158,6 +183,7 @@ export function createScene(
     isDrawable: () => !R.getContext().isContextLost(),
     dispose() {
       loop.dispose();
+      preference.removeEventListener("change", followPreference);
       parallax.dispose();
       connection.dispose();
       resizeObserver.disconnect();
