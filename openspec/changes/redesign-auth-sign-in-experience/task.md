@@ -47,6 +47,8 @@ Replace the plain F01 sign-in form with the approved DistriLux prototype: a ligh
 
 Visual and timing contract, unchanged without João's authorization: NBR pins at y = ±0.30, nose and recess from `hexPts`, same `alongX` mapping, `IDLE_X = -1.5`, `CONN_X = 0.27`, body touching the rim at x = −0.03; alignment 0–100 ms, insertion 100–350 ms, discharge and flash at 350 ms (80 ms), reveal from 420 ms ending at 750 ms with an immediate identity answer; parallax off while connecting; reduced motion without intro, floating, parallax, discharges, sprite or flash; static fallback with working sign-in; suspension out of view or with the tab hidden; motion independent of frame rate; labels, `aria-invalid`, `role="alert"`, visible focus, Enter submits, `aria-pressed` toggle; connection only after the promise resolves; ADR-0001, cookie outside JavaScript, failure text chosen by kind and never from the server.
 
+Authorized change (João, 2026-11-30): the yaw and pitch of the mouse parallax are twice the prototype's, ±6.65° and ±4.13° at the edges of the illustration (design D10).
+
 ## Acceptance criteria
 
 - [ ] Given an anonymous visitor, when the sign-in screen opens, then the prototype copy, both fields, "Entrar" and the footer are shown, with no registration, recovery or test access option.

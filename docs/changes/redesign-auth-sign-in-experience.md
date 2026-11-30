@@ -18,7 +18,7 @@ Replace the plain F01 sign-in form with the approved DistriLux prototype: a ligh
 
 - Form: prototype copy and states, its own validation, show and hide password, Caps Lock hint, local Geist font. `SignInScreen` receives `authenticate` instead of an API client.
 - Scene: new runtime dependency `three@0.187.0`, loaded after the first paint into its own chunk, over a static SVG that also serves as the fallback.
-- Motion: real-time introduction, floating, mouse parallax, cable springs and discharges; suspended out of view or with the tab hidden.
+- Motion: real-time introduction, floating, mouse parallax, cable springs and discharges; suspended out of view or with the tab hidden. The yaw and pitch of the mouse parallax are twice the prototype's, ±6.65° and ±4.13° at the edges of the illustration.
 - Connection: a clock outside the render loop times the contact (350 ms) and the reveal (420 ms), so the destination does not depend on frames being drawn.
 - Transition: a cover above the router (flash or plain) stays until the destination's identity check is answered, for at most 1,000 ms after the reveal.
 - Return from "Sair": a one-shot marker makes the scene start connected and pull back, with no canvas crossfade.
@@ -41,6 +41,7 @@ Replace the plain F01 sign-in form with the approved DistriLux prototype: a ligh
 - The return from "Sair" has no canvas crossfade. While the scene loads, the static image still shows the plug apart.
 - Internal pages do not get the prototype's 10 px rise.
 - Under a dark color scheme the flash still ends light and fades into the dark page.
+- The mouse parallax is twice the prototype's, chosen by João among 1x, 1.5x and 2x previews. With the pointer in the lower right corner the pins look almost touching the socket, and at the left corners the socket is seen more from the side.
 
 ## Impact
 
@@ -53,15 +54,16 @@ Replace the plain F01 sign-in form with the approved DistriLux prototype: a ligh
 
 ## Validations executed
 
-All run on 2026-11-30 with pnpm 12.5.1. Each commit of the last two stages passed `format:check`, `verify`, `build`, strict validation of this change and `test:e2e` on an isolated copy of its tree. The counts below are from the tree that merges `origin/develop` at `578c57d` (contract list page, #13), merged without conflicts; everything under "Real local backend" and "Visual and browser evidence" was recorded before that merge.
+All run on 2026-11-30 with pnpm 12.5.1. Each commit of the last two stages passed `format:check`, `verify`, `build`, strict validation of this change and `test:e2e` on an isolated copy of its tree. The counts below are from the tree with the stronger parallax, after `origin/develop` at `578c57d` (contract list page, #13) was merged without conflicts. "Real local backend" and "Visual and browser evidence" were recorded before that merge and with the prototype's parallax, except where they say otherwise.
 
 - `pnpm format:check` → exit 0.
 - `pnpm verify` (typecheck, lint, tests, strict OpenSpec validation, skills check) → exit 0.
-- `pnpm test:coverage` → 53 files and 413 tests passed. Whole project: 58.01% statements, 82.14% branches, 74.49% functions, 58.41% lines.
+- `pnpm test:coverage` → 54 files and 424 tests passed. Whole project: 59.61% statements, 83.33% branches, 75.7% functions, 60.07% lines.
 - `pnpm build` → exit 0.
-- `pnpm test:e2e` → 72 passed. These tests use a simulated API and software WebGL.
+- `pnpm test:e2e` → 73 passed, including the reduced motion tests. These tests use a simulated API and software WebGL.
 - `pnpm exec openspec validate redesign-auth-sign-in-experience --strict` → valid.
 - Docker image: not built, because static delivery did not change.
+- Parallax on the real build, headless Intel GPU, simulated API: with the pointer 1 px inside each corner at 1440 × 900, 1000 × 700, 900 × 900 and 800 × 900, the view turned 6.62 to 6.63° sideways and 4.10 to 4.12° up or down. In the captures no part of the plug or socket was cut or reached the brand, and no scenery edge showed. Not tried on a phone, which has no mouse.
 - `/contratos` after the merge, with a simulated API at 1440 and 390 px: light page background, no horizontal page scroll and no accessibility violations.
 
 ### Real local backend
@@ -132,7 +134,7 @@ Open the portal and sign in with a registered email and password. "Sair" returns
 
 ## Implementation notes
 
-- Coverage of `src/features/auth/scene/` is low in Vitest, 7.14% of lines, because jsdom has no WebGL. `connection.ts` is covered by pure tests (86.04% of lines); `create-scene.ts`, `motion.ts`, `camera.ts` and `arcs.ts` are at 0% there. Browser tests and the evidence above observe the real scene only from outside or in a temporary instrumented build; the flash origin and the fade curves have no automated test.
+- Coverage of `src/features/auth/scene/` is low in Vitest, 10.9% of lines, because jsdom has no WebGL. Pure tests cover `connection.ts` (86.04% of lines) and the camera pose and parallax in `camera.ts` (73.17%); `create-scene.ts`, `motion.ts` and `arcs.ts` are at 0% there. Browser tests and the evidence above observe the real scene only from outside or in a temporary instrumented build; the flash origin and the fade curves have no automated test.
 - Slow rendering delays the transition. Releasing the scene waits for queued frames. In an earlier measurement with a simulated API, the route took 2.5 to 6.3 s more in software rendering and 13 to 30 ms more on an Intel GPU; the later measurement above found it 30 ms (real backend) and 46 ms (simulated) after the nominal 420 ms. The contact sprite also compiles at the contact (about 19 ms on that GPU, 445 ms in software). Not handled: check the flash and any stall on a phone (task 6.5) before deferring the release.
 - The browser test "Escape does not close the dialog…" in `e2e/review-fixes.spec.ts`, unrelated to this change, has failed intermittently.
 - In an earlier stage, 16 `erp-sync` tests unrelated to this change failed with `TZ=UTC`; not rerun here. The test configuration uses `America/Maceio` by default.

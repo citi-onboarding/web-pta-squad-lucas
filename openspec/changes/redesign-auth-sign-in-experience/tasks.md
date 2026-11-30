@@ -65,3 +65,13 @@ Verification is lean (approved by João on 2026-11-30). During the cycle, run th
 - [x] 7.4 Write `docs/changes/redesign-auth-sign-in-experience.md` and the ADR of design D14 with its index entry
 - [ ] 7.5 Before archiving, confirm `s1-04-web-authentication` is archived and `openspec/specs/auth/spec.md` still matches the MODIFIED blocks' base (design D13); refresh the blocks if it changed
 - [ ] 7.6 Obtain explicit confirmation immediately before archiving
+
+## 8. Adjustment: mouse parallax amplitude
+
+Approved by João on 2026-11-30, after Consolidation: the mouse parallax is twice the prototype's. It runs as its own cycle, with João's acceptance at each transition, and ends before 7.5.
+
+- [x] 8.1 SDD: record the amplitude in the spec ("Illustration motion at rest"), design D10 and the visual contract of `task.md`
+- [x] 8.2 Red: the developer writes the tests for the amplitude at the edges and corners (pure camera pose and a Playwright + axe check on the real scene), keeping as regression coverage the mouse-only parallax, the return to rest, the parallax off while connecting and with reduced motion, and the unchanged smoothing and introduction offsets; run them and record the failures
+- [x] 8.3 Green: double the two mouse factors in `scene/camera`
+- [x] 8.4 Refactor review: skipped with João's acceptance (2026-11-30); the change is two constants, with nothing to restructure
+- [x] 8.5 Run `pnpm format:check`, `pnpm verify` (typecheck, lint, tests, strict OpenSpec validation, skills check), `pnpm test:coverage`, `pnpm build` and `pnpm test:e2e`, check the corners again on the real build, and update the change document

@@ -121,7 +121,7 @@ The sign-in screen SHALL show a decorative illustration of the DistriLux plug in
 
 ### Requirement: Illustration motion at rest
 
-When motion is allowed, the illustration SHALL play a short introduction once per visit, then keep the plug floating, follow the mouse pointer with a slight parallax and show occasional small discharges between the plug pins and the socket. While a sign-in is pending, floating SHALL calm down and discharges SHALL become rarer. Introduction and motion speed MUST NOT depend on the frame rate. The illustration MUST stop animating while it is out of view or the page is hidden, and resume when it returns.
+When motion is allowed, the illustration SHALL play a short introduction once per visit, then keep the plug floating, follow the mouse pointer with a parallax and show occasional small discharges between the plug pins and the socket. With the mouse pointer at the left or right edge of the illustration, the view SHALL turn 6.65° sideways around the scene, towards the pointer's side, and with it at the top or bottom edge 4.13° up or down, towards that edge, in proportion in between. The view SHALL return to rest when the pointer leaves. While a sign-in is pending, floating SHALL calm down and discharges SHALL become rarer. Introduction and motion speed MUST NOT depend on the frame rate. The illustration MUST stop animating while it is out of view or the page is hidden, and resume when it returns.
 
 #### Scenario: Animation suspended out of view
 
@@ -132,6 +132,16 @@ When motion is allowed, the illustration SHALL play a short introduction once pe
 
 - **WHEN** a touch or pen pointer moves over the illustration
 - **THEN** the camera does not follow it
+
+#### Scenario: Parallax at the edges
+
+- **WHEN** the mouse pointer rests in a corner of the illustration
+- **THEN** the view settles 6.65° sideways and 4.13° up or down from its rest view, towards that corner
+
+#### Scenario: Pointer leaves the illustration
+
+- **WHEN** the mouse pointer leaves the illustration
+- **THEN** the view returns to its rest view
 
 ### Requirement: Connection sequence after accepted credentials
 
