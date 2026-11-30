@@ -7,6 +7,7 @@ import { SignInScreen } from "@/features/auth/components/sign-in-screen";
 import { identityQueryOptions } from "@/features/auth/queries/identity-query";
 
 import { getApiClient } from "../api-client";
+import { useConnectionTransition } from "../connection-transition-context";
 import { destinationFor } from "../role-access";
 import { useIdentity } from "../use-identity";
 
@@ -22,6 +23,13 @@ export function SignInRoute() {
 
     return typeof state?.createdEmail === "string" ? state.createdEmail : null;
   });
+
+  const transition = useConnectionTransition();
+  const showsForm = !user;
+
+  useEffect(() => {
+    if (showsForm) transition.settle();
+  }, [showsForm, transition]);
 
   useEffect(() => {
     if (createdEmail !== null) {
@@ -47,9 +55,11 @@ export function SignInRoute() {
         return signedIn;
       }}
       createdEmail={createdEmail}
+      onContact={transition.flash}
       onReveal={async (signedIn) => {
         // A pending anonymous answer must not overwrite the signed-in user.
         await queryClient.cancelQueries({ queryKey });
+        transition.reveal();
         queryClient.setQueryData(queryKey, signedIn);
       }}
     />

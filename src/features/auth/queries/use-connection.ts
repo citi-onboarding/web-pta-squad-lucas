@@ -2,15 +2,13 @@ import { useEffect, useRef } from "react";
 import type { RefObject } from "react";
 
 import { startConnectionClock } from "../lib/connection-clock";
+import { prefersReducedMotion } from "../lib/prefers-reduced-motion";
 import type {
   ContactPoint,
   SceneController,
   StageHandle,
 } from "../types/scene";
 import type { User } from "../types/user";
-
-const prefersReducedMotion = () =>
-  window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
 type UseConnectionOptions = {
   sceneRef: RefObject<SceneController | null>;

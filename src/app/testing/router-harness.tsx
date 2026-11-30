@@ -9,6 +9,7 @@ import { env } from "@/shared/lib/env/env";
 import { createQueryClient } from "@/shared/lib/query/create-query-client";
 import { server } from "@/shared/testing/msw/server";
 
+import { ConnectionTransitionProvider } from "../connection-transition";
 import { routes } from "../router";
 
 export const loginUrl = new URL(
@@ -145,7 +146,9 @@ export function renderAt(path: string, queryClient = createQueryClient()) {
 
   render(
     <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
+      <ConnectionTransitionProvider>
+        <RouterProvider router={router} />
+      </ConnectionTransitionProvider>
     </QueryClientProvider>,
   );
 

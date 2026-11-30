@@ -1,0 +1,43 @@
+/* The cover between the sign-in screen and the pages (design D7). */
+.connection-cover {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  overflow: hidden;
+}
+
+.connection-cover-plain {
+  background: #f4f6fa;
+}
+
+/* The prototype's flash, ending in the tone of the form panel. */
+.connection-cover-flash-circle {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    #fff 0%,
+    #f7faff 24%,
+    #f4f6fa 58%,
+    rgb(244 246 250 / 0%) 100%
+  );
+  animation: connection-flash 80ms cubic-bezier(0.3, 0.6, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
+@keyframes connection-flash {
+  from {
+    opacity: 0;
+    transform: scale(0.02);
+  }
+
+  35% {
+    opacity: 1;
+    transform: scale(0.22);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
