@@ -1,0 +1,135 @@
+## Context
+
+See `proposal.md` and `task.md`. Behavior is in `specs/auth/spec.md`. Decisions D1 to D16 come from the local study "tela-login-3d-plano" (kept outside the repository, D16), approved by João on 2026-11-29. The prototype `distrilux-auth.html` (Three.js r149) is the source of truth for geometry, timeline, form states, lights and materials; its captures 01 to 07 and 09 are visual targets, capture 08 is not.
+
+Current code that shapes the approach (checked on `origin/develop` `4088d93`):
+
+- `SignInRoute` (`src/app/routes/sign-in-route.tsx`) renders `SignInScreen` and navigates as soon as the identity query holds a user (`if (user) <Navigate …/>`). Its `onSignedIn` cancels the identity query and writes the user right away.
+- `RequireIdentity` refetches `me` on every mount (`refetchOnMount: "always"`, keyed per path) and renders `null` until `isFetchedAfterMount`. The destination is therefore blank for one identity round trip after sign-in.
+- `AppProviders` renders only `QueryClientProvider` and `RouterProvider`. Tests do not use it: `renderAt` builds a memory router from `routes` inside a bare `QueryClientProvider`.
+- Sign-out (`useSignOut`) clears identity; the guard of the current page then redirects to `/entrar` with `replace`. No navigation state tells the sign-in screen that the user just signed out. `useEndOpenSession` (password creation) reuses `useSignOut`.
+- `main.tsx` renders under `StrictMode`. The query client has `refetchOnWindowFocus: false`.
+- `globals.css` sets `--background: #ffffff` (light) and `#0a0a0a` (dark). There is no base `openspec/specs/auth`; the `auth` spec exists only as deltas of the unarchived changes `s1-04-web-authentication` and `s1-04-web-user-administration`.
+- jsdom has no `WebGL2RenderingContext`; calling `canvas.getContext` there logs "Not implemented".
+
+## Goals / Non-Goals
+
+**Goals:** a faithful port of the prototype scene and timeline on top of the real sign-in; sign-in that never depends on the scene; a transition that never shows internal content before identity is confirmed; testable flow logic without WebGL.
+
+**Non-Goals:** pixel equality with the r149 captures (the target is region color and composition, see D12); a reusable animation or 3D layer for other features; focus management after the reveal beyond today's behavior; animating internal pages themselves.
+
+## Decisions
+
+### D1. Plain Three.js behind a scene factory (approved D6)
+
+`three@0.187.0` with ESM imports behind `createScene(stage, canvas, options)`, which returns a controller: `setBusy(on)`, `connect()`, `reset()`, `onContact(listener)`, `isDrawable()`, `dispose()`. The port follows the prototype module by module (`scene/`: constants, geometry, textures, materials, environment, plug, socket, architecture, lights, cable, arcs, camera, create-scene). Rejected: React Three Fiber (rewrite against the porting rule, pins React below 19.4), R3F with drei (more weight, little use).
+
+### D2. Load after the first paint, static image first (approved D7)
+
+`SceneStage` renders the prototype's static SVG at once and calls `import("../scene/create-scene")` in an effect after the first paint. It checks `typeof WebGL2RenderingContext !== "undefined"` and then `canvas.getContext("webgl2")` before creating the renderer; no WebGL1 fallback. A failed chunk, no WebGL2, or `webglcontextlost` keeps or restores the static SVG and disposes the scene (fixes F5). The canvas fades in over 0.9 s once ready. The loader is injected (`loadScene` prop with the real `import()` as default) so tests can pass a fake scene. Verify in `dist` that `three` is not in the entry chunk. Rejected: `React.lazy` (needs an error boundary, no gain for an imperative scene), `requestIdleCallback` delay.
+
+### D3. Imperative controller in a ref; inputs stay uncontrolled (approved D8)
+
+`SceneStage` is a sibling of the form, its creation effect has no changing dependencies, and it publishes the controller through a ref owned by `SignInScreen`. Re-renders caused by validation or failures do not reach the scene. Test: typing, a validation message and a rejected attempt call `loadScene`/the factory once. Rejected: external store, React context.
+
+### D4. Pure flow reducer, corrected for remounting (approved D9)
+
+The screen unmounts at the reveal and remounts after sign-out, so the prototype's single long-lived state machine does not hold. The reducer keeps the UI phase only; the user and server errors stay in TanStack Query.
+
+| From                   | Event                       | To                   |
+| ---------------------- | --------------------------- | -------------------- |
+| idle, error, resetting | submit with invalid fields  | error (field + kind) |
+| idle, error, resetting | submit with valid fields    | busy                 |
+| busy                   | authentication rejects      | error (kind)         |
+| busy                   | authentication resolves     | connecting           |
+| error                  | edit a field                | idle                 |
+| resetting              | pull-back finished (750 ms) | idle                 |
+| connecting             | reveal reached              | connected (terminal) |
+
+Initial phase: `resetting` when the screen is entered from "Sair" (D8), `idle` otherwise. Anything outside the table is ignored, which is what blocks duplicate submissions. Side effects (scene calls, timers, focus) run in effects or handlers, never in the reducer, because `StrictMode` invokes reducers twice. Non-credential failures (`400`, `429`, connection, server) do not mark a field and keep the password; only `401` clears it (D2 of the study).
+
+### D5. Connection clock outside the render loop (fixes F1, F3)
+
+`lib/connection-timeline.ts` holds the pure times and easing (0, 100, 350, 420; 80 ms flash; 330 ms fade; 750 ms pull-back; prototype curves). A `connection-clock` schedules `contact` at 350 ms and `reveal` at 420 ms with `setTimeout` and `performance.now()`, injected for tests. The scene reads the same start time to pose the plug but only draws; if it stops drawing, the reveal still fires. At acceptance the screen takes the skip path (reveal at once, plain cover) when the scene is not ready, not drawable (fallback), out of view (`IntersectionObserver`) or the page is hidden, or when reduced motion is on (with the reduced-motion fade). A scene chunk that resolves after acceptance is discarded. Springs integrate in fixed sub-steps and floating, arcs and the contact sprite use elapsed time (F3).
+
+### D6. `authenticate` injected; identity written at the reveal (approved D10, D11)
+
+`SignInScreen` receives `authenticate: (credentials) => Promise<User>` instead of an `ApiClient`, plus `onContact(point)` and `onReveal(user)`. It still runs `useMutation` with `networkMode: "always"`, so "Entrando…", the mutation cache clearing on sign-out and offline behavior are unchanged. `SignInRoute` injects `authenticate = signIn(apiClient, …)` followed by `cancelQueries(me)` (ADR-0001), and on reveal cancels `me` again and then writes the user, which triggers today's `<Navigate>`. Simulated authentication exists only in tests (MSW) and captures (`page.route`); no credential reaches the bundle. Rejected: a dev-only simulated adapter, a `VITE_AUTH_MODE` flag.
+
+### D7. Transition layer above the router (approved D11)
+
+`src/app/connection-transition.tsx` provides a context and renders a fixed, `aria-hidden`, `pointer-events: none` cover as a sibling of `RouterProvider`, so it survives the sign-in screen unmounting. Modes:
+
+- `flash(point)`: the prototype radial flash, scale .02 → 1 over 80 ms, ending in `#F4F6FA`.
+- `cover`: a plain `#F4F6FA` layer at full opacity (skip path, reduced motion, sign-out).
+- `release`: fade out 330 ms with `cubic-bezier(.2,.7,.2,1)`, or 400 ms `ease` with reduced motion, or 250 ms after sign-out.
+
+The cover is released when the destination settles: `RequireIdentity` reports its first decision after mount (children, identity failure or redirect), and `SignInRoute` reports when it shows the form; the fade starts on the next animation frame. A hard limit starts the fade 1,000 ms after the reveal (P2, decided), and a cover that never received a reveal (screen left early) is released 1,000 ms after it appeared. `renderAt` in the test harness wraps routes in the same provider. Rejected: trusting the freshly signed-in user for this one entry (changes ADR-0001), starting the fade at 420 ms regardless (blank destination under the fade).
+
+Correction to the study: in the prototype the dashboard (z-index 30) fades in over the flash (z-index 20) from 420 to 750 ms, so the visible reveal already ends at 750 ms and the flash's own fade to 790 ms is hidden. Here the layering is inverted, so the cover's fade is the reveal; it uses the dashboard's 330 ms curve starting at the reveal, which keeps D15 (end at 750 ms) without the 290 ms shortening. The prototype's 10 px rise of the dashboard is not reproduced, because internal pages are not animated (non-goal).
+
+### D8. Sign-out entry marker
+
+Only the menu's "Sair" (success or `401`) sets a one-shot `signedOut` marker in the transition context and shows the `cover`, before identity is cleared. `SignInRoute` reads it once in a state initializer and clears it in an effect (the `createdEmail` pattern, safe under `StrictMode`), and passes `entry="signed-out"`. The scene then starts in the connected pose and calls `reset()` 120 ms after it is ready, not after the click, so the pull-back is visible even though the scene is rebuilt. `useEndOpenSession` does not set the marker. A reload loses it. Rejected: navigation state from `useSignOut` (the guard's redirect wins the race and the menu's per-call callback never runs); keeping the scene alive for the whole session (holds a WebGL context while the user works, contradicts F4).
+
+### D9. Light page background and fixed light sign-in screen
+
+The light scheme `--background` becomes `#F4F6FA` (D3 of the study). The sign-in screen uses its own palette from the prototype under a root class and ignores `prefers-color-scheme`. Under a dark scheme the cover still ends in `#F4F6FA` and fades into the dark page (P1, decided).
+
+### D10. Files, CSS and font (approved D12)
+
+```text
+src/features/auth/
+  assets/      Geist variable .woff2 · OFL license text
+  components/  sign-in-screen · sign-in-form · password-field · form-message · brand-mark
+               scene-stage · static-scene · sign-in.css
+  queries/     use-sign-in-flow (next to the existing identity and mutation options)
+  lib/         sign-in-flow · connection-timeline · connection-clock · validate-credentials
+  scene/       create-scene · constants · geometry · textures · materials · environment
+               plug · socket · architecture · lights · cable · arcs · camera
+src/app/
+  connection-transition.tsx
+  routes/sign-in-route.tsx · routes/require-identity.tsx · use-sign-out.ts (marker)
+```
+
+The prototype CSS is ported almost as is, every selector under `.sign-in`, with no `body` rules. F7: footer and placeholder use `#5A6580`. F8: the message text is removed after its hide transition and `aria-describedby` points only from the failing field. Geist (OFL) is a local variable `.woff2` under `src/features/auth/assets/` referenced from `sign-in.css`, so Vite hashes it and nginx's `/assets/` cache rule applies; the OFL text goes next to it. The study suggested `public/`, which would skip hashing. Rejected: Tailwind classes for the prototype CSS (visual drift), Google Fonts (third-party request).
+
+One deviation in the entrance animation (approved by João on 2026-11-30): the heading, text, form and footer keep the prototype's `rise` slide of 8 px, with its 0.6 s duration, curve and delays (heading 0 s, text 0.06 s, form 0.12 s, footer 0.3 s), but without the opacity fade, so text is never painted below its final contrast. It runs only without a reduced motion preference, and fills backwards only, so no transform remains once it ends. `sign-in-screen` only renders; `use-sign-in-flow` orchestrates the mutation, the flow reducer, field refs and focus. Rejected: the original fade (low contrast while it runs).
+
+Second deviation (approved by João on 2026-11-30): the failure message fades its opacity only on the way out. On the way in it expands at full opacity, so its text never appears below its final contrast. Rejected: the prototype's fade in both directions.
+
+### D11. Three.js migration and lights (approved D13, D14)
+
+Per the study's table: ESM imports, no `ColorManagement.legacyMode`, `outputColorSpace = SRGBColorSpace`, `colorSpace` on color textures only, `PCFShadowMap`, `webgl2` only, and the PMREM texture assigned to every PBR material's `envMap` (confirmed in 0.187.0 source: without `material.envMap`, `envMapIntensity` is replaced by `scene.environmentIntensity`). No `rim` light. Lights start from the study's physical values (hemisphere 1.01, side 1.73, key ≈ 58, wash ≈ 24) and point lights are recalibrated by eye against the r149 baseline in the order: tone mapping, environment, hemisphere and side, key, wash, points, shadows. Changing `ShaderChunk` is not authorized. Pins keep the prototype length (tips at x ≈ 1.04, hidden by occlusion); the contract applies to the body touching the rim.
+
+### D12. Visual evidence
+
+A capture script outside the repository (it reads the references, D16) drives Playwright's Chromium with `page.clock` (fakes `performance.now`, timers and `requestAnimationFrame`), seeded `Math.random`, a fixed date, software WebGL and `page.route` for the API. Baseline: the r149 prototype in the same browser at 1440 × 900, with the CDN `three@0.149.0` and Google Fonts routed to local files, checked against captures 01 and 06. Each stage compares side by side with its capture and measures mean color in fixed regions (plug face, rim, column, amber halo, floor, wall); pixel equality across versions is not required. Stage 1 validates that the fake clock drives the scene. Approved copy differences are listed as expected. Fluidity is checked on a real GPU (desktop and phone); software captures prove nothing about performance. Only the comparison images needed go to the PR.
+
+### D13. Delta against an unarchived base
+
+`openspec validate --strict` does not check that MODIFIED headers exist in a base spec, and `openspec/specs/auth` does not exist yet. The three MODIFIED blocks copy the full requirements from `s1-04-web-authentication/specs/auth/spec.md` with identical headers, and keep every scenario name of the base (OpenSpec refuses to archive a MODIFIED block that drops a scenario; "Invalid fields are not submitted" is kept with new content). Checked in a scratch copy of `openspec/`: archiving this change first fails ("MODIFIED … require an existing spec"); archiving `s1-04-web-authentication`, then `s1-04-web-user-administration`, then this change succeeds (+7, ~3) and the merged spec validates. Archive order is therefore a hard dependency, and Consolidation re-checks the base before archiving. Rejected: editing the unarchived F01 delta (rewrites approved history), ADDED-only requirements (the merged spec would keep "Entrar no portal" and native validation), archiving F01 from this change (needs João's own archive confirmation).
+
+### D14. ADR
+
+Holding the reveal across routes in `src/app` and adding a runtime 3D dependency are cross-cutting. During Consolidation, write a new ADR (next free number, checked at that moment against open PRs) that references ADR-0001 without editing it.
+
+## Risks / Trade-offs
+
+- [Scene creation blocks the main thread after the form appears] → measure with CPU throttling and on a phone; if it hurts input, split texture generation across frames.
+- [Slow `me` stretches the transition] → the 1,000 ms limit (P2); no internal content before the answer either way.
+- [`refetchOnReconnect` or another `me` refetch during the 420 ms writes the user early] → the cover limit releases the screen; navigation is merely earlier.
+- [Cookie not stored, `me` answers `401` after a successful sign-in] → today's behavior: the form is shown again with no message; unchanged here.
+- [Headless Chromium runs the real scene in e2e] → tests that sign in wait about 0.75 s more; captures use the fake clock.
+- [Lights do not converge with recalibration] → stop and ask; `ShaderChunk` needs João's approval.
+- [Sign-in tests depend on copy] → the shared harness (`submitSignIn`, `expectSignedOut`) is updated once; about 11 test files and 3 e2e specs read the old copy.
+- [Archive order] → D13.
+- [Local tooling] → `pnpm` is not on the PATH and corepack fails, and this worktree has no `node_modules`; installing `three` needs a working pnpm 12 to update the lockfile.
+
+## Migration Plan
+
+No data migration. Rollback is a revert of the change. `three` loads only on `/entrar`.
+
+## Open Questions
+
+None. P1, P2 and the revised fade (330 ms from 420 ms) were resolved by João on 2026-11-30; see `task.md`.

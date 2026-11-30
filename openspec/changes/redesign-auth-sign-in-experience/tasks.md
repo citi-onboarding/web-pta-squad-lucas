@@ -1,0 +1,61 @@
+## 1. SDD
+
+- [x] 1.1 Write task, proposal, delta spec, design and tasks
+- [x] 1.2 João resolves pending decisions P1 (dark scheme at the reveal) and P2 (reveal limit) in `task.md`; update spec and design with the answers
+- [x] 1.3 Restore a working toolchain in this worktree: pnpm 12 on the PATH and `pnpm install --frozen-lockfile` (no `node_modules` yet; corepack fails)
+- [x] 1.4 Generate the r149 baseline outside the repository (design D12): prototype at 1440 × 900 and 390 × 844 in Playwright's Chromium, CDN and fonts routed to local files, fake clock, seeded `Math.random`; confirm it reproduces captures 01 and 06 and that the fake clock controls the scene timeline
+- [x] 1.5 João reviews the artifacts and confirms the first Red
+
+Each Red, Green and Refactor transition below needs João's explicit confirmation, explained in Portuguese beforehand. A test that already passes is recorded as regression coverage, not as Red. A Refactor with no concrete gain is skipped with the reason recorded. Every stage ends with a screenshot compared side by side with its capture (and the r149 baseline where noted) and a short summary of what matches, what differs and why.
+
+## 2. Stage 1: form and states
+
+- [x] 2.1 Red: the developer writes the tests for "Sign-in screen", "Sign-in with email and password" and "Sign-in fields and pending submission" (screen content, show/hide password, Caps Lock hint, three validation messages with field marking, focus and no request, editing clears the failure, hidden message not announced, rejected credentials clear and focus the password and keep the email, pending "Entrando…", repeated submission sends one request), using MSW for `POST api/v1/auth/login`; update the shared harness (`submitSignIn`, `expectSignedOut`) and the existing tests and e2e checks that read the old copy; run them and record the failures
+- [x] 2.2 Green: redesigned form (prototype CSS scoped under `.sign-in`, local Geist, F7 colors, F8 message handling), `validate-credentials`, the `sign-in-flow` reducer for idle, busy and error, `authenticate` injected by `SignInRoute` (design D4, D6); no scene yet, the stage shows a plain placeholder
+- [x] 2.3 Refactor review: extracted `useSignInFlow` into `queries/use-sign-in-flow.ts`, with no behavior or test change
+- [x] 2.4 Evidence: right panel at 1440 × 900 compared with captures 01, 02 and 03 (copy differences approved in D2 listed as expected); `vitest` narrow run, `tsc --noEmit`, `eslint .`, `openspec validate redesign-auth-sign-in-experience --strict`; short summary
+
+## 3. Stage 2: static scene
+
+- [ ] 3.1 Add `three@0.187.0` and `@types/three@0.187.0` (approved D6)
+- [ ] 3.2 Red: the developer writes the tests for "Sign-in illustration" (static image first, form usable while loading, no WebGL2, chunk failure, context lost, scene not recreated by typing or failures, illustration label) with an injected fake scene loader, plus a Playwright check that disables WebGL2 and still signs in; run them and record the failures
+- [ ] 3.3 Green: `SceneStage`, `static-scene` (prototype SVG), `import()` after the first paint, WebGL2 check, controller ref, `dispose` of listeners, observers, geometries, textures and renderer (F4, F5); port geometry, materials, environment, textures, architecture and lights at a fixed rest pose with the migration of design D11, without `rim`
+- [ ] 3.4 Refactor review
+- [ ] 3.5 Evidence: rest pose compared with capture 01 and the r149 baseline; light calibration in the order of design D11 with region color measurements; `dist` shows `three` outside the entry chunk; static SVG screenshot; short summary
+
+## 4. Stage 3: rest, parallax and discharges
+
+- [ ] 4.1 Red: the developer writes the tests for "Illustration motion at rest" (no frames out of view or with the tab hidden, resume, no parallax from touch or pen, busy calms the scene) with Playwright and an instrumented `requestAnimationFrame`, plus pure tests for fixed-step springs and elapsed-time motion; run them and record the failures
+- [ ] 4.2 Green: render loop with suspension, intro once per visit, floating, mouse parallax, cable springs in sub-steps, idle discharges and busy mode (F3, F9 measured before any change)
+- [ ] 4.3 Refactor review
+- [ ] 4.4 Evidence: after the intro compared with capture 01, busy compared with capture 03, frame-rate independence checked at a throttled frame rate; short summary
+
+## 5. Stage 4: connection sequence
+
+- [ ] 5.1 Red: the developer writes the tests for "Connection sequence after accepted credentials" (pure timeline at 0, 100, 350, 420 and 750 ms; contact and reveal scheduled by the clock; no sequence on any failure; skip path when the scene is not ready, not drawable, out of view or the tab is hidden; late chunk discarded; reveal fires even if the scene stops drawing) with the injected clock and fake scene; run them and record the failures
+- [ ] 5.2 Green: `connection-timeline`, `connection-clock`, `connect()` in the scene (alignment, insertion, push, contact discharge, sprite, energy), `onContact(point)` and `onReveal(user)` from the screen (design D5)
+- [ ] 5.3 Refactor review
+- [ ] 5.4 Evidence: frames at about 60, 220, 340 and 400 ms compared with captures 04 to 07 and the r149 baseline at the same instants; short summary
+
+## 6. Stage 5: destination reveal and sign-out
+
+- [ ] 6.1 Red: the developer writes the tests for "Destination revealed after identity confirmation" (prompt, slow and over-the-limit identity answers, identity failure and `401` after sign-in, no internal content before confirmation, cover not interactive), the existing "Late anonymous identity answer" with the deferred write, and "Return to sign-in after sign-out" (pull-back after "Sair" and its `401`, introduction after a reload, an ended session or password creation, empty fields, back navigation), with MSW and fake timers; Playwright + axe for the reveal; run them and record the failures
+- [ ] 6.2 Green: `connection-transition` above the router (flash, cover, release, limit), settle reports from `RequireIdentity` and `SignInRoute`, identity written at the reveal with a second cancellation, sign-out marker and `entry="signed-out"`, scene starting connected with `reset()`, light page background (design D7 to D9, P1 and P2 as decided)
+- [ ] 6.3 Refactor review
+- [ ] 6.4 Evidence: flash covering the screen compared with capture 07, the reveal into each role destination at 1440 × 900 (no capture target; capture 08 does not apply), the sign-out pull-back compared with the r149 baseline; short summary
+
+## 7. Stage 6: responsiveness, reduced motion and fallback
+
+- [ ] 7.1 Red: the developer writes the tests for "Reduced motion" (still scene with no frames between two captures, plugged in at once, fade without flash, unplugged at once after sign-out) and "Sign-in layout across viewports" (390 px with and without reduced motion, at rest and with a failure, no horizontal scroll, axe clean; 1440 × 900 without page scroll), Playwright + axe; run them and record the failures
+- [ ] 7.2 Green: narrow layout with the compact scene and camera framing (`w < 560`), render on demand under reduced motion (F6), final static fallback
+- [ ] 7.3 Refactor review
+- [ ] 7.4 Evidence: 390 × 844 at DPR 2 compared with capture 09, reduced motion and fallback screenshots, fluidity on a real GPU on desktop and on a phone; short summary
+
+## 8. Consolidation
+
+- [ ] 8.1 Run `pnpm format:check`, `pnpm verify` (typecheck, lint, tests, strict OpenSpec validation, skills check), `pnpm test:coverage`, `pnpm build` and `pnpm test:e2e`
+- [ ] 8.2 Run `pnpm exec openspec validate redesign-auth-sign-in-experience --strict`
+- [ ] 8.3 Verify the flow against a real local backend (cookie, `me` after sign-in, sign-out) and label any evidence as simulated or real
+- [ ] 8.4 Write `docs/changes/redesign-auth-sign-in-experience.md` and the ADR of design D14 with its index entry
+- [ ] 8.5 Before archiving, confirm `s1-04-web-authentication` is archived and `openspec/specs/auth/spec.md` still matches the MODIFIED blocks' base (design D13); refresh the blocks if it changed
+- [ ] 8.6 Obtain explicit confirmation immediately before archiving
