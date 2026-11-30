@@ -38,15 +38,14 @@ As built: the support check runs before the chunk is requested, on a throwaway c
 
 The screen unmounts at the reveal and remounts after sign-out, so the prototype's single long-lived state machine does not hold. The reducer keeps the UI phase only; the user and server errors stay in TanStack Query.
 
-| From                   | Event                       | To                   |
-| ---------------------- | --------------------------- | -------------------- |
-| idle, error, resetting | submit with invalid fields  | error (field + kind) |
-| idle, error, resetting | submit with valid fields    | busy                 |
-| busy                   | authentication rejects      | error (kind)         |
-| error                  | edit a field                | idle                 |
-| resetting              | pull-back finished (750 ms) | idle                 |
+| From        | Event                      | To                   |
+| ----------- | -------------------------- | -------------------- |
+| idle, error | submit with invalid fields | error (field + kind) |
+| idle, error | submit with valid fields   | busy                 |
+| busy        | authentication rejects     | error (kind)         |
+| error       | edit a field               | idle                 |
 
-Initial phase: `resetting` when the screen is entered from "Sair" (D8), `idle` otherwise. Anything outside the table is ignored, which is what blocks duplicate submissions. Side effects (scene calls, timers, focus) run in effects or handlers, never in the reducer, because `StrictMode` invokes reducers twice. Accepted deviation (João, 2026-11-30): the approved flow had separate `connecting` and `connected` phases after `busy`. As built in stage 4, `busy` also covers the connection, from an accepted authentication until the screen leaves at the reveal: it keeps the pending button and ignores submissions and edits, so there is no `connecting` phase and no phase change when the authentication resolves. Non-credential failures (`400`, `429`, connection, server) do not mark a field and keep the password; only `401` clears it (D2 of the study).
+Initial phase: `idle`. Accepted deviation (João, 2026-11-30): the approved flow had a `resetting` phase for the return from "Sair". The form behaves in it as in `idle`, so the reducer does not have it, and the pull-back lives in the scene only (D8). Anything outside the table is ignored, which is what blocks duplicate submissions. Side effects (scene calls, timers, focus) run in effects or handlers, never in the reducer, because `StrictMode` invokes reducers twice. Accepted deviation (João, 2026-11-30): the approved flow had separate `connecting` and `connected` phases after `busy`. As built in stage 4, `busy` also covers the connection, from an accepted authentication until the screen leaves at the reveal: it keeps the pending button and ignores submissions and edits, so there is no `connecting` phase and no phase change when the authentication resolves. Non-credential failures (`400`, `429`, connection, server) do not mark a field and keep the password; only `401` clears it (D2 of the study).
 
 ### D5. Connection clock outside the render loop (fixes F1, F3)
 
@@ -77,9 +76,22 @@ The cover is released when the destination settles: `RequireIdentity` reports it
 
 Correction to the study: in the prototype the dashboard (z-index 30) fades in over the flash (z-index 20) from 420 to 750 ms, so the visible reveal already ends at 750 ms and the flash's own fade to 790 ms is hidden. Here the layering is inverted, so the cover's fade is the reveal; it uses the dashboard's 330 ms curve starting at the reveal, which keeps D15 (end at 750 ms) without the 290 ms shortening. The prototype's 10 px rise of the dashboard is not reproduced, because internal pages are not animated (non-goal).
 
+Decided by João on 2026-11-30:
+
+- A sequence that started but has no contact point (scene lost before the contact) shows no flash; the plain cover appears at the reveal.
+- With reduced motion, the opaque cover appears at the acceptance, so the plug is not seen plugged in; the spec no longer requires it. Rejected: fading the cover in over the sign-in screen, which delays the reveal.
+- When the identity check outlasts the limit, the page stays empty, with no loading indicator, as today.
+
+Interfaces of stages 5 and 6, which the tests observe:
+
+- The cover is one element, `data-testid="connection-cover"`, with `aria-hidden="true"`, computed `pointer-events: none`, `data-kind` `flash` or `plain`, and `data-state` `covering` or `fading`. It is removed when its fade ends, timed by a timer rather than by an animation event. `AppProviders` renders the provider, and so does `renderAt`.
+- `createScene(stage, canvas, options)` receives `{ startsConnected: true }` only for the return from "Sair" with motion allowed.
+- `connection-timeline` adds `pullBackPoseAt(elapsedMs)`, with the shape of `connectionPoseAt`, from the connected pose at 0 to the rest pose at 750 ms (the prototype curves: insertion and push eased in and out over the whole time, the rest offsets returning over its last 60%).
+- `scene/connection` takes `reset(atSeconds)`, which starts the pull-back at that scene time; `start` during it continues from the pose of that instant.
+
 ### D8. Sign-out entry marker
 
-Only the menu's "Sair" (success or `401`) sets a one-shot `signedOut` marker in the transition context and shows the `cover`, before identity is cleared. `SignInRoute` reads it once in a state initializer and clears it in an effect (the `createdEmail` pattern, safe under `StrictMode`), and passes `entry="signed-out"`. The scene then starts in the connected pose and calls `reset()` 120 ms after it is ready, not after the click, so the pull-back is visible even though the scene is rebuilt. `useEndOpenSession` does not set the marker. A reload loses it. Rejected: navigation state from `useSignOut` (the guard's redirect wins the race and the menu's per-call callback never runs); keeping the scene alive for the whole session (holds a WebGL context while the user works, contradicts F4).
+Only the menu's "Sair" (success or `401`) sets a one-shot `signedOut` marker in the transition context and shows the `cover`, before identity is cleared. `SignInRoute` reads it once in a state initializer and clears it in an effect (the `createdEmail` pattern, safe under `StrictMode`), and passes `entry="signed-out"`. The scene then starts in the connected pose and the screen calls `reset()` 120 ms after it is ready, not after the click, so the pull-back is visible even though the scene is rebuilt. On this entry only, the canvas is shown without the 0.9 s crossfade (João, 2026-11-30): with it, most of the pull-back would be drawn half transparent over the unplugged static image. Rejected: delaying the pull-back until the crossfade ends. With reduced motion the scene starts unplugged and `reset()` is not called. `connect()` during the pull-back stops it and plugs in from the current pose. `useEndOpenSession` does not set the marker. A reload loses it. Rejected: navigation state from `useSignOut` (the guard's redirect wins the race and the menu's per-call callback never runs); keeping the scene alive for the whole session (holds a WebGL context while the user works, contradicts F4).
 
 ### D9. Light page background and fixed light sign-in screen
 
@@ -96,12 +108,13 @@ src/features/auth/
   lib/         sign-in-flow · connection-timeline · connection-clock · validate-credentials
                mount-scene (scene lifecycle: support check, deferred load, fallback, release)
                spring · scene-motion · discharge-schedule · easing · watch-in-view
+               prefers-reduced-motion
   types/       user · scene
   scene/       create-scene · constants · geometry · textures · materials · environment
                plug · socket · architecture · lights · cable · arcs · camera · frame-loop
                motion · connection
 src/app/
-  connection-transition.tsx
+  connection-transition.tsx · .css · -context.ts · -controller.ts
   routes/sign-in-route.tsx · routes/require-identity.tsx · use-sign-out.ts (marker)
 ```
 
@@ -155,6 +168,9 @@ A capture script outside the repository (it reads the references, D16) drives Pl
 Holding the reveal across routes in `src/app` and adding a runtime 3D dependency are cross-cutting. During Consolidation, write a new ADR (next free number, checked at that moment against open PRs) that references ADR-0001 without editing it.
 
 ## Risks / Trade-offs
+
+- [Releasing the scene delays the reveal on weak machines: `loseContext()` waits for queued frames, and the contact sprite compiles at the contact] → not handled now (João, 2026-11-30). Stage 4 measured +13 to +30 ms on the route with an Intel GPU and 2.5 to 6.3 s in software rendering; measure on a phone in the stage 6 evidence, and defer the release only if a stall is visible.
+- [Reduced motion preference changed while the screen is open] → the scene follows it at once, as the prototype does (João, 2026-11-30).
 
 - [Scene creation blocks the main thread after the form appears] → measure with CPU throttling and on a phone; if it hurts input, split texture generation across frames.
 - [Slow `me` stretches the transition] → the 1,000 ms limit (P2); no internal content before the answer either way.

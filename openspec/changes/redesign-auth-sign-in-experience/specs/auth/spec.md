@@ -97,7 +97,7 @@ An invalid submission MUST NOT send a request. It SHALL mark only the failing fi
 
 ### Requirement: Sign-in illustration
 
-The sign-in screen SHALL show a decorative illustration of the DistriLux plug in front of a socket, labelled "Ilustração: plugue DistriLux diante de uma tomada" and hidden from assistive technology otherwise. A static image of the scene SHALL be shown at once, and the animated 3D scene SHALL replace it with a crossfade when it is ready. When 3D rendering is unavailable, fails to load or stops working, the static image SHALL stay. The form MUST be usable before the illustration is ready, and signing in MUST NOT depend on the illustration. Typing, a failed attempt or a validation message MUST NOT restart the illustration.
+The sign-in screen SHALL show a decorative illustration of the DistriLux plug in front of a socket, labelled "Ilustração: plugue DistriLux diante de uma tomada" and hidden from assistive technology otherwise. A static image of the scene SHALL be shown at once, and the animated 3D scene SHALL replace it with a crossfade when it is ready, except on the return after "Sair", where it SHALL replace it at once. When 3D rendering is unavailable, fails to load or stops working, the static image SHALL stay. The form MUST be usable before the illustration is ready, and signing in MUST NOT depend on the illustration. Typing, a failed attempt or a validation message MUST NOT restart the illustration.
 
 #### Scenario: Form usable before the scene
 
@@ -159,7 +159,7 @@ The connection sequence SHALL start only after the server accepts the credential
 
 ### Requirement: Destination revealed after identity confirmation
 
-The flash, or the plain cover used when the sequence is skipped, SHALL keep covering the screen until the destination's identity check has been answered, and SHALL start fading no later than 1,000 ms after the destination was placed under it. The fade SHALL last 330 ms with motion allowed and 400 ms with reduced motion. Internal content MUST NOT be shown before the identity is confirmed. When that check fails, the identity failure SHALL be shown; when it is answered as unauthorized, the sign-in screen SHALL be shown. The cover MUST NOT block interaction after it has faded and MUST NOT be announced by assistive technology.
+The flash, or the plain cover used when the sequence is skipped, SHALL keep covering the screen until the destination's identity check has been answered, and SHALL start fading no later than 1,000 ms after the destination was placed under it. The fade SHALL last 330 ms with motion allowed and 400 ms with reduced motion. Internal content MUST NOT be shown before the identity is confirmed. When that check fails, the identity failure SHALL be shown; when it is answered as unauthorized, the sign-in screen SHALL be shown. While the check is still pending after the cover has faded, the page SHALL stay empty, with no loading indicator. When the sequence started but the illustration stopped being available before the contact, no flash SHALL be shown, and the plain cover SHALL appear when the destination is placed. The cover MUST NOT block interaction after it has faded and MUST NOT be announced by assistive technology.
 
 #### Scenario: Prompt identity answer
 
@@ -174,7 +174,12 @@ The flash, or the plain cover used when the sequence is skipped, SHALL keep cove
 #### Scenario: Identity answer exceeds the limit
 
 - **WHEN** the destination's identity check is still pending 1,000 ms after the destination was placed
-- **THEN** the cover fades, no internal content is shown, and the destination appears when the answer arrives
+- **THEN** the cover fades, the page stays empty with no internal content and no loading indicator, and the destination appears when the answer arrives
+
+#### Scenario: Illustration lost before the contact
+
+- **WHEN** 3D rendering stops working after the acceptance and before the contact
+- **THEN** no flash is shown, and the destination is placed under the plain cover 420 ms after the acceptance
 
 #### Scenario: Identity not confirmed after sign-in
 
@@ -183,12 +188,17 @@ The flash, or the plain cover used when the sequence is skipped, SHALL keep cove
 
 ### Requirement: Return to sign-in after sign-out
 
-After the user chooses "Sair" and the sign-out is confirmed or answered as unauthorized, the sign-in screen SHALL appear from a light cover that fades over 250 ms, with the plug starting connected and pulling back from the socket within 750 ms, and with both fields empty. Any other arrival at the sign-in screen, including a reload, an ended session detected on navigation or the password creation flow, SHALL show the usual introduction instead. A sign-in submitted while the plug is pulling back SHALL be handled normally.
+After the user chooses "Sair" and the sign-out is confirmed or answered as unauthorized, the sign-in screen SHALL appear from a light cover that fades over 250 ms, with both fields empty. When motion is allowed, the 3D scene SHALL appear without a crossfade, with the plug connected, and the plug SHALL pull back from the socket within 750 ms; the static image MAY be shown while the scene loads. Any other arrival at the sign-in screen, including a reload, an ended session detected on navigation or the password creation flow, SHALL show the usual introduction instead. A sign-in submitted while the plug is pulling back SHALL be handled normally, and the connection SHALL continue from where the plug is, without a jump.
 
 #### Scenario: Plug pulls back after sign-out
 
 - **WHEN** a signed-in user chooses "Sair" and the server confirms
-- **THEN** the sign-in screen is shown with empty fields and the plug pulling back from the socket
+- **THEN** the sign-in screen is shown with empty fields, and the 3D scene appears at once with the plug pulling back from the socket
+
+#### Scenario: Sign-in during the pull-back
+
+- **WHEN** accepted credentials are submitted while the plug is pulling back
+- **THEN** the plug plugs in from where it is, without a jump, and the destination is reached
 
 #### Scenario: Ended session shows the introduction
 
@@ -197,7 +207,7 @@ After the user chooses "Sair" and the sign-out is confirmed or answered as unaut
 
 ### Requirement: Reduced motion
 
-With a reduced motion preference, the illustration MUST show no introduction, floating, parallax, discharges, contact glow or flash, and MUST draw only when its content changes. After accepted credentials, the plug SHALL appear plugged in at once and the destination SHALL be revealed with a fade. After sign-out, the plug SHALL appear unplugged at once.
+With a reduced motion preference, the illustration MUST show no introduction, floating, parallax, discharges, contact glow or flash, and MUST draw only when its content changes. After accepted credentials, the destination SHALL be revealed with a fade. After sign-out, the plug SHALL appear unplugged at once. A change of the preference while the screen is open SHALL apply at once.
 
 #### Scenario: Still scene
 
@@ -208,6 +218,11 @@ With a reduced motion preference, the illustration MUST show no introduction, fl
 
 - **WHEN** a visitor with reduced motion signs in with accepted credentials
 - **THEN** no flash is shown and the destination is revealed with a fade
+
+#### Scenario: Preference changed while the screen is open
+
+- **WHEN** the visitor turns reduced motion on, and later off, with the sign-in screen open
+- **THEN** the illustration stops drawing frames at once, and animates again afterwards
 
 ### Requirement: Sign-in layout across viewports
 

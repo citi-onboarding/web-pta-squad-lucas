@@ -43,15 +43,19 @@ Stages 5 and 6 run as one grouped cycle (approved by João on 2026-11-30): one R
 
 Verification is lean (approved by João on 2026-11-30). During the cycle, run the tests of the affected parts. Run the full suite (`pnpm verify`, `pnpm format:check`, `pnpm build` and `pnpm test:e2e`) before each commit and at Consolidation. Limit evidence to the required screenshots and to what the tests do not cover, without investigating small differences. The gates that `AGENTS.md` requires still apply at handoff.
 
-- [ ] 6.1 Red: the developer writes the tests of both stages, runs them and records the failures
+- [x] 6.1 Red: the developer writes the tests of both stages, runs them and records the failures
   - Stage 5: "Destination revealed after identity confirmation" (prompt, slow and over-the-limit identity answers, identity failure and `401` after sign-in, no internal content before confirmation, cover not interactive), the existing "Late anonymous identity answer" with the deferred write, and "Return to sign-in after sign-out" (pull-back after "Sair" and its `401`, introduction after a reload, an ended session or password creation, empty fields, back navigation), with MSW and fake timers; Playwright + axe for the reveal
-  - Stage 6: "Reduced motion" (still scene with no frames between two captures, plugged in at once, fade without flash, unplugged at once after sign-out) and "Sign-in layout across viewports" (390 px with and without reduced motion, at rest and with a failure, no horizontal scroll, axe clean; 1440 × 900 without page scroll), Playwright + axe
-- [ ] 6.2 Green
+  - Stage 6: "Reduced motion" (still scene with no frames between two captures, fade without flash, unplugged at once after sign-out, preference changed while open) and "Sign-in layout across viewports" (390 px with and without reduced motion, at rest and with a failure, no horizontal scroll, axe clean; 1440 × 900 without page scroll), Playwright + axe
+  - Tests that already pass, including layout checks served by the CSS and camera framing ported earlier, are recorded as regression coverage (João, 2026-11-30)
+- [x] 6.2 Green
   - Stage 5: `connection-transition` above the router (flash, cover, release, limit), settle reports from `RequireIdentity` and `SignInRoute` (the identity written at the reveal was done in 5.2), sign-out marker and `entry="signed-out"`, scene starting connected with `reset()`, light page background (design D7 to D9, P1 and P2 as decided)
   - Stage 6: narrow layout with the compact scene and camera framing (`w < 560`), render on demand under reduced motion (F6), final static fallback
-- [ ] 6.3 Refactor review
-- [ ] 6.4 Stage 5 evidence, at the end of Green: flash covering the screen compared with capture 07, the reveal into each role destination at 1440 × 900 (no capture target; capture 08 does not apply), the sign-out pull-back compared with the r149 baseline; short summary
-- [ ] 6.5 Stage 6 evidence, at the end of Green: 390 × 844 at DPR 2 compared with capture 09, reduced motion and fallback screenshots, fluidity on a real GPU on desktop and on a phone; short summary
+- [x] 6.3 Refactor review: skipped because of the deadline (João, 2026-11-30). Three behavior-preserving improvements stay pending:
+  - give the scene arcs an explicit clear, instead of the still picture calling their update twice
+  - replace the `introSeconds` offset of 10 with an explicit "introduction already done" option
+  - rename `isRevealed` to `isAwaitingPage` in the transition controller
+- [x] 6.4 Stage 5 evidence, at the end of Green: flash covering the screen compared with capture 07, the reveal into each role destination at 1440 × 900 (no capture target; capture 08 does not apply), the sign-out pull-back compared with the r149 baseline; short summary
+- [ ] 6.5 Stage 6 evidence, at the end of Green: 390 × 844 at DPR 2 compared with capture 09, reduced motion and fallback screenshots, fluidity on a real GPU on desktop and on a phone, including whether releasing the scene stalls the reveal (design, Risks); short summary. Screenshots recorded; fluidity on a real GPU on desktop and phone is still pending with João
 
 ## 7. Consolidation
 
