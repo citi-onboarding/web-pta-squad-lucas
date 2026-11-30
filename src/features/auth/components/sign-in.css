@@ -55,12 +55,30 @@
   outline-offset: 3px;
 }
 
-/* Stage: a plain placeholder until the illustration exists. */
+/* Stage: the static image, with the 3D canvas fading in over it. */
 .sign-in .stage {
   position: relative;
   overflow: hidden;
   isolation: isolate;
   background: #050a18;
+}
+
+.sign-in .still,
+.sign-in .stage canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.sign-in .stage canvas {
+  opacity: 0;
+  transition: opacity 0.9s ease;
+}
+
+.sign-in .stage[data-scene="ready"] canvas {
+  opacity: 1;
 }
 
 .sign-in .brand {
