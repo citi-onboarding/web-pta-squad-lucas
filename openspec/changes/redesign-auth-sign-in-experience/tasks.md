@@ -59,9 +59,9 @@ Verification is lean (approved by João on 2026-11-30). During the cycle, run th
 
 ## 7. Consolidation
 
-- [ ] 7.1 Run `pnpm format:check`, `pnpm verify` (typecheck, lint, tests, strict OpenSpec validation, skills check), `pnpm test:coverage`, `pnpm build` and `pnpm test:e2e`
-- [ ] 7.2 Run `pnpm exec openspec validate redesign-auth-sign-in-experience --strict`
-- [ ] 7.3 Verify the flow against a real local backend (cookie, `me` after sign-in, sign-out) and label any evidence as simulated or real
-- [ ] 7.4 Write `docs/changes/redesign-auth-sign-in-experience.md` and the ADR of design D14 with its index entry
+- [x] 7.1 Run `pnpm format:check`, `pnpm verify` (typecheck, lint, tests, strict OpenSpec validation, skills check), `pnpm test:coverage`, `pnpm build` and `pnpm test:e2e`
+- [x] 7.2 Run `pnpm exec openspec validate redesign-auth-sign-in-experience --strict`
+- [x] 7.3 Verify the flow against a real local backend (cookie, `me` after sign-in, sign-out) and label any evidence as simulated or real (real backend of `origin/develop` `14691cf` with a disposable database; every flow passed, and the destination appeared later than nominal, as recorded in the change document)
+- [x] 7.4 Write `docs/changes/redesign-auth-sign-in-experience.md` and the ADR of design D14 with its index entry
 - [ ] 7.5 Before archiving, confirm `s1-04-web-authentication` is archived and `openspec/specs/auth/spec.md` still matches the MODIFIED blocks' base (design D13); refresh the blocks if it changed
 - [ ] 7.6 Obtain explicit confirmation immediately before archiving

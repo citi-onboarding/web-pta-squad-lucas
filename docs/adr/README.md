@@ -23,6 +23,7 @@ Skip it for routine implementation details, formatting choices, or a local and r
 
 | Number                                                    | Title                                                                                                                                             | Status     | Superseded by |
 | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- | ------------- |
+| [0005](0005-sign-in-transition-above-the-router.md)       | Cover the sign-in reveal from above the router and load Three.js only for the sign-in scene                                                       | Proposed   | —             |
 | 0004                                                      | [Hold the provisional admin token in memory only](0004-provisional-in-memory-admin-token.md)                                                      | Superseded | 0001          |
 | 0003                                                      | [Place the ERP sync badge in its feature and provide the API client through context](0003-erp-sync-feature-placement-and-api-client-provision.md) | Proposed   | —             |
 | [0002](0002-invitation-link-token-handling.md)            | Invitation link token in the URL fragment, never kept by the browser                                                                              | Proposed   | —             |
