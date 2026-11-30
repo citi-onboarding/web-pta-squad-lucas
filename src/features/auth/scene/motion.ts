@@ -8,7 +8,7 @@ import type { createConnection } from "./connection";
 import { CONN_X, IDLE_X } from "./constants";
 import { V } from "./geometry";
 
-type RestMotionParts = {
+type MotionParts = {
   scene: T.Scene;
   plug: T.Object3D;
   cam: T.PerspectiveCamera;
@@ -27,7 +27,7 @@ type RestMotionParts = {
 };
 
 // The motion of the scene: at rest and, once accepted, through the connection.
-export function createRestMotion({
+export function createMotion({
   scene,
   plug,
   cam,
@@ -38,7 +38,7 @@ export function createRestMotion({
   amberLines,
   updateCable,
   updateArcs,
-}: RestMotionParts) {
+}: MotionParts) {
   const discharges = createDischargeSchedule(Math.random);
   let isBusy = false;
   let floatAmplitude = 1;

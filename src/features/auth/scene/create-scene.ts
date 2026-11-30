@@ -13,7 +13,7 @@ import { V } from "./geometry";
 import { createLights } from "./lights";
 import { createMaterials } from "./materials";
 import { createPlug } from "./plug";
-import { createRestMotion } from "./rest-motion";
+import { createMotion } from "./motion";
 import { createSocket } from "./socket";
 import {
   createGlowTexture,
@@ -95,7 +95,7 @@ export function createScene(
   };
   let framing = measure();
   let isResized = false;
-  const motion = createRestMotion({
+  const motion = createMotion({
     scene,
     plug,
     cam,
