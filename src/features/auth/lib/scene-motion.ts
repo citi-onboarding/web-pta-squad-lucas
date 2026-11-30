@@ -1,9 +1,6 @@
-// Motion at rest as functions of real time, with the prototype's constants.
-const clamp01 = (u: number) => Math.max(0, Math.min(1, u));
-const easeOut = (u: number) => 1 - (1 - u) ** 3;
-const easeInOut = (u: number) =>
-  u < 0.5 ? 4 * u ** 3 : 1 - (-2 * u + 2) ** 3 / 2;
+import { clamp01, easeInOut, easeOut } from "./easing";
 
+// Motion at rest as functions of real time, with the prototype's constants.
 // Exact exponential approach: any split of the elapsed time ends the same.
 export function approach(
   current: number,
