@@ -156,10 +156,6 @@ function entranceElements(page: Page) {
     { element: page.getByRole("heading", { level: 1 }), delay: 0 },
     { element: page.getByText("Acesse sua conta na DistriLux."), delay: 60 },
     { element: page.locator("form"), delay: 120 },
-    {
-      element: page.getByText("Portal de Pedidos DistriLux · Uso interno"),
-      delay: 300,
-    },
   ];
 }
 

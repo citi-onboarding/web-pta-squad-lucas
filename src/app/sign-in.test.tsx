@@ -43,9 +43,10 @@ describe("sign-in", () => {
     expect(passwordField).toHaveAttribute("type", "password");
     expect(passwordField).toHaveAttribute("placeholder", "Sua senha");
     expect(screen.getByRole("button", { name: "Entrar" })).toBeInTheDocument();
+    expect(screen.queryByRole("contentinfo")).not.toBeInTheDocument();
     expect(
-      screen.getByText("Portal de Pedidos DistriLux · Uso interno"),
-    ).toBeInTheDocument();
+      screen.queryByText(/portal de pedidos|uso interno/i),
+    ).not.toBeInTheDocument();
 
     // "Entrar" and the password toggle are the only actions on the screen.
     expect(
@@ -58,6 +59,17 @@ describe("sign-in", () => {
         /cadastr|criar (uma )?conta|registr|esquece|recuperar|acesso de teste/i,
       ),
     ).not.toBeInTheDocument();
+  });
+
+  // The symbol of the wordmark is its D: typeset text would repeat it, and
+  // would depend on a font. Its shapes are checked by captures.
+  it("shows the brand as one wordmark, without typeset text", async () => {
+    renderSignIn();
+
+    const brand = await screen.findByRole("img", { name: "DistriLux" });
+
+    expect(brand).toHaveProperty("textContent", "");
+    expect(screen.getAllByRole("img", { name: "DistriLux" })).toHaveLength(1);
   });
 
   it.each([

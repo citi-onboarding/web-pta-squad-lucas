@@ -77,9 +77,6 @@ export function SignInScreen({
             passwordRef={passwordRef}
           />
         </div>
-        <footer className="foot">
-          Portal de Pedidos DistriLux · Uso interno
-        </footer>
       </div>
     </main>
   );
