@@ -68,10 +68,21 @@ Verification is lean (approved by João on 2026-11-30). During the cycle, run th
 
 ## 8. Adjustment: mouse parallax amplitude
 
-Approved by João on 2026-11-30, after Consolidation: the mouse parallax is twice the prototype's. It runs as its own cycle, with João's acceptance at each transition, and ends before 7.5.
+Approved by João on 2026-11-30, after Consolidation: the mouse parallax is twice the prototype's. The Red was run and accepted as its own phase. On 2026-11-30 João then authorized a single cycle for each remaining part of the pull request: the tests are still written first and seen failing, with no pause between Red, Green and Refactor. This departs from the phase confirmation rule of `AGENTS.md` and is declared in the pull request. It ends before 7.5.
 
 - [x] 8.1 SDD: record the amplitude in the spec ("Illustration motion at rest"), design D10 and the visual contract of `task.md`
 - [x] 8.2 Red: the developer writes the tests for the amplitude at the edges and corners (pure camera pose and a Playwright + axe check on the real scene), keeping as regression coverage the mouse-only parallax, the return to rest, the parallax off while connecting and with reduced motion, and the unchanged smoothing and introduction offsets; run them and record the failures
 - [x] 8.3 Green: double the two mouse factors in `scene/camera`
 - [x] 8.4 Refactor review: skipped with João's acceptance (2026-11-30); the change is two constants, with nothing to restructure
 - [x] 8.5 Run `pnpm format:check`, `pnpm verify` (typecheck, lint, tests, strict OpenSpec validation, skills check), `pnpm test:coverage`, `pnpm build` and `pnpm test:e2e`, check the corners again on the real build, and update the change document
+
+## 9. Adjustment: approved visual polish and footer removal
+
+Approved by João on 2026-11-30 over local previews (design D15). The Red was run and accepted as its own phase. On 2026-11-30 João then authorized a single cycle for each remaining part of the pull request: the tests are still written first and seen failing, with no pause between Red, Green and Refactor. This departs from the phase confirmation rule of `AGENTS.md` and is declared in the pull request. It ends before 7.5.
+
+- [x] 9.1 SDD: record the footer removal, the wordmark, the rest pose and the seated plug in the spec, the approved deviations and the visual-only items in design D15, and the proposal and `task.md`
+- [x] 9.2 Red: the developer writes the tests for the screen without a footer, the wordmark without typeset text and the pins aimed at the holes (still picture and floating, through the real scene motion), keeping as regression coverage the brand's name, the alignment from 100 ms and the mechanical contract of the plug and socket geometry; drop the footer from the entrance check in the browser; run them and record the failures
+- [x] 9.3 Green: port the approved preview: socket, plug, cable, rest pose, back wall, wordmark and footer removal
+- [x] 9.4 Refactor review: the optional refactor was waived with João's authorization (2026-11-30)
+- [ ] 9.5 Evidence: captures of the real build compared with the approved preview (rest at 1440 × 900 and 390 × 844, connected, parallax corners, static fallback, wordmark over the reference) and the clearance, aim and release measurements repeated
+- [ ] 9.6 Run `pnpm format:check`, `pnpm verify` (typecheck, lint, tests, strict OpenSpec validation, skills check), `pnpm test:coverage`, `pnpm build` and `pnpm test:e2e`, evaluate the ADR again and update the change document

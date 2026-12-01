@@ -17,7 +17,7 @@ Replace the plain F01 sign-in form with the approved DistriLux prototype: a ligh
 
 ### Included
 
-- Prototype copy and form states: heading, text, labels, placeholders, show/hide password, Caps Lock hint, footer; own validation messages with `novalidate`; rejected credentials clear the password.
+- Prototype copy and form states: heading, text, labels, placeholders, show/hide password, Caps Lock hint (no footer line); own validation messages with `novalidate`; rejected credentials clear the password.
 - Kept from F01: "Entrando…" with a disabled button; `400`, `429`, connection and server reasons; identity and sign-out failures; the "Senha criada" notice.
 - 3D scene (Three.js 0.187.0) loaded after the first paint, static SVG while loading and as fallback, idle floating, mouse parallax, discharges, suspension out of view.
 - Connection sequence on acceptance, flash in `#F4F6FA`, reveal of the real role destination after its identity check, with a limit.
@@ -49,9 +49,13 @@ Visual and timing contract, unchanged without João's authorization: NBR pins at
 
 Authorized change (João, 2026-11-30): the yaw and pitch of the mouse parallax are twice the prototype's, ±6.65° and ±4.13° at the edges of the illustration (design D10).
 
+Authorized changes (João, 2026-11-30, design D15): cable radius 0.19 → 0.225; nose in graphite instead of black, same geometry; a rest pose that aims each pin at its hole (nose slightly down, plug raised and shifted sideways, `IDLE_X` unchanged); new socket and plug looks; a detailed back wall; the wordmark whose symbol is the D; no footer line. Everything else in the contract above stays.
+
 ## Acceptance criteria
 
-- [ ] Given an anonymous visitor, when the sign-in screen opens, then the prototype copy, both fields, "Entrar" and the footer are shown, with no registration, recovery or test access option.
+- [ ] Given an anonymous visitor, when the sign-in screen opens, then the prototype copy, both fields and "Entrar" are shown, with no footer and no registration, recovery or test access option.
+- [ ] Given the sign-in screen, then the brand is one wordmark named "DistriLux" whose symbol is the D, with no D typeset again.
+- [ ] Given the scene at rest or still, then each pin, prolonged, points at its own socket hole, and the plug is on the socket axis 100 ms after the acceptance.
 - [ ] Given an empty or malformed email or an empty password, when the form is submitted, then the matching own message is shown, only that field is marked and focused, and no request is sent.
 - [ ] Given the server answers `401`, when the visitor signs in, then the two-sentence message is shown, the password is empty, marked and focused, and the email is kept.
 - [ ] Given a pending sign-in, when Enter is pressed twice and the button clicked, then one request is sent and the button reads "Entrando…".

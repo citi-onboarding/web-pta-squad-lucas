@@ -4,7 +4,8 @@ The sign-in screen delivered by `s1-04-web-authentication` is a plain form. The 
 
 ## What Changes
 
-- **Sign-in screen redesign (BREAKING for copy and tests):** new heading "Bem-vindo(a) de volta", text "Acesse sua conta na DistriLux.", label "E-mail corporativo", placeholders, show/hide password, Caps Lock hint, footer "Portal de Pedidos DistriLux · Uso interno". The screen is always light. Every test and end-to-end check that looks for "Entrar no portal", "Use o e-mail e a senha da DistriLux." or the "E-mail" label changes.
+- **Sign-in screen redesign (BREAKING for copy and tests):** new heading "Bem-vindo(a) de volta", text "Acesse sua conta na DistriLux.", label "E-mail corporativo", placeholders, show/hide password, Caps Lock hint. The prototype's footer line is not shown (removed by João on 2026-11-30). The screen is always light. Every test and end-to-end check that looks for "Entrar no portal", "Use o e-mail e a senha da DistriLux." or the "E-mail" label changes.
+- **Approved visual polish (BREAKING for copy: footer removed):** a more detailed socket and plug after the client mockup, a rest pose with the pins aimed at the holes, a detailed back wall, a thicker curved cable and the DistriLux wordmark whose symbol is the D (design D15). The mechanical contract of the connection does not change.
 - **Own field validation (BREAKING):** the form stops relying on browser validation. It shows its own messages, marks the invalid field and moves focus to it.
 - **Rejected credentials:** the message becomes "E-mail ou senha incorretos. Confira os dados e tente novamente.", the password is cleared and marked invalid, and the email is kept.
 - **Kept from F01:** "Entrando…" with the button disabled, the `400`, `429`, connection and server reasons, identity and sign-out failures, the "Senha criada" notice and every identity, destination, menu and sign-out rule.

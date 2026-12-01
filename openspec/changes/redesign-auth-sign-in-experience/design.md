@@ -111,8 +111,8 @@ src/features/auth/
                prefers-reduced-motion
   types/       user · scene
   scene/       create-scene · constants · geometry · textures · materials · environment
-               plug · socket · architecture · lights · cable · arcs · camera · frame-loop
-               motion · connection
+               plug · plug-shape · plug-light · socket · socket-glow · architecture · lights
+               cable · arcs · camera · frame-loop · motion · connection · rest-pose
 src/app/
   connection-transition.tsx · .css · -context.ts · -controller.ts
   routes/sign-in-route.tsx · routes/require-identity.tsx · use-sign-out.ts (marker)
@@ -130,9 +130,9 @@ Deviation in the parallax amplitude (approved by João on 2026-11-30, after tryi
 
 Trade-offs: 1/60 s steps would repeat the prototype exactly at 60 FPS, but leave every other frame still at 120 Hz; with 1/120 s the difference at 60 FPS is not expected to be visible and is checked in the stage 3 evidence. Rejected: the prototype's per-frame `dt` with a cap (slows motion at low frame rates, F3) and a countdown for discharges (drifts by up to one frame per burst). The browser tests observe real behavior from outside: draw calls to the screen, animation frame requests and the camera's `viewMatrix` uniform; busy calming and discharge timing are proven by the pure tests and the stage evidence.
 
-The prototype CSS is ported almost as is, every selector under `.sign-in`, with no `body` rules. F7: footer and placeholder use `#5A6580`. F8: the message text is removed after its hide transition and `aria-describedby` points only from the failing field. Geist (OFL) is a local variable `.woff2` under `src/features/auth/assets/` referenced from `sign-in.css`, so Vite hashes it and nginx's `/assets/` cache rule applies; the OFL text goes next to it. The study suggested `public/`, which would skip hashing. Rejected: Tailwind classes for the prototype CSS (visual drift), Google Fonts (third-party request).
+The prototype CSS is ported almost as is, every selector under `.sign-in`, with no `body` rules. F7: the placeholder uses `#5A6580` (the footer that shared it was removed, D15). F8: the message text is removed after its hide transition and `aria-describedby` points only from the failing field. Geist (OFL) is a local variable `.woff2` under `src/features/auth/assets/` referenced from `sign-in.css`, so Vite hashes it and nginx's `/assets/` cache rule applies; the OFL text goes next to it. The study suggested `public/`, which would skip hashing. Rejected: Tailwind classes for the prototype CSS (visual drift), Google Fonts (third-party request).
 
-One deviation in the entrance animation (approved by João on 2026-11-30): the heading, text, form and footer keep the prototype's `rise` slide of 8 px, with its 0.6 s duration, curve and delays (heading 0 s, text 0.06 s, form 0.12 s, footer 0.3 s), but without the opacity fade, so text is never painted below its final contrast. It runs only without a reduced motion preference, and fills backwards only, so no transform remains once it ends. `sign-in-screen` only renders; `use-sign-in-flow` orchestrates the mutation, the flow reducer, field refs and focus. Rejected: the original fade (low contrast while it runs).
+One deviation in the entrance animation (approved by João on 2026-11-30): the heading, text and form keep the prototype's `rise` slide of 8 px, with its 0.6 s duration, curve and delays (heading 0 s, text 0.06 s, form 0.12 s), but without the opacity fade, so text is never painted below its final contrast. It runs only without a reduced motion preference, and fills backwards only, so no transform remains once it ends. `sign-in-screen` only renders; `use-sign-in-flow` orchestrates the mutation, the flow reducer, field refs and focus. Rejected: the original fade (low contrast while it runs).
 
 Second deviation (approved by João on 2026-11-30): the failure message fades its opacity only on the way out. On the way in it expands at full opacity, so its text never appears below its final contrast. Rejected: the prototype's fade in both directions.
 
@@ -168,6 +168,29 @@ A capture script outside the repository (it reads the references, D16) drives Pl
 ### D14. ADR
 
 Holding the reveal across routes in `src/app` and adding a runtime 3D dependency are cross-cutting. During Consolidation, write a new ADR (next free number, checked at that moment against open PRs) that references ADR-0001 without editing it.
+
+### D15. Approved visual polish and footer removal
+
+Approved by João on 2026-11-30 over local previews, after Consolidation. The client mockup guides the look; its mechanical errors (horizontal holes, an octagonal recess) are not reproduced. Each item is a deviation from the prototype.
+
+Mechanical contract, unchanged: pins at y = ±0.30 with their radius and length, nose and recess outline from `hexPts`, `alongX`, `IDLE_X`, `CONN_X`, the front face of the plug body (x = −0.30 in plug coordinates, same outline) touching the rim at x = −0.03, nothing of the socket in front of that plane, timeline, camera, parallax (D10) and cable anchors and spring constants.
+
+- **Socket.** The wide steel bezel becomes a thin stepped lip whose crest is the rim at x = −0.03. The plate has two tiers and wide chamfers; the recess walls slope and stay outside the nose; the holes are countersunk. An amber filament runs along the lip, bright on the right and off on the left, with painted spill and edge light; it follows the intro level and the contact energy of the other amber lines. The hard amber outline painted on the column around the plate becomes a soft glow.
+- **Plug.** One amber body with a grained matte finish: a front tier behind a shallow groove, flat flanks with the chevron sunk into them and eight flat rear facets. Edges are rounded in 3 or 4 steps with area-weighted normals; angles over 50° stay hard. No section exceeds the prototype's envelope. The black seam ring is gone. The rear collar is faceted graphite and the cable sleeve is short and smooth. **The nose keeps its geometry and turns from black to graphite.** Pins are tinted by their normals, keeping radius and length. Painted light on edges, chevron, pins and cable is deliberately quiet.
+- **Cable.** **Radius 0.19 → 0.225** (a contract constant, accepted). A procedural basket weave and a faint warm and cool outline drawn as a second pass over the same vertices.
+- **Rest pose.** Total angles, in the XYZ order of the scene: turn around the axis 0.03, sideways −0.045, nose −0.09 rad (prototype: 0, −0.035, +0.025). The plug is placed so that its axis meets the middle of the two holes at the bottom of the recess (x = 0.3), which raises it to y ≈ 0.165 and moves it to z ≈ −0.076 without moving `IDLE_X`. The floating waves of D10 are added on top, unchanged. All rest offsets fade with the alignment (0–100 ms) and return with the pull-back, as before. Turning the nose down hardly shortens the 0.6 between the pins, so the lean costs little aim once the plug is raised; the turn around the axis costs about 0.3 per radian, so it stays small. Measured in the preview: 0.009 at rest, at most 0.078 over 60 s of floating, against a hole radius of 0.1. The floating error is larger than the 0.025 between pin and hole, which does not matter because the plug is aligned before it reaches the socket.
+- **Free points of the cable.** To keep one continuous arc at every parallax view, the rest targets of the two free points move: the near one 0.47 closer to the plug and 0.09 lower, the far one 0.26 to the left and 0.79 lower, relative to the prototype's targets. These offsets fade with the alignment, so the connected cable is not affected by them.
+- **Back wall.** Panels with cut corners, joints, insets, vents, fasteners, two static amber lines that stay clear of the brand and faint floor reflections, all on canvas textures: no new mesh or light. The textures cover only the region the camera can see (x −13 to 9, from the floor to y = 7.4, 58 px per unit) and their plain margins stretch beyond it.
+- **Wordmark.** Paths on a 311 × 40 grid, traced from the reference the squad provided, which stays outside the repository. The symbol is the D.
+- **Footer.** "Portal de Pedidos DistriLux · Uso interno" is removed.
+
+Painted light is additive geometry with vertex colors lying on the surfaces, pulled forward only by polygon offset. No post-processing, `rim` light, `ShaderChunk` change, texture file or new dependency (`mergeGeometries` ships with `three`).
+
+Cost measured in the preview at 1440 × 900 at rest, against `d8635bd`: triangles 18,046 → 34,310, draw calls 55 → 54, lights 8 and textures 13 unchanged, programs 11 → 17; the two back wall textures grow from 1024 × 360 to about 1276 × 568 (about 4 MB more GPU memory, estimated). Frame rate on a phone is not measured (task 6.5).
+
+Verification: the footer, the brand's name and lack of typeset text, the aim of the pins (through the real motion of the scene, without WebGL) and the mechanical contract (from the real plug and socket geometry) are automated. Shapes, materials, light levels, the back wall, the arc of the cable and the fidelity of the wordmark have no behavior an assertion can judge without restating the drawing, so they are checked by captures. The static fallback keeps its earlier drawing of plug and socket.
+
+Rejected: the socket with a status light and screws; the stronger painted light and the more polygonal body of earlier previews; the three quarter pose of earlier previews (its pins missed the holes by 0.19 and 0.17); aiming by moving `IDLE_X`. No new ADR: the choices are local to the sign-in scene and reversible (checked again in 9.6).
 
 ## Risks / Trade-offs
 

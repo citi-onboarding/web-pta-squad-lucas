@@ -2,12 +2,17 @@
 
 ### Requirement: Sign-in screen
 
-The system SHALL offer a sign-in screen with the brand "DistriLux", the heading "Bem-vindo(a) de volta", the text "Acesse sua conta na DistriLux.", a field labelled "E-mail corporativo" with the placeholder "nome@distrilux.com.br", a masked field labelled "Senha" with the placeholder "Sua senha", a button "Entrar" and the footer "Portal de Pedidos DistriLux · Uso interno". A toggle named "Mostrar senha" SHALL reveal the password, then be named "Ocultar senha" and report its pressed state; choosing it again SHALL mask the password. While the password field has focus and Caps Lock is on, the screen SHALL show "Caps Lock ativado". The screen SHALL keep its light appearance under any color scheme preference. It MUST NOT offer self-registration, password recovery or a shortcut that fills in a test credential.
+The system SHALL offer a sign-in screen with the brand "DistriLux", the heading "Bem-vindo(a) de volta", the text "Acesse sua conta na DistriLux.", a field labelled "E-mail corporativo" with the placeholder "nome@distrilux.com.br", a masked field labelled "Senha" with the placeholder "Sua senha" and a button "Entrar", with no footer line below the form. The brand SHALL be the DistriLux wordmark, shown as one graphic named "DistriLux": its symbol is the letter D, followed by "ISTRI" in white and "LUX" in amber. It MUST NOT typeset the D again next to the symbol, and MUST NOT depend on a font to be drawn. A toggle named "Mostrar senha" SHALL reveal the password, then be named "Ocultar senha" and report its pressed state; choosing it again SHALL mask the password. While the password field has focus and Caps Lock is on, the screen SHALL show "Caps Lock ativado". The screen SHALL keep its light appearance under any color scheme preference. It MUST NOT offer self-registration, password recovery or a shortcut that fills in a test credential.
 
 #### Scenario: Screen content
 
 - **WHEN** an anonymous visitor opens the sign-in screen
-- **THEN** the brand, heading, text, both labelled fields with their placeholders, the button and the footer are shown, with no registration, password recovery or test access option
+- **THEN** the brand, heading, text, both labelled fields with their placeholders and the button are shown, with no footer and no registration, password recovery or test access option
+
+#### Scenario: Brand wordmark
+
+- **WHEN** the sign-in screen is opened
+- **THEN** the brand is exposed as one graphic named "DistriLux", with no typeset text of its own beside the symbol
 
 #### Scenario: Show and hide the password
 
@@ -119,6 +124,25 @@ The sign-in screen SHALL show a decorative illustration of the DistriLux plug in
 - **WHEN** the visitor types, receives a validation message and a rejected-credentials message
 - **THEN** the illustration keeps running without restarting its introduction
 
+### Requirement: Illustration rest pose
+
+At rest, the plug SHALL wait in front of the socket leaning towards it, its nose slightly down, with each pin aimed at its own socket hole. For a hole of radius 0.1 in the units of the scene, the axis of each pin, prolonged to the bottom of the recess, SHALL pass within 0.011 of the center of its hole when the plug is not floating, and SHALL stay inside the hole while it floats. The still picture shown with reduced motion SHALL be aimed in the same way. The rest inclination MUST NOT remain once the connection has aligned the plug, 100 ms after the acceptance, and MUST NOT change where the plug rests along the socket axis or where it connects.
+
+#### Scenario: Pins aimed at the holes in the still picture
+
+- **WHEN** the illustration shows its still picture before any sign-in
+- **THEN** the prolonged axis of each pin passes within 0.011 of the center of its hole, and the plug leans nose down
+
+#### Scenario: Pins stay aimed while floating
+
+- **WHEN** the plug floats at rest for a minute
+- **THEN** the prolonged axis of each pin stays inside its hole
+
+#### Scenario: Aligned before insertion
+
+- **WHEN** 100 ms or more have passed since the credentials were accepted
+- **THEN** the plug is on the socket axis with no turn left, until it is connected
+
 ### Requirement: Illustration motion at rest
 
 When motion is allowed, the illustration SHALL play a short introduction once per visit, then keep the plug floating, follow the mouse pointer with a parallax and show occasional small discharges between the plug pins and the socket. With the mouse pointer at the left or right edge of the illustration, the view SHALL turn 6.65° sideways around the scene, towards the pointer's side, and with it at the top or bottom edge 4.13° up or down, towards that edge, in proportion in between. The view SHALL return to rest when the pointer leaves. While a sign-in is pending, floating SHALL calm down and discharges SHALL become rarer. Introduction and motion speed MUST NOT depend on the frame rate. The illustration MUST stop animating while it is out of view or the page is hidden, and resume when it returns.
@@ -151,6 +175,11 @@ The connection sequence SHALL start only after the server accepts the credential
 
 - **WHEN** the server accepts the credentials with the scene ready and in view
 - **THEN** the flash starts 350 ms after the acceptance, the destination is placed under it 420 ms after the acceptance, and no internal page is shown earlier
+
+#### Scenario: Plug seated against the socket
+
+- **WHEN** the plug is connected
+- **THEN** its body touches the socket rim, no part of the socket stands in front of that rim, and only the nose and the pins go past it, the nose inside the hexagonal recess and the pins at 0.30 above and below the socket axis
 
 #### Scenario: Failure does not connect
 
