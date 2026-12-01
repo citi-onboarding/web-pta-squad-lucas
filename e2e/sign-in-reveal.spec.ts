@@ -215,8 +215,8 @@ test("shows no static picture while the 3D code loads", async ({ page }) => {
 
 for (const [scheme, color] of [
   ["light", "rgb(244, 246, 250)"],
-  // Regression coverage: the dark page does not change.
-  ["dark", "rgb(10, 10, 10)"],
+  // The portal is light under any preference.
+  ["dark", "rgb(244, 246, 250)"],
 ] as const) {
   test(`internal pages keep the ${scheme} page background`, async ({
     page,

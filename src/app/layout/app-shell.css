@@ -1,0 +1,243 @@
+/* Internal frame, in the visual language of the approved prototype. */
+.shell {
+  --navy: #0b1633;
+  --navy2: #152349;
+  --amber: #f4a524;
+
+  display: grid;
+  grid-template-columns: 248px minmax(0, 1fr);
+  min-height: 100dvh;
+  background: #f4f6fa;
+  color: #0b1633;
+  font-family:
+    Geist,
+    Inter,
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    sans-serif;
+}
+
+.shell-side {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  overflow-y: auto;
+  background: var(--navy);
+  color: #fff;
+}
+
+.shell-side .brand {
+  padding: 28px 24px 26px;
+}
+
+.shell-side .brand svg {
+  display: block;
+  width: 156px;
+  height: 20px;
+}
+
+.shell-side .brand .accent {
+  fill: var(--amber);
+}
+
+/* "Sair" belongs to the menu and sits at the foot of the column. */
+.shell-side nav {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.shell-side ul {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0 16px;
+  list-style: none;
+}
+
+.shell-side nav a {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  color: #c3cbe0;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.shell-side nav a:hover,
+.shell-side nav a[aria-current="page"] {
+  background: var(--navy2);
+  color: #fff;
+}
+
+.shell-side nav a[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  top: 9px;
+  bottom: 9px;
+  left: 0;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--amber);
+}
+
+.shell-side svg {
+  flex: none;
+}
+
+.shell-side nav svg,
+.shell-user button svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.6;
+}
+
+.shell-side nav a[aria-current="page"] svg {
+  color: var(--amber);
+}
+
+.shell-side :focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: 2px;
+}
+
+.shell-user {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px 10px;
+  margin: auto 16px 0;
+  padding: 16px 8px;
+  border-top: 1px solid #243257;
+}
+
+.shell-avatar {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--navy2);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.shell-user p {
+  margin: 0;
+  line-height: 1.3;
+}
+
+.shell-user p strong,
+.shell-user p span {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.shell-user p strong {
+  font-size: 14px;
+}
+
+.shell-user p span {
+  color: #a7b1cc;
+  font-size: 13px;
+}
+
+.shell-user button {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid #3a4a75;
+  border-radius: 8px;
+  background: none;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.shell-user button:hover {
+  background: var(--navy2);
+}
+
+.shell-error {
+  margin: 0 16px 16px;
+  color: #ffd2cd;
+  font-size: 13px;
+}
+
+.shell-content {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.shell-content > main {
+  width: 100%;
+  min-height: 0;
+}
+
+.shell-content button:not(:disabled) {
+  cursor: pointer;
+}
+
+@media (max-width: 860px) {
+  .shell {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+
+  .shell-side {
+    position: static;
+    height: auto;
+    padding-bottom: 14px;
+  }
+
+  .shell-side .brand {
+    padding: 18px 16px 4px;
+  }
+
+  /* On narrow screens the person and "Sair" come above the entries. */
+  .shell-user {
+    order: -1;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    margin: 0 16px 10px;
+    padding: 12px 0;
+    border-top: 0;
+    border-bottom: 1px solid #243257;
+  }
+
+  .shell-user button {
+    grid-column: auto;
+    min-height: 44px;
+  }
+
+  /* The whole menu stays on screen: two columns, nothing to open or scroll. */
+  .shell-side ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    padding: 0 12px;
+  }
+
+  .shell-side nav a {
+    gap: 8px;
+    height: 100%;
+    padding: 8px 10px;
+    font-size: 14px;
+  }
+}

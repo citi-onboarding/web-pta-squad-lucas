@@ -31,7 +31,7 @@ export const routes: RouteObject[] = [
     element: (
       // The key remounts the guard on each page, which triggers a new check.
       <RequireIdentity key={path}>
-        {(user) => <RolePage path={path} role={user.role} />}
+        {(user) => <RolePage path={path} user={user} />}
       </RequireIdentity>
     ),
     errorElement: <RouteErrorPage />,

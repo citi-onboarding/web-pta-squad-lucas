@@ -1,8 +1,15 @@
 @import "tailwindcss";
 
+/*
+ * The portal is light under any preference (design E2): `dark:` utilities
+ * apply only under a `.dark` class, which nothing sets.
+ */
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
   --background: #f4f6fa;
-  --foreground: #171717;
+  --foreground: #0b1633;
+  color-scheme: light;
 }
 
 @theme inline {
@@ -10,13 +17,6 @@
   --color-foreground: var(--foreground);
   --font-sans: Arial, Helvetica, sans-serif;
   --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
 }
 
 body {
