@@ -155,7 +155,22 @@ function createColumn(rig: T.Object3D, tex: Tex, envMap: T.Texture) {
       draw(TRACES[0]!, false, 1);
       draw(TRACES[1]!, false, 0.45);
       draw(TRACES[2]!, false, 1);
-      draw(plateHalo, true, 0.9);
+      // A soft glow on the column around the socket, without a hard line.
+      g.save();
+      g.strokeStyle = "rgba(244,140,30,.1)";
+      g.shadowColor = "rgba(244,140,20,.75)";
+      g.shadowBlur = 44;
+      g.lineWidth = 12;
+      g.beginPath();
+      plateHalo.forEach((p, i) => {
+        const q = px(...p);
+
+        if (i) g.lineTo(...q);
+        else g.moveTo(...q);
+      });
+      g.closePath();
+      g.stroke();
+      g.restore();
       (
         [
           [0.62, 1.13],
@@ -192,11 +207,96 @@ function createColumn(rig: T.Object3D, tex: Tex, envMap: T.Texture) {
   return pillarMat;
 }
 
-// Back wall, at world z = -7.
+// Back wall, at world z = -7. The camera only ever sees part of it, so the
+// textures cover that region alone and their plain margins stretch beyond.
+const WALL = { x0: -13, x1: 9, y0: FLOOR, y1: 7.4 };
+const WALL_DENSITY = 58;
+
+// The low amber line along the foot of the wall, in world x and y.
+const FOOT_LINE: Point[] = [
+  [-12, -1.78],
+  [-5.4, -1.78],
+  [-4.35, -1.12],
+  [1.6, -1.12],
+];
+// The upper one comes from behind the column and dies out to the left. It stays
+// clear of the brand on wide and on narrow stages.
+const HIGH_LINE: Point[] = [
+  [1.2, 5.6],
+  [1.2, 4.1],
+  [-1.5, 1.9],
+  [-5.6, 1.9],
+];
+
 function createBackWall(scene: T.Scene, tex: Tex, envMap: T.Texture) {
+  const W = Math.round((WALL.x1 - WALL.x0) * WALL_DENSITY);
+  const H = Math.round((WALL.y1 - WALL.y0) * WALL_DENSITY);
+  const px = ([x, y]: Point): Point => [
+    (x - WALL.x0) * WALL_DENSITY,
+    (WALL.y1 - y) * WALL_DENSITY,
+  ];
+  const trace = (g: CanvasRenderingContext2D, points: Point[]) => {
+    g.beginPath();
+    points.forEach((p, i) => {
+      const q = px(p);
+
+      if (i) g.lineTo(...q);
+      else g.moveTo(...q);
+    });
+  };
+  // A raised panel with cut corners: a dark joint around it, light on the
+  // upper and left edges and shade on the lower and right ones.
+  const panel = (
+    g: CanvasRenderingContext2D,
+    [x0, y0, x1, y1]: [number, number, number, number],
+    cuts: [number, number, number, number],
+    tone: number,
+  ) => {
+    // Cuts of the upper left, upper right, lower right and lower left.
+    const [a, b, c, d] = cuts;
+    const outline: Point[] = [
+      [x0 + a, y1],
+      [x1 - b, y1],
+      [x1, y1 - b],
+      [x1, y0 + c],
+      [x1 - c, y0],
+      [x0 + d, y0],
+      [x0, y0 + d],
+      [x0, y1 - a],
+    ];
+    const [, top] = px([x0, y1]);
+    const [, bottom] = px([x0, y0]);
+    const fill = g.createLinearGradient(0, top, 0, bottom);
+
+    fill.addColorStop(0, `rgba(86,122,196,${0.05 + tone})`);
+    fill.addColorStop(1, "rgba(0,0,0,.12)");
+    trace(g, outline);
+    g.closePath();
+    g.fillStyle = fill;
+    g.fill();
+    g.strokeStyle = "#02050f";
+    g.lineWidth = 5;
+    g.stroke();
+
+    const edge = (points: Point[], style: string) => {
+      trace(
+        g,
+        points.map(([x, y]): Point => [x + 0.06, y - 0.06]),
+      );
+      g.strokeStyle = style;
+      g.lineWidth = 2;
+      g.stroke();
+    };
+
+    edge(
+      [outline[6]!, outline[7]!, outline[0]!, outline[1]!],
+      "rgba(104,146,220,.34)",
+    );
+    edge([outline[2]!, outline[3]!, outline[4]!], "rgba(0,0,0,.55)");
+  };
   const backCol = tex(
-    1024,
-    360,
+    W,
+    H,
     (g, w, h) => {
       const gr = g.createLinearGradient(0, 0, 0, h);
 
@@ -204,32 +304,92 @@ function createBackWall(scene: T.Scene, tex: Tex, envMap: T.Texture) {
       gr.addColorStop(1, "#0a1430");
       g.fillStyle = gr;
       g.fillRect(0, 0, w, h);
-      g.strokeStyle = "#040817";
-      g.lineWidth = 3;
-      for (let x = 0; x < w; x += 64) {
-        g.beginPath();
-        g.moveTo(x, 0);
-        g.lineTo(x, h);
+      // Joints that reach the plain margins.
+      [-1.42, 5.7].forEach((y) => {
+        trace(g, [
+          [WALL.x0, y],
+          [WALL.x1, y],
+        ]);
+        g.strokeStyle = "#02050f";
+        g.lineWidth = 5;
+        g.stroke();
+      });
+      // Large panels. The diagonal cuts give the depth of the mockup.
+      panel(g, [-12.4, -1.32, -9.35, 5.6], [0.3, 1.1, 0.3, 0.3], 0.02);
+      panel(g, [-9.2, 1.75, -6.3, 5.6], [0.25, 1.7, 0.25, 0.25], 0.035);
+      panel(g, [-9.2, -1.32, -6.3, 1.6], [0.25, 0.25, 0.7, 0.25], 0);
+      // Its top stays under the brand.
+      panel(g, [-6.15, 0.1, -2.55, 3.95], [1.5, 0.25, 0.25, 0.9], 0.015);
+      panel(g, [-6.15, -0.62, -2.55, -0.05], [0.18, 0.18, 0.18, 0.18], 0.03);
+      panel(g, [-2.4, 3.15, 1.8, 5.6], [0.25, 0.25, 0.25, 1.25], 0.025);
+      panel(g, [-2.4, -0.62, 1.8, 2.05], [1.0, 0.25, 0.25, 0.25], 0.01);
+      panel(g, [1.95, -1.32, 5.4, 5.6], [0.3, 0.3, 0.3, 0.9], 0.02);
+      panel(g, [5.55, -1.32, 8.4, 5.6], [0.9, 0.3, 0.3, 0.3], 0);
+      // Insets, vents and fasteners.
+      panel(g, [-8.75, 2.2, -6.75, 3.5], [0.2, 0.5, 0.2, 0.2], 0.02);
+      panel(g, [-5.5, 0.55, -3.2, 2.0], [0.55, 0.18, 0.18, 0.18], 0);
+      for (let i = 0; i < 5; i++) {
+        const y = 1.15 - i * 0.2;
+
+        trace(g, [
+          [-8.55, y],
+          [-7.35, y],
+        ]);
+        g.strokeStyle = "#01030b";
+        g.lineWidth = 5;
+        g.stroke();
+        trace(g, [
+          [-8.55, y - 0.065],
+          [-7.35, y - 0.065],
+        ]);
+        g.strokeStyle = "rgba(90,128,200,.22)";
+        g.lineWidth = 1.5;
         g.stroke();
       }
-      [120, 250].forEach((y) => {
+      (
+        [
+          [-5.85, 0.4],
+          [-2.85, 0.4],
+          [-2.85, 3.7],
+          [-9.0, -1.05],
+          [-6.5, -1.05],
+          [-2.1, -0.35],
+          [-2.1, 3.45],
+        ] as Point[]
+      ).forEach((point) => {
+        const [x, y] = px(point);
+
+        g.fillStyle = "#02050f";
         g.beginPath();
-        g.moveTo(0, y);
-        g.lineTo(w, y);
+        g.arc(x, y, 4, 0, 7);
+        g.fill();
+        g.fillStyle = "rgba(110,150,220,.4)";
+        g.beginPath();
+        g.arc(x - 1, y - 1, 1.5, 0, 7);
+        g.fill();
+      });
+      // The grooves that carry the amber lines.
+      [FOOT_LINE, HIGH_LINE].forEach((line) => {
+        trace(g, line);
+        g.lineJoin = "round";
+        g.strokeStyle = "#02050f";
+        g.lineWidth = 10;
         g.stroke();
       });
     },
     true,
   );
   const backEm = tex(
-    1024,
-    360,
+    W,
+    H,
     (g, w, h) => {
       g.fillStyle = "#000";
       g.fillRect(0, 0, w, h);
 
-      const haze = (x: number, y: number, r: number, a: number) => {
-        const gr = g.createRadialGradient(x, y, 0, x, y, r);
+      // The blue haze keeps its place and size in the world.
+      const haze = (center: Point, radius: number, a: number) => {
+        const [x, y] = px(center);
+        const gr = g.createRadialGradient(x, y, 0, x, y, radius * WALL_DENSITY);
 
         gr.addColorStop(0, `rgba(52,96,196,${a})`);
         gr.addColorStop(0.5, `rgba(32,62,140,${a * 0.45})`);
@@ -238,13 +398,66 @@ function createBackWall(scene: T.Scene, tex: Tex, envMap: T.Texture) {
         g.fillRect(0, 0, w, h);
       };
 
-      haze(360, 120, 330, 0.55);
-      haze(470, 250, 230, 0.3);
+      haze([-5.94, 6.93], 12.9, 0.55);
+      haze([-1.64, 1.88], 9, 0.3);
+
+      // A thin amber core inside a soft glow, fading from `from` to `to`.
+      const line = (
+        points: Point[],
+        from: number,
+        to: number,
+        strength: number,
+      ) => {
+        const fade = (rgb: string, a: number) => {
+          const gr = g.createLinearGradient(
+            px([from, 0])[0],
+            0,
+            px([to, 0])[0],
+            0,
+          );
+
+          gr.addColorStop(0, `rgba(${rgb},${a})`);
+          gr.addColorStop(1, `rgba(${rgb},0)`);
+
+          return gr;
+        };
+
+        g.save();
+        g.lineJoin = "round";
+        g.lineCap = "round";
+        g.globalCompositeOperation = "lighter";
+        trace(g, points);
+        g.strokeStyle = fade("214,122,20", 0.2 * strength);
+        g.shadowColor = `rgba(220,125,20,${0.7 * strength})`;
+        g.shadowBlur = 22;
+        g.lineWidth = 8;
+        g.stroke();
+        g.shadowBlur = 5;
+        g.strokeStyle = fade("255,184,90", strength);
+        g.lineWidth = 2.4;
+        g.stroke();
+        g.restore();
+      };
+
+      line(FOOT_LINE, -3, -10.5, 0.85);
+      line(HIGH_LINE, -0.6, -5.6, 0.55);
     },
     true,
   );
+  const geometry = new T.PlaneGeometry(40, 14);
+  const uv = geometry.attributes.uv!;
+
+  // The plane spans x from -20 to 20 and y from FLOOR to FLOOR + 14.
+  for (let i = 0; i < uv.count; i++) {
+    uv.setXY(
+      i,
+      (uv.getX(i) * 40 - 20 - WALL.x0) / (WALL.x1 - WALL.x0),
+      (uv.getY(i) * 14) / (WALL.y1 - WALL.y0),
+    );
+  }
+
   const m = add(
-    new T.PlaneGeometry(40, 14),
+    geometry,
     new T.MeshStandardMaterial({
       map: backCol,
       emissive: 0xffffff,
@@ -320,6 +533,30 @@ function createFloor(scene: T.Scene, tex: Tex, envMap: T.Texture) {
       g.fillStyle = gr;
       g.fillRect(-300, -300, 600, 600);
       g.restore();
+
+      // Blurred reflections of the amber line at the foot of the back wall.
+      (
+        [
+          [-6.6, 0.035],
+          [-4.7, 0.065],
+          [-3.0, 0.055],
+          [-1.4, 0.03],
+        ] as const
+      ).forEach(([x, strength]) => {
+        const [cx, cy] = fpx(x, -5.4);
+
+        g.save();
+        g.translate(cx, cy);
+        g.scale(1, 6);
+
+        const spot = g.createRadialGradient(0, 0, 0, 0, 0, 12);
+
+        spot.addColorStop(0, `rgba(244,142,30,${strength})`);
+        spot.addColorStop(1, "rgba(244,140,30,0)");
+        g.fillStyle = spot;
+        g.fillRect(-24, -24, 48, 48);
+        g.restore();
+      });
 
       // Reflection of the amber trace at the foot of the column.
       const a = Math.cos(TH);

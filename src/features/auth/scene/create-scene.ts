@@ -68,7 +68,8 @@ export function createScene(
 
   const plug = createPlug(rig, M);
 
-  const sock = createSocket(rig, M);
+  const socket = createSocket(rig, M);
+  const sock = socket.group;
   const architecture = createArchitecture(
     scene,
     rig,
@@ -106,7 +107,7 @@ export function createScene(
     sock,
     connection,
     parallax,
-    amberLines: [architecture, lights],
+    amberLines: [architecture, lights, socket],
     updateCable,
     updateArcs,
     // The return after sign-out shows the pull-back, not the introduction.

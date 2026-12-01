@@ -7,6 +7,7 @@ import type { createParallax, Framing } from "./camera";
 import type { createConnection } from "./connection";
 import { CONN_X, IDLE_X } from "./constants";
 import { V } from "./geometry";
+import { REST_POSE } from "./rest-pose";
 
 type MotionParts = {
   scene: T.Scene;
@@ -18,7 +19,11 @@ type MotionParts = {
   parallax: ReturnType<typeof createParallax>;
   // The column and the lights each have amber lines that light up.
   amberLines: { setLineLevel: (level: number, energy: number) => void }[];
-  updateCable: (plug: T.Object3D, elapsedSeconds: number) => void;
+  updateCable: (
+    plug: T.Object3D,
+    elapsedSeconds: number,
+    restShare: number,
+  ) => void;
   updateArcs: (
     elapsedSeconds: number,
     starting: number,
@@ -58,10 +63,18 @@ export function createMotion({
     // The floating and the rest misalignment fade out as the pins align.
     const x = IDLE_X + (CONN_X - IDLE_X) * insertion;
 
-    plug.position.set(x + float.x * blend, float.y * blend, 0);
-    plug.rotation.set(0, float.yaw * blend, float.roll * blend);
+    plug.position.set(
+      x + float.x * blend,
+      (float.y + REST_POSE.y) * blend,
+      REST_POSE.z * blend,
+    );
+    plug.rotation.set(
+      REST_POSE.twist * blend,
+      (float.yaw + REST_POSE.yaw) * blend,
+      (float.roll + REST_POSE.pitch) * blend,
+    );
     scene.updateMatrixWorld(true);
-    updateCable(plug, elapsed);
+    updateCable(plug, elapsed, blend);
   };
   const frame = (
     framing: Framing,

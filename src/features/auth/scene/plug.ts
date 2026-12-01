@@ -1,9 +1,35 @@
 import * as T from "three";
 
 import { PIN_R, PIN_Y } from "./constants";
-import { add, alongX, hexPts, loft, octPts, shape } from "./geometry";
-import type { Point } from "./geometry";
+import { add, alongX, hexPts, shape } from "./geometry";
 import type { Materials } from "./materials";
+import { createPlugLight } from "./plug-light";
+import { CHEVRON, facets, SIDE, STATIONS } from "./plug-shape";
+
+// Chrome that mirrors the warm floor below and a dark band at its middle. The
+// tint is baked from the normals: the pins keep their radius and length.
+function tintMetal<G extends T.BufferGeometry>(geometry: G) {
+  const normal = geometry.attributes.normal!;
+  const colors: number[] = [];
+  const middle = new T.Color(0.6, 0.56, 0.56);
+  const above = new T.Color(1, 0.99, 0.98);
+  const below = new T.Color(1.02, 0.78, 0.52);
+
+  for (let i = 0; i < normal.count; i++) {
+    const y = normal.getY(i);
+    const color = middle
+      .clone()
+      .lerp(
+        y > 0 ? above : below,
+        T.MathUtils.smoothstep(Math.abs(y), 0.12, 0.75),
+      );
+
+    colors.push(color.r, color.g, color.b);
+  }
+  geometry.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
+
+  return geometry;
+}
 
 // Origin: front face of the nose. The +X axis points at the socket.
 export function createPlug(rig: T.Object3D, M: Materials) {
@@ -19,124 +45,171 @@ export function createPlug(rig: T.Object3D, M: Materials) {
         bevelSegments: 1,
       }),
     ).translate(-0.315, 0, 0),
-    M.black,
+    M.collar,
     plug,
   );
 
-  const BODY = octPts(0.66, 0.74, 0.24);
+  // The faceted body. Its front face, at x = -0.3, is the one that touches the
+  // rim of the socket.
+  const body = facets(STATIONS.body, { frontCap: true, openFlanks: true });
 
-  add(
-    alongX(
-      new T.ExtrudeGeometry(shape(BODY), {
-        depth: 1.0,
-        bevelThickness: 0.06,
-        bevelSize: 0.06,
-        bevelSegments: 3,
-      }),
-    ).translate(-1.36, 0, 0),
-    M.amber,
-    plug,
-  );
+  add(body, M.amber, plug);
 
-  const RING = octPts(0.715, 0.795, 0.255);
+  // The two flat sides, with the brand chevron sunk into them.
+  const sides: T.BufferGeometry[] = [];
+  const floors: T.BufferGeometry[] = [];
 
-  add(loft(RING, 1, 0.985, -1.4, -1.5), M.black, plug);
-  add(loft(RING, 0.985, 0.56, -1.5, -1.98), M.amberD, plug);
-  {
-    const cap = new T.ShapeGeometry(
-      shape(RING.map(([x, y]): Point => [x * 0.56, y * 0.56])),
-    );
+  for (const flip of [1, -1]) {
+    const face = shape(SIDE.outline);
 
-    cap.rotateY(-Math.PI / 2);
-    cap.translate(-1.98, 0, 0);
-    add(cap, M.black, plug);
-  }
-  add(
-    new T.CylinderGeometry(0.37, 0.37, 0.16, 40)
-      .rotateZ(-Math.PI / 2)
-      .translate(-2.06, 0, 0),
-    M.black,
-    plug,
-  );
-  add(
-    new T.CylinderGeometry(0.272, 0.232, 0.6, 40)
-      .rotateZ(-Math.PI / 2)
-      .translate(-2.44, 0, 0),
-    M.amber,
-    plug,
-  );
-  (
-    [
-      [-2.28, 0.268],
-      [-2.42, 0.258],
-      [-2.56, 0.248],
-    ] as const
-  ).forEach(([x, r]) =>
-    add(
-      new T.TorusGeometry(r, 0.013, 8, 40)
-        .rotateY(Math.PI / 2)
-        .translate(x, 0, 0),
-      M.black,
-      plug,
-    ),
-  );
-  add(
-    new T.CylinderGeometry(0.236, 0.236, 0.05, 40)
-      .rotateZ(-Math.PI / 2)
-      .translate(-2.76, 0, 0),
-    M.black,
-    plug,
-  );
+    face.holes.push(new T.Path(CHEVRON.map(([x, y]) => new T.Vector2(x, y))));
 
-  // Brand chevron, inlaid on both sides.
-  {
-    const w = 0.36;
-    const h = 0.62;
-    const t = 0.15;
-    const chev = shape([
-      [-w / 2, h / 2],
-      [-w / 2 + t, h / 2],
-      [w / 2, 0],
-      [-w / 2 + t, -h / 2],
-      [-w / 2, -h / 2],
-      [w / 2 - t, 0],
-    ]);
-    const cg = new T.ExtrudeGeometry(chev, {
-      depth: 0.018,
-      bevelThickness: 0.006,
-      bevelSize: 0.006,
-      bevelSegments: 1,
+    const front = new T.ShapeGeometry(face);
+    const floor = new T.ShapeGeometry(shape(CHEVRON));
+
+    front.translate(0, 0, SIDE.z);
+    floor.translate(0, 0, SIDE.z - SIDE.recess);
+
+    const walls: number[] = [];
+
+    CHEVRON.forEach(([ax, ay], i) => {
+      const [bx, by] = CHEVRON[(i + 1) % CHEVRON.length]!;
+      const top = SIDE.z;
+      const low = SIDE.z - SIDE.recess;
+
+      walls.push(ax, ay, top, bx, by, top, bx, by, low);
+      walls.push(ax, ay, top, bx, by, low, ax, ay, low);
     });
 
-    add(cg.clone().translate(-0.82, 0, 0.709), M.inlay, plug);
-    add(cg.clone().rotateY(Math.PI).translate(-0.82, 0, -0.709), M.inlay, plug);
-    cg.dispose();
+    const wall = new T.BufferGeometry();
+
+    wall.setAttribute("position", new T.Float32BufferAttribute(walls, 3));
+    wall.setAttribute(
+      "uv",
+      new T.Float32BufferAttribute(
+        new Array((walls.length / 3) * 2).fill(0),
+        2,
+      ),
+    );
+    wall.computeVertexNormals();
+
+    const flat = front.toNonIndexed();
+
+    front.dispose();
+    scaleUv(flat);
+    if (flip < 0) {
+      // A half turn keeps the winding facing outwards on the other side.
+      [flat, wall, floor].forEach((g) => g.scale(1, 1, -1));
+      [flat, floor].forEach(reverse);
+      reverse(wall);
+    }
+    sides.push(flat, wall);
+    floors.push(floor);
   }
+  sides.forEach((g, i) => {
+    add(g, i % 2 ? M.amberWall : M.amber, plug);
+  });
+  floors.forEach((g) => add(g, M.inlay, plug, false));
+
+  // Graphite collar behind the body, faceted like it.
+  add(
+    facets(STATIONS.collar, { frontCap: true, backCap: true }),
+    M.collar,
+    plug,
+  );
+
+  // The smooth amber sleeve that holds the cable, with rounded lips.
+  add(
+    new T.LatheGeometry(
+      (
+        [
+          [0.2, -2.76],
+          [0.262, -2.76],
+          [0.29, -2.748],
+          [0.302, -2.722],
+          [0.31, -2.62],
+          [0.322, -2.3],
+          [0.338, -2.28],
+          [0.34, -2.16],
+          [0.2, -2.15],
+        ] as const
+      ).map(([r, x]) => new T.Vector2(r, x)),
+      48,
+    ).rotateZ(-Math.PI / 2),
+    M.sleeve,
+    plug,
+  );
 
   // NBR 14136 round pins at y = ±PIN_Y.
   [PIN_Y, -PIN_Y].forEach((y) => {
     add(
-      new T.CylinderGeometry(PIN_R, PIN_R, 0.7, 32)
-        .rotateZ(-Math.PI / 2)
-        .translate(0.35, y, 0),
+      tintMetal(
+        new T.CylinderGeometry(PIN_R, PIN_R, 0.7, 32).rotateZ(-Math.PI / 2),
+      ).translate(0.35, y, 0),
       M.metal,
       plug,
     );
     add(
-      new T.SphereGeometry(PIN_R, 32, 12, 0, Math.PI * 2, 0, Math.PI / 2)
-        .rotateZ(-Math.PI / 2)
-        .translate(0.7, y, 0),
+      tintMetal(
+        new T.SphereGeometry(
+          PIN_R,
+          32,
+          12,
+          0,
+          Math.PI * 2,
+          0,
+          Math.PI / 2,
+        ).rotateZ(-Math.PI / 2),
+      ).translate(0.7, y, 0),
       M.metal,
       plug,
     );
     add(
-      new T.CylinderGeometry(0.1, 0.1, 0.03, 32)
-        .rotateZ(-Math.PI / 2)
-        .translate(0.012, y, 0),
+      tintMetal(
+        new T.CylinderGeometry(0.1, 0.1, 0.03, 32).rotateZ(-Math.PI / 2),
+      ).translate(0.012, y, 0),
       M.metal,
       plug,
     );
   });
 
+  createPlugLight(plug);
+
   return plug;
+}
+
+// Planar coordinates for the matte grain, in the same scale as the facets.
+function scaleUv(geometry: T.BufferGeometry) {
+  const uv = geometry.attributes.uv!;
+
+  for (let i = 0; i < uv.count; i++) {
+    uv.setXY(i, uv.getX(i) * 0.22, uv.getY(i) * 0.22);
+  }
+}
+
+// Reverses the winding of a mirrored geometry and recomputes flat normals.
+function reverse(geometry: T.BufferGeometry) {
+  if (geometry.index) {
+    const index = geometry.index;
+
+    for (let i = 0; i < index.count; i += 3) {
+      const b = index.getX(i + 1);
+
+      index.setX(i + 1, index.getX(i + 2));
+      index.setX(i + 2, b);
+    }
+  } else {
+    for (const attribute of Object.values(geometry.attributes)) {
+      const array = attribute.array as Float32Array;
+      const size = attribute.itemSize;
+
+      for (let i = 0; i < attribute.count; i += 3) {
+        const b = array.slice((i + 1) * size, (i + 2) * size);
+
+        array.copyWithin((i + 1) * size, (i + 2) * size, (i + 3) * size);
+        array.set(b, (i + 2) * size);
+      }
+    }
+  }
+  geometry.computeVertexNormals();
 }

@@ -73,34 +73,40 @@ export function createSurfaceTextures(tex: Tex) {
     false,
     [1.2, 1.2],
   );
+  // A basket braid: pairs of round strands that cross over and under on the
+  // two diagonals. Computed per pixel so that it fills the surface without
+  // gaps and repeats both ways without a seam.
   const braid = tex(
-    64,
-    64,
+    128,
+    128,
     (g, w, h) => {
-      g.fillStyle = "#16171b";
-      g.fillRect(0, 0, w, h);
-      for (let cy = 0; cy < h; cy += 16) {
-        for (let cx = 0; cx < w; cx += 16) {
-          const dir = ((cx + cy) / 16) % 2;
+      const image = g.createImageData(w, h);
+      // Weave cells along each diagonal of the tile. It must be even.
+      const cells = 4;
+      const fract = (v: number) => v - Math.floor(v);
 
-          for (let k = 0; k < 4; k++) {
-            g.strokeStyle = k % 2 ? "#2b2d34" : "#3a3c45";
-            g.lineWidth = 2.6;
-            g.beginPath();
-            if (dir) {
-              g.moveTo(cx + k * 4, cy);
-              g.lineTo(cx + k * 4 + 4, cy + 16);
-            } else {
-              g.moveTo(cx, cy + k * 4);
-              g.lineTo(cx + 16, cy + k * 4 + 4);
-            }
-            g.stroke();
-          }
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          const a = ((x + 0.5) / w + (y + 0.5) / h) * (cells / 2);
+          const b = ((x + 0.5) / w - (y + 0.5) / h + 1) * (cells / 2);
+          const isOver = (Math.floor(a) + Math.floor(b)) % 2 === 0;
+          const [along, across] = isOver ? [a, b] : [b, a];
+          // Two round strands across the cell, dipping under at both ends.
+          const round = Math.sin(fract(across * 2) * Math.PI) ** 0.6;
+          const dip = 0.45 + 0.55 * Math.sin(fract(along) * Math.PI) ** 0.5;
+          const light = round * dip * (isOver ? 1 : 0.8);
+          const at = (y * w + x) * 4;
+
+          image.data[at] = 14 + 50 * light;
+          image.data[at + 1] = 15 + 51 * light;
+          image.data[at + 2] = 18 + 57 * light;
+          image.data[at + 3] = 255;
         }
       }
+      g.putImageData(image, 0, 0);
     },
     true,
-    [70, 5],
+    [60, 5],
   );
 
   return { noise, brushed, braid };

@@ -15,4 +15,4 @@ export const CONN_X = 0.27;
 // Cable tube.
 export const SEG = 110;
 export const RAD = 18;
-export const CR = 0.19;
+export const CR = 0.225;
