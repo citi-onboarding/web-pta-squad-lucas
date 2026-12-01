@@ -84,8 +84,8 @@ Approved by João on 2026-11-30 over local previews (design D15). The Red was ru
 - [x] 9.2 Red: the developer writes the tests for the screen without a footer, the wordmark without typeset text and the pins aimed at the holes (still picture and floating, through the real scene motion), keeping as regression coverage the brand's name, the alignment from 100 ms and the mechanical contract of the plug and socket geometry; drop the footer from the entrance check in the browser; run them and record the failures
 - [x] 9.3 Green: port the approved preview: socket, plug, cable, rest pose, back wall, wordmark and footer removal
 - [x] 9.4 Refactor review: the optional refactor was waived with João's authorization (2026-11-30)
-- [ ] 9.5 Evidence: captures of the real build compared with the approved preview (rest at 1440 × 900 and 390 × 844, connected, parallax corners, static fallback, wordmark over the reference) and the clearance, aim and release measurements repeated
-- [ ] 9.6 Run `pnpm format:check`, `pnpm verify` (typecheck, lint, tests, strict OpenSpec validation, skills check), `pnpm test:coverage`, `pnpm build` and `pnpm test:e2e`, evaluate the ADR again and update the change document
+- [x] 9.5 Evidence: still picture of the real build compared with the approved preview at 1440 × 900 and 390 × 844; aim and mechanical contract covered by tests. Waived because of the deadline: captures of the connected pose, parallax corners, static fallback and wordmark overlay, and repeating the clearance and release measurements
+- [x] 9.6 Run `pnpm format:check`, `pnpm verify` (typecheck, lint, tests, strict OpenSpec validation, skills check), `pnpm test:coverage`, `pnpm build` and `pnpm test:e2e`, evaluate the ADR again and update the change document
 
 ## 10. Adjustment: transitions of the final preview
 
@@ -95,4 +95,4 @@ Approved by João on 2026-11-30 (design D16), in a single cycle: tests first and
 - [x] 10.2 Red: tests for the stage states, the painted report, the kept scene (reuse, single instance, lost context, StrictMode, other arrivals), the dark cover timings and the pull-back of 1,000 ms; record the failures
 - [x] 10.3 Green
 - [x] 10.4 Refactor review: the optional refactor was waived with João's authorization (2026-11-30)
-- [ ] 10.5 Run the gates, update ADR-0005 and the change document
+- [x] 10.5 Run the gates, update ADR-0005 and the change document

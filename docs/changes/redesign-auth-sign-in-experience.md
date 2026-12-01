@@ -17,11 +17,13 @@ Replace the plain F01 sign-in form with the approved DistriLux prototype: a ligh
 ## Change made
 
 - Form: prototype copy and states, its own validation, show and hide password, Caps Lock hint, local Geist font. `SignInScreen` receives `authenticate` instead of an API client.
-- Scene: new runtime dependency `three@0.187.0`, loaded after the first paint into its own chunk, over a static SVG that also serves as the fallback.
+- Scene: new runtime dependency `three@0.187.0`, loaded after the first paint into its own chunk. Only the stage background and the brand are shown while it loads; a static SVG is the fallback.
 - Motion: real-time introduction, floating, mouse parallax, cable springs and discharges; suspended out of view or with the tab hidden. The yaw and pitch of the mouse parallax are twice the prototype's, ±6.65° and ±4.13° at the edges of the illustration.
 - Connection: a clock outside the render loop times the contact (350 ms) and the reveal (420 ms), so the destination does not depend on frames being drawn.
-- Transition: a cover above the router (flash or plain) stays until the destination's identity check is answered, for at most 1,000 ms after the reveal.
-- Return from "Sair": a one-shot marker makes the scene start connected and pull back, with no canvas crossfade.
+- Visual polish (design D15): new socket and plug, rest pose with the pins aimed at the holes, detailed back wall, thicker curved cable, graphite nose, the DistriLux wordmark whose symbol is the D, and no footer. The mechanical contract is unchanged except the approved cable radius and nose color.
+- Transitions (design D16): after "Sair" a dark cover waits for the painted picture, one scene is kept between visits of the sign-in screen, and the pull-back takes 1,000 ms. The sign-in flash is unchanged.
+- Transition: a cover above the router (flash, plain or dark) stays until the destination's identity check is answered, for at most 1,000 ms after the reveal.
+- Return from "Sair": a one-shot marker makes the scene, kept or new, appear connected and pull back, with no canvas crossfade.
 - Reduced motion: no connection sequence; the scene is drawn only when its content changes and follows preference changes at once.
 - The light page background of the whole portal is now `#F4F6FA`.
 
@@ -30,15 +32,16 @@ Replace the plain F01 sign-in form with the approved DistriLux prototype: a ligh
 - The form is usable before the scene is ready, and signing in works with no 3D support, a failed chunk or a lost context.
 - With the scene ready and in view, accepted credentials play the plug-in and a flash; otherwise the destination is placed under a plain cover.
 - No internal content is shown before the identity is confirmed. If the check outlasts the cover, the page stays empty, with no loading indicator.
-- After "Sair" the sign-in screen has empty fields and the plug pulls back. A reload, an ended session or password creation show the introduction.
+- After "Sair" a dark cover hides the page, the sign-in screen has empty fields and the plug pulls back. A reload, an ended session or password creation show the introduction.
 - With reduced motion the opaque cover appears at the acceptance, so the plugged-in plug is not seen.
 
 ### Accepted deviations (João, 2026-11-30)
 
 - The entrance and the failure message do not fade text in, to keep its contrast.
 - The reducer has no `connecting`, `connected` or `resetting` phase.
-- The render loop is not stopped 1,250 ms after the acceptance; the screen leaves at the reveal.
-- The return from "Sair" has no canvas crossfade. While the scene loads, the static image still shows the plug apart.
+- The render loop is not stopped 1,250 ms after the acceptance; the screen leaves at the reveal, and the kept scene stops once off the document.
+- The return from "Sair" has no canvas crossfade.
+- One WebGL context stays allocated while the user works (ADR-0005). Its cost on phones is not measured.
 - Internal pages do not get the prototype's 10 px rise.
 - Under a dark color scheme the flash still ends light and fades into the dark page.
 - The mouse parallax is twice the prototype's, chosen by João among 1x, 1.5x and 2x previews. With the pointer in the lower right corner the pins look almost touching the socket, and at the left corners the socket is seen more from the side.
@@ -53,6 +56,14 @@ Replace the plain F01 sign-in form with the approved DistriLux prototype: a ligh
 - Archive order: this change can only be archived after `s1-04-web-authentication` (design D13).
 
 ## Validations executed
+
+### Final visual and transitions
+
+Run on 2026-11-30 on an isolated copy of the tree of commit `e369ba2` (tasks 9.6 and 10.5): `format:check`, `verify`, `test:coverage` (57 files, 450 tests; 68.48% lines), `build` (`three` outside the entry chunk), strict validation of this change and `test:e2e` (74 passed, simulated API, software WebGL), all with exit 0. The intermediate commits of this stage were checked with the affected tests only, not with the full gates. Tests were written and seen failing before each part of the code (25 unit and 3 browser failures for the transitions).
+
+With reduced motion, whose still picture is deterministic, the illustration of the real build and of the approved local preview differ by a mean of 0.18 of 255 at 1440 × 900 and 0.13 at 390 × 844. The aim of the pins and the mechanical contract are covered by automated tests. The clearance and release measurements of earlier stages were not repeated, and no capture of the parallax corners or the connected pose was taken for this stage. The sections below record the earlier stages; their timing and release measurements predate the kept scene, which is no longer disposed at the reveal, and the transitions were not measured again.
+
+### Earlier stages
 
 All run on 2026-11-30 with pnpm 12.5.1. Each commit of the last two stages passed `format:check`, `verify`, `build`, strict validation of this change and `test:e2e` on an isolated copy of its tree. The counts below are from the tree with the stronger parallax, after `origin/develop` at `578c57d` (contract list page, #13) was merged without conflicts. "Real local backend" and "Visual and browser evidence" were recorded before that merge and with the prototype's parallax, except where they say otherwise.
 
@@ -138,5 +149,6 @@ Open the portal and sign in with a registered email and password. "Sair" returns
 - Slow rendering delays the transition. Releasing the scene waits for queued frames. In an earlier measurement with a simulated API, the route took 2.5 to 6.3 s more in software rendering and 13 to 30 ms more on an Intel GPU; the later measurement above found it 30 ms (real backend) and 46 ms (simulated) after the nominal 420 ms. The contact sprite also compiles at the contact (about 19 ms on that GPU, 445 ms in software). Not handled: check the flash and any stall on a phone (task 6.5) before deferring the release.
 - The browser test "Escape does not close the dialog…" in `e2e/review-fixes.spec.ts`, unrelated to this change, has failed intermittently.
 - In an earlier stage, 16 `erp-sync` tests unrelated to this change failed with `TZ=UTC`; not rerun here. The test configuration uses `America/Maceio` by default.
+- The optional refactor of the visual polish and of the transitions was waived with João's authorization, as was the pause between TDD phases (tasks 9 and 10).
 - Pending refactor, skipped because of the deadline (task 6.3): an explicit clear for the scene arcs, an explicit "introduction already done" option instead of the 10 s offset, and renaming `isRevealed` to `isAwaitingPage`.
 - Not archived. Before archiving, `s1-04-web-authentication` must be archived and the base of the modified requirements checked again, with explicit confirmation immediately before the move.
