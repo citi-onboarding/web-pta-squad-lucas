@@ -1,5 +1,6 @@
 coverage
 dist
+dist-demo
 node_modules
 pnpm-lock.yaml
 playwright-report

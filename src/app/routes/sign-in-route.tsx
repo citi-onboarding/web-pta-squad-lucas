@@ -8,6 +8,7 @@ import { identityQueryOptions } from "@/features/auth/queries/identity-query";
 
 import { getApiClient } from "../api-client";
 import { useConnectionTransition } from "../connection-transition-context";
+import { getDemoMode } from "../demo-mode-slot";
 import { destinationFor } from "../role-access";
 import { useIdentity } from "../use-identity";
 
@@ -52,6 +53,7 @@ export function SignInRoute() {
   }
 
   const { queryKey } = identityQueryOptions(apiClient);
+  const demo = getDemoMode();
 
   return (
     <SignInScreen
@@ -66,6 +68,13 @@ export function SignInRoute() {
       entry={isReturn ? "signed-out" : undefined}
       onContact={transition.flash}
       onStagePainted={() => setStagePainted(true)}
+      renderShortcuts={
+        demo
+          ? ({ isPending, signInAs }) => (
+              <demo.SignInOptions isPending={isPending} onChoose={signInAs} />
+            )
+          : undefined
+      }
       onReveal={async (signedIn) => {
         // A pending anonymous answer must not overwrite the signed-in user.
         await queryClient.cancelQueries({ queryKey });

@@ -49,3 +49,6 @@ jobs:
 
       - name: Build
         run: pnpm build
+
+      - name: Check that the demo is not in the build
+        run: pnpm check:demo-free

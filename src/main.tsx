@@ -2,6 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
 import { App } from "@/app/app";
+import { loadDemoMode } from "@/app/load-demo-mode";
 import { env } from "@/shared/lib/env/env";
 import "@/shared/styles/globals.css";
 
@@ -13,8 +14,10 @@ if (!root) {
 
 document.title = env.VITE_APP_NAME;
 
-createRoot(root).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-);
+void loadDemoMode().then(() => {
+  createRoot(root).render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  );
+});

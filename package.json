@@ -26,6 +26,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "spec:validate": "openspec validate --all --strict --no-interactive",
+    "check:demo-free": "node scripts/check-demo-bundle.mjs dist",
     "skills:check": "node scripts/check-agent-skills.mjs",
     "skills:sync": "node scripts/check-agent-skills.mjs --sync",
     "verify": "pnpm typecheck && pnpm lint && pnpm test && pnpm spec:validate && pnpm skills:check",

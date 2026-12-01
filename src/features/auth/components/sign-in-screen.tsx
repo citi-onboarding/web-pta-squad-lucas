@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import type { ReactNode } from "react";
 
 import { useConnection } from "../queries/use-connection";
 import { useSignInFlow } from "../queries/use-sign-in-flow";
@@ -27,6 +28,12 @@ type SignInScreenProps = {
   onReveal: (user: User) => void;
   // The illustration has painted a picture, 3D or static.
   onStagePainted?: () => void;
+  // Extra ways in, placed below the form.
+  renderShortcuts?: (shortcuts: {
+    isPending: boolean;
+    // Signs in without the form, with the same pending state and connection.
+    signInAs: (email: string) => void;
+  }) => ReactNode;
 };
 
 export function SignInScreen({
@@ -37,6 +44,7 @@ export function SignInScreen({
   onContact,
   onReveal,
   onStagePainted,
+  renderShortcuts,
 }: SignInScreenProps) {
   const sceneRef = useRef<SceneController | null>(null);
   const stageRef = useRef<StageHandle | null>(null);
@@ -49,6 +57,7 @@ export function SignInScreen({
     message,
     handleEdit,
     handleSubmit,
+    signInAs,
   } = useSignInFlow({ authenticate, onAccepted: connect });
 
   return (
@@ -80,6 +89,7 @@ export function SignInScreen({
             onSubmit={handleSubmit}
             passwordRef={passwordRef}
           />
+          {renderShortcuts?.({ isPending, signInAs })}
         </div>
       </div>
     </main>

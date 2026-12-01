@@ -4,6 +4,7 @@
 .husky
 coverage
 dist
+dist-demo
 Dockerfile
 node_modules
 npm-debug.log*

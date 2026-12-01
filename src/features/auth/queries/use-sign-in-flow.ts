@@ -73,6 +73,10 @@ export function useSignInFlow({
 
     if (failure) return;
 
+    send(credentials);
+  };
+
+  const send = (credentials: Parameters<Authenticate>[0]) => {
     mutate(credentials, {
       onSuccess: onAccepted,
       onError: (failed) => {
@@ -98,5 +102,11 @@ export function useSignInFlow({
     message,
     handleEdit: () => dispatch({ type: "edit" }),
     handleSubmit,
+    signInAs(email: string) {
+      if (flow.phase === "busy") return;
+
+      dispatch({ type: "submit", failure: null });
+      send({ email, password: "" });
+    },
   };
 }
