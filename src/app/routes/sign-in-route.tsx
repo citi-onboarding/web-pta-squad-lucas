@@ -28,14 +28,16 @@ export function SignInRoute() {
   // Read once, then cleared below, so that only this arrival is a return.
   const [isReturn] = useState(transition.isReturnPending);
   const showsForm = !user;
+  // The stage has painted its picture: the 3D scene, or the static image.
+  const [isStagePainted, setStagePainted] = useState(false);
 
   useEffect(() => {
     transition.consumeReturn();
   }, [transition]);
 
   useEffect(() => {
-    if (showsForm) transition.settle();
-  }, [showsForm, transition]);
+    if (showsForm && isStagePainted) transition.settle();
+  }, [isStagePainted, showsForm, transition]);
 
   useEffect(() => {
     if (createdEmail !== null) {
@@ -63,6 +65,7 @@ export function SignInRoute() {
       createdEmail={createdEmail}
       entry={isReturn ? "signed-out" : undefined}
       onContact={transition.flash}
+      onStagePainted={() => setStagePainted(true)}
       onReveal={async (signedIn) => {
         // A pending anonymous answer must not overwrite the signed-in user.
         await queryClient.cancelQueries({ queryKey });

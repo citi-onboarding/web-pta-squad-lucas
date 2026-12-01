@@ -63,6 +63,11 @@
   background: #050a18;
 }
 
+.sign-in .scene-host {
+  position: absolute;
+  inset: 0;
+}
+
 .sign-in .still,
 .sign-in .stage canvas {
   position: absolute;
@@ -74,7 +79,7 @@
 
 .sign-in .stage canvas {
   opacity: 0;
-  transition: opacity 0.9s ease;
+  transition: opacity 0.45s ease;
 }
 
 .sign-in .stage[data-scene="ready"] canvas {

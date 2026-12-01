@@ -88,7 +88,7 @@ test.describe("without WebGL2", () => {
     ).toBeVisible();
   });
 
-  test("keeps the labelled static illustration and is accessible", async ({
+  test("shows the labelled static illustration and is accessible", async ({
     page,
   }) => {
     const pageErrors: Error[] = [];
@@ -99,7 +99,7 @@ test.describe("without WebGL2", () => {
     const illustration = page.getByLabel(illustrationName);
 
     await expect(illustration).toBeVisible();
-    await expect(illustration).toHaveAttribute("data-scene", "static");
+    await expect(illustration).toHaveAttribute("data-scene", "fallback");
     await expect(illustration.getByTestId("static-scene")).toBeVisible();
 
     const { violations } = await new AxeBuilder({ page })

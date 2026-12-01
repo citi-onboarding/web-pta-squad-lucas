@@ -11,6 +11,8 @@ export type SceneController = {
   // Where the plug meets the socket.
   contactPoint: () => ContactPoint;
   isDrawable: () => boolean;
+  // Shows a kept scene again: at rest, or in the socket before a pull-back.
+  rewind: (isConnected: boolean) => void;
   dispose: () => void;
 };
 

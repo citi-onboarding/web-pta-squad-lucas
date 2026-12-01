@@ -64,6 +64,15 @@ export function createConnection(
   };
 
   return {
+    // Forgets the last connection and pull-back.
+    rewind(isConnected: boolean) {
+      startedAt = null;
+      pulledAt = null;
+      isHeld = isConnected;
+      from = APART;
+      hasContact = false;
+      spark.visible = false;
+    },
     // Continues from wherever the plug is at that instant.
     start(atSeconds: number) {
       from = idleAt(atSeconds).pose;

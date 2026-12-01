@@ -25,6 +25,8 @@ type SignInScreenProps = {
   onContact?: (point: ContactPoint) => void;
   // The accepted user, when the destination is to be placed.
   onReveal: (user: User) => void;
+  // The illustration has painted a picture, 3D or static.
+  onStagePainted?: () => void;
 };
 
 export function SignInScreen({
@@ -34,6 +36,7 @@ export function SignInScreen({
   loadScene,
   onContact,
   onReveal,
+  onStagePainted,
 }: SignInScreenProps) {
   const sceneRef = useRef<SceneController | null>(null);
   const stageRef = useRef<StageHandle | null>(null);
@@ -54,6 +57,7 @@ export function SignInScreen({
         entry={entry}
         isBusy={isPending}
         loadScene={loadScene}
+        onPainted={onStagePainted}
         sceneRef={sceneRef}
         stageRef={stageRef}
       />

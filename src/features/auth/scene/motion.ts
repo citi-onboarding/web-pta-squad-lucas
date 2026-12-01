@@ -54,6 +54,7 @@ export function createMotion({
   let isBusy = false;
   let floatAmplitude = 1;
   let seconds = 0;
+  let introOffset = introSeconds;
 
   const place = (
     { blend, insertion }: { blend: number; insertion: number },
@@ -94,6 +95,14 @@ export function createMotion({
   };
 
   return {
+    // For a scene shown again at a later scene time: nothing of the time away
+    // is replayed, and the introduction has passed.
+    rewind(now: number) {
+      isBusy = false;
+      floatAmplitude = 1;
+      seconds = now;
+      introOffset = SETTLED_SECONDS;
+    },
     setBusy(on: boolean) {
       isBusy = on;
     },
@@ -108,7 +117,7 @@ export function createMotion({
 
       place(state, floatPose(seconds, floatAmplitude), elapsed);
 
-      const intro = introAt(seconds + introSeconds);
+      const intro = introAt(seconds + introOffset);
 
       amberLines.forEach((lines) =>
         lines.setLineLevel(intro.lights, state.energy),

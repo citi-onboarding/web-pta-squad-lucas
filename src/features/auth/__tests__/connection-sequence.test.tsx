@@ -32,6 +32,7 @@ function buildController() {
     connect: vi.fn<(startedAt: number) => void>(),
     contactPoint: vi.fn(() => contactPoint),
     reset: vi.fn(),
+    rewind: vi.fn<(isConnected: boolean) => void>(),
     isDrawable: vi.fn(() => true),
     dispose: vi.fn(),
   };
@@ -372,7 +373,7 @@ describe("connection sequence after accepted credentials", () => {
     expect(scene.controller.connect).not.toHaveBeenCalled();
     expect(
       screen.getByLabelText(/Ilustração: plugue DistriLux/),
-    ).toHaveAttribute("data-scene", "static");
+    ).toHaveAttribute("data-scene", "loading");
   });
 });
 

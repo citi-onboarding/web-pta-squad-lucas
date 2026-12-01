@@ -156,26 +156,61 @@ test.describe("destination reveal and return", () => {
     await expectAccessible(page);
   });
 
-  test("returns from Sair showing the scene without a crossfade", async ({
+  test("returns from Sair under a dark cover to the same scene, without a crossfade", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 960, height: 600 });
+    await installDrawProbe(page);
     await mockApi(page);
     await page.goto("/entrar");
     await waitForScene(page);
 
     const canvas = page.locator(".stage canvas");
 
-    // The usual arrival keeps the crossfade.
-    await expect(canvas).toHaveCSS("transition-duration", "0.9s");
+    // The usual arrival keeps a short crossfade.
+    await expect(canvas).toHaveCSS("transition-duration", "0.45s");
+    await canvas.evaluate((element) => {
+      element.dataset.first = "true";
+    });
     await fillAndSubmit(page);
+    await expect(queryCover(page)).toHaveCount(0);
+    // Nothing of the scene stays in an internal page.
+    await expect(page.locator("canvas")).toHaveCount(0);
+    // And the kept scene draws nothing while it is away.
+    await page.waitForTimeout(500);
+
+    const { draws } = await readProbe(page);
+
+    await page.waitForTimeout(1_000);
+    expect((await readProbe(page)).draws).toBe(draws);
     await page.getByRole("button", { name: "Sair" }).click();
+
+    await expect(queryCover(page)).toHaveAttribute("data-kind", "dark");
+    await expect(queryCover(page)).toHaveCSS(
+      "background-color",
+      "rgb(5, 10, 24)",
+    );
     await waitForScene(page);
 
+    await expect(canvas).toHaveAttribute("data-first", "true");
     await expect(canvas).toHaveCSS("transition-duration", "0s");
-    await expect(queryCover(page)).toHaveCount(0);
+    await expect(queryCover(page)).toHaveCount(0, { timeout: 15_000 });
     await expectAccessible(page);
   });
+});
+
+test("shows no static picture while the 3D code loads", async ({ page }) => {
+  await mockApi(page);
+  // The chunk of the scene never arrives.
+  await page.route("**/assets/create-scene-*.js", () => new Promise(() => {}));
+  await page.goto("/entrar");
+
+  const illustration = page.getByLabel(illustrationName);
+
+  await expect(illustration).toHaveAttribute("data-scene", "loading");
+  await expect(page.getByRole("img", { name: "DistriLux" })).toBeVisible();
+  await expect(illustration.getByTestId("static-scene")).toHaveCount(0);
+  await expectAccessible(page);
 });
 
 for (const [scheme, color] of [

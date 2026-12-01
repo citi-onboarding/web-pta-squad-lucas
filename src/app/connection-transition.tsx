@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 import { ConnectionTransitionContext } from "./connection-transition-context";
 import { createTransitionController } from "./connection-transition-controller";
@@ -25,6 +25,16 @@ function flashBox({ x, y }: { x: number; y: number }) {
 
 function ConnectionCover({ cover }: { cover: Cover }) {
   const isFading = cover.state === "fading";
+  // The dark cover moves by the animations of the style sheet, timed from here.
+  const style: CSSProperties & Record<`--${string}`, string> =
+    cover.kind === "dark"
+      ? { "--enter": `${cover.enterMs}ms`, "--leave": `${cover.fadeMs}ms` }
+      : {
+          opacity: isFading ? 0 : 1,
+          transition: isFading
+            ? `opacity ${cover.fadeMs}ms ${cover.easing}`
+            : "none",
+        };
 
   return (
     <div
@@ -33,13 +43,7 @@ function ConnectionCover({ cover }: { cover: Cover }) {
       data-kind={cover.kind}
       data-state={cover.state}
       data-testid="connection-cover"
-      style={{
-        pointerEvents: "none",
-        opacity: isFading ? 0 : 1,
-        transition: isFading
-          ? `opacity ${cover.fadeMs}ms ${cover.easing}`
-          : "none",
-      }}
+      style={{ pointerEvents: "none", ...style }}
     >
       {cover.point ? (
         <div

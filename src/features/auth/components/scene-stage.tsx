@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { RefObject } from "react";
 
 import { mountScene } from "../lib/mount-scene";
@@ -9,7 +9,7 @@ import { BrandMark } from "./brand-mark";
 import { StaticScene } from "./static-scene";
 
 // How long the returning scene stays connected once it is on screen.
-const PULL_BACK_DELAY_MS = 120;
+const PULL_BACK_DELAY_MS = 260;
 
 // Keeps three out of the entry chunk.
 const loadSceneModule: LoadScene = () => import("../scene/create-scene");
@@ -19,6 +19,8 @@ type SceneStageProps = {
   entry?: "signed-out";
   isBusy: boolean;
   loadScene?: LoadScene;
+  // A picture, 3D or static, is on screen.
+  onPainted?: () => void;
   sceneRef: RefObject<SceneController | null>;
   stageRef: RefObject<StageHandle | null>;
 };
@@ -27,12 +29,17 @@ export function SceneStage({
   entry,
   isBusy,
   loadScene = loadSceneModule,
+  onPainted,
   sceneRef,
   stageRef,
 }: SceneStageProps) {
   const sectionRef = useRef<HTMLElement>(null);
   const layerRef = useRef<HTMLDivElement>(null);
-  const [isReady, setIsReady] = useState(false);
+  // The static image is only for a scene that cannot be shown.
+  const [status, setStatus] = useState<"loading" | "ready" | "fallback">(
+    "loading",
+  );
+  const isReady = status === "ready";
   // Fixed at the first render, so that nothing recreates the scene.
   const [loader] = useState(() => loadScene);
   const [isReturn] = useState(() => entry === "signed-out");
@@ -42,13 +49,13 @@ export function SceneStage({
     const view = watchInView(section);
     let pullBack: number | undefined;
     const release = mountScene({
-      stage: section,
       layer: layerRef.current!,
       loadScene: loader,
+      isReturn,
       startsConnected: () => isReturn && !prefersReducedMotion(),
       onReady: (controller, startedConnected) => {
         sceneRef.current = controller;
-        setIsReady(true);
+        setStatus("ready");
         if (startedConnected) {
           pullBack = window.setTimeout(
             () => controller.reset(),
@@ -59,8 +66,9 @@ export function SceneStage({
       onGone: () => {
         window.clearTimeout(pullBack);
         sceneRef.current = null;
-        setIsReady(false);
+        setStatus("loading");
       },
+      onFail: () => setStatus("fallback"),
     });
 
     stageRef.current = { isInView: view.isInView, discard: release };
@@ -72,6 +80,19 @@ export function SceneStage({
     };
   }, [isReturn, loader, sceneRef, stageRef]);
 
+  const reportPainted = useEffectEvent(() => onPainted?.());
+
+  // Two frames after the picture is in the document, it is on screen.
+  useEffect(() => {
+    if (status === "loading") return;
+
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => reportPainted());
+    });
+
+    return () => cancelAnimationFrame(frame);
+  }, [status]);
+
   // Also reaches a scene that becomes ready while the sign-in is pending.
   useEffect(() => {
     if (isReady) sceneRef.current?.setBusy(isBusy);
@@ -82,11 +103,11 @@ export function SceneStage({
       aria-label="Ilustração: plugue DistriLux diante de uma tomada"
       className="stage"
       data-entry={isReturn ? "signed-out" : undefined}
-      data-scene={isReady ? "ready" : "static"}
+      data-scene={status}
       ref={sectionRef}
     >
       <BrandMark />
-      <StaticScene />
+      {status === "fallback" ? <StaticScene /> : null}
       <div ref={layerRef} />
     </section>
   );

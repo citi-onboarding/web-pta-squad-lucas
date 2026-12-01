@@ -19,7 +19,7 @@ function expectPose(actual: Pose, expected: Pose, when: string) {
 }
 
 const pulledBackAt = (elapsedMs: number): Pose => {
-  const u = Math.min(1, elapsedMs / 750);
+  const u = Math.min(1, elapsedMs / 1000);
 
   return {
     insertion: 1 - easeInOut(u),
@@ -42,12 +42,12 @@ function buildConnection() {
 }
 
 describe("pull-back after sign-out", () => {
-  it("goes from connected to rest within 750 ms, on the prototype curves", () => {
+  it("goes from connected to rest within 1,000 ms, on the prototype curves", () => {
     expect(timeline).toHaveProperty("pullBackPoseAt");
 
     const { pullBackPoseAt } = timeline;
 
-    for (const ms of [0, 187.5, 375, 562.5, 750, 5_000]) {
+    for (const ms of [0, 250, 500, 750, 1_000, 5_000]) {
       expectPose(pullBackPoseAt(ms), pulledBackAt(ms), `at ${ms} ms`);
     }
   });
@@ -57,7 +57,7 @@ describe("pull-back after sign-out", () => {
 
     connection.reset(1);
 
-    for (const ms of [0, 375, 750, 2_000]) {
+    for (const ms of [0, 500, 1_000, 2_000]) {
       expectPose(
         connection.at(1 + ms / 1000),
         pulledBackAt(ms),
@@ -81,5 +81,43 @@ describe("pull-back after sign-out", () => {
       { blend: 0, insertion: 1, push: connection.at(1.75).push },
       "at the contact",
     );
+  });
+});
+
+describe("a scene shown again", () => {
+  const rest = { blend: 1, insertion: 0, push: 0 };
+  const connected = { blend: 0, insertion: 1, push: 1 };
+
+  function buildConnectedOnce() {
+    const connection = buildConnection();
+
+    connection.start(1);
+    expectPose(
+      connection.at(2),
+      { ...connected, push: connection.at(2).push },
+      "after connecting",
+    );
+    expect(connection).toHaveProperty("rewind");
+
+    return connection;
+  }
+
+  it("forgets the last connection and rests apart", () => {
+    const connection = buildConnectedOnce();
+
+    connection.rewind(false);
+
+    expectPose(connection.at(30), rest, "after a rewind");
+    expect(connection.at(30).energy).toBe(0);
+  });
+
+  it("holds the plug in the socket until it is pulled back", () => {
+    const connection = buildConnectedOnce();
+
+    connection.rewind(true);
+
+    expectPose(connection.at(30), connected, "held");
+    connection.reset(30);
+    expectPose(connection.at(31), rest, "after the pull-back");
   });
 });

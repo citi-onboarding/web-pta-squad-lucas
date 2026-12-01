@@ -164,6 +164,18 @@ export function createScene(
 
   return {
     setBusy: motion.setBusy,
+    // Draws before returning, so the picture is ready before it is revealed.
+    rewind(isConnected) {
+      motion.rewind(sceneSeconds());
+      connection.rewind(isConnected);
+      parallax.rewind();
+      // The element may have been resized while it was away.
+      size = `${stage.clientWidth}x${stage.clientHeight}`;
+      isResized = true;
+      isStill = preference.matches;
+      loop.setPaused(isStill);
+      draw();
+    },
     connect(connectedAt) {
       connection.start(sceneSeconds(connectedAt));
     },

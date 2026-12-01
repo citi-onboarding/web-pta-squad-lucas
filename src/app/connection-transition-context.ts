@@ -11,7 +11,7 @@ export type ConnectionTransition = {
   // The page under the cover has shown its first outcome.
   settle: () => void;
   // "Sair" was confirmed and identity is about to be cleared.
-  coverSignOut: () => void;
+  coverSignOut: () => Promise<void>;
   isReturnPending: () => boolean;
   consumeReturn: () => void;
 };
@@ -23,7 +23,7 @@ export const ConnectionTransitionContext = createContext<ConnectionTransition>({
   flash: nothing,
   reveal: nothing,
   settle: nothing,
-  coverSignOut: nothing,
+  coverSignOut: () => Promise.resolve(),
   isReturnPending: () => false,
   consumeReturn: nothing,
 });

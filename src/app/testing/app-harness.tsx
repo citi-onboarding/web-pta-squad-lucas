@@ -4,6 +4,7 @@ import { http, HttpResponse } from "msw";
 import { StrictMode } from "react";
 import { expect, vi } from "vitest";
 
+import { releaseKeptScene } from "@/features/auth/lib/mount-scene";
 import { server } from "@/shared/testing/msw/server";
 
 import { AppProviders } from "../providers";
@@ -25,6 +26,7 @@ export const sceneController = {
   connect: vi.fn(),
   contactPoint: vi.fn(() => ({ x: 612, y: 388 })),
   reset: vi.fn(),
+  rewind: vi.fn<(isConnected: boolean) => void>(),
   isDrawable: vi.fn(() => true),
   dispose: vi.fn(),
 };
@@ -39,6 +41,8 @@ export const createScene = vi.fn<
 
 export function stubBrowser() {
   browser.prefersReducedMotion = false;
+  // A scene kept by an earlier test must not reach this one.
+  releaseKeptScene();
   vi.clearAllMocks();
   vi.stubGlobal("matchMedia", (query: string) => ({
     get matches() {
@@ -130,7 +134,7 @@ export const settle = async () => {
 
 export const queryCover = () => screen.queryByTestId("connection-cover");
 
-export function expectCover(kind: "flash" | "plain", state: string) {
+export function expectCover(kind: "flash" | "plain" | "dark", state: string) {
   const cover = queryCover();
 
   expect(cover, "the cover is shown").not.toBeNull();

@@ -98,6 +98,12 @@ export function createParallax(stage: HTMLElement) {
 
       return current;
     },
+    // Forgets where the pointer was.
+    rewind() {
+      center();
+      current.x = 0;
+      current.y = 0;
+    },
     dispose() {
       stage.removeEventListener("pointermove", follow);
       stage.removeEventListener("pointerleave", center);

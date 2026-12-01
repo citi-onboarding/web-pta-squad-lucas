@@ -32,6 +32,7 @@ function buildController() {
     connect: vi.fn(),
     contactPoint: vi.fn(() => ({ x: 0, y: 0 })),
     reset: vi.fn(),
+    rewind: vi.fn<(isConnected: boolean) => void>(),
     isDrawable: vi.fn(() => true),
     dispose: vi.fn(),
   };
@@ -87,18 +88,24 @@ type RenderOptions = {
   loadScene: () => Promise<SceneModule>;
   authenticate?: () => Promise<User>;
   strict?: boolean;
+  entry?: "signed-out";
 };
 
 function renderScreen({
   loadScene,
   authenticate = () => Promise.resolve(user),
   strict = false,
+  entry,
 }: RenderOptions) {
   const onReveal = vi.fn<(signedIn: User) => void>();
+  const onStagePainted = vi.fn<() => void>();
+  // Spread, so that the compiler accepts a prop the screen does not declare yet.
   const props = {
     authenticate: vi.fn(authenticate),
     onReveal,
+    onStagePainted,
     loadScene,
+    entry,
   };
   const tree = (
     <TestProviders>
@@ -140,12 +147,12 @@ function getIllustration() {
 }
 
 // The stage tells which picture it shows, since jsdom applies no stylesheet.
-function expectPicture(picture: "static" | "ready") {
+function expectPicture(picture: "loading" | "ready" | "fallback") {
   expect(getIllustration()).toHaveAttribute("data-scene", picture);
 }
 
 function expectStaticImage() {
-  expectPicture("static");
+  expectPicture("fallback");
   expect(getIllustration()).toContainElement(
     screen.getByTestId("static-scene"),
   );
@@ -217,13 +224,18 @@ afterEach(() => {
 });
 
 describe("sign-in illustration", () => {
-  it("shows the static image while the 3D scene is loading", () => {
-    renderScreen({ loadScene: neverLoads });
+  it("shows only the stage and the brand while the 3D scene is loading", async () => {
+    const screenProps = renderScreen({ loadScene: neverLoads });
 
-    expectStaticImage();
+    await settle();
+
+    expectPicture("loading");
+    expect(screen.queryByTestId("static-scene")).not.toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "DistriLux" })).toBeInTheDocument();
+    expect(screenProps.onStagePainted).not.toHaveBeenCalled();
   });
 
-  it("replaces the static image once the scene is ready", async () => {
+  it("shows the scene, never the static image, once it is ready", async () => {
     const scene = fakeScene();
 
     renderScreen(scene);
@@ -237,6 +249,18 @@ describe("sign-in illustration", () => {
     expect(getIllustration()).toContainElement(canvas);
     expect(stage).toContainElement(canvas);
     expect(canvas).toBeInstanceOf(HTMLCanvasElement);
+    expect(screen.queryByTestId("static-scene")).not.toBeInTheDocument();
+  });
+
+  it("reports the picture of a ready scene as painted", async () => {
+    const scene = fakeScene();
+    const screenProps = renderScreen(scene);
+
+    await waitForReadyScene(scene);
+
+    await waitFor(() =>
+      expect(screenProps.onStagePainted).toHaveBeenCalledTimes(1),
+    );
   });
 
   it("is labelled and hides its drawings from assistive technology", async () => {
@@ -259,11 +283,11 @@ describe("sign-in illustration", () => {
   });
 
   it.each(unavailable)(
-    "keeps the static image when $cause",
+    "shows the static image when $cause",
     async ({ arrange, attempted }) => {
       const scene = arrange();
 
-      renderScreen(scene);
+      const screenProps = renderScreen(scene);
 
       const attempt = attempted(scene);
 
@@ -274,6 +298,9 @@ describe("sign-in illustration", () => {
       await settle();
 
       expectStaticImage();
+      await waitFor(() =>
+        expect(screenProps.onStagePainted).toHaveBeenCalled(),
+      );
       // None was created, or creating it threw.
       expect(scene.controllers()).toHaveLength(0);
     },
@@ -334,14 +361,66 @@ describe("sign-in illustration", () => {
     expect(scene.liveScenes()).toBe(1);
   });
 
-  it("disposes the scene when the screen is left", async () => {
+  // Leaves the screen with a ready scene and comes back.
+  async function leaveReadyScreen() {
     const scene = fakeScene();
     const { unmount } = renderScreen(scene);
 
     await waitForReadyScene(scene);
+
+    const canvas = scene.createScene.mock.calls[0]![1];
+
     unmount();
 
-    expect(scene.controllers()[0]?.dispose).toHaveBeenCalledTimes(1);
+    return { scene, canvas, controller: scene.controllers()[0]! };
+  }
+
+  it("keeps the scene of a screen that was left, off the page", async () => {
+    const { controller, canvas } = await leaveReadyScreen();
+
+    expect(controller.dispose).not.toHaveBeenCalled();
+    expect(canvas.isConnected).toBe(false);
+  });
+
+  it.each([{ strict: false }, { strict: true }])(
+    "shows the kept scene again on the return after Sair (StrictMode: $strict)",
+    async ({ strict }) => {
+      const { scene, canvas, controller } = await leaveReadyScreen();
+
+      renderScreen({ ...scene, entry: "signed-out", strict });
+      await waitForReadyScene(scene);
+
+      expect(scene.createScene).toHaveBeenCalledTimes(1);
+      expect(getIllustration()).toContainElement(canvas);
+      expect(document.querySelectorAll("canvas")).toHaveLength(1);
+      expect(controller.rewind).toHaveBeenLastCalledWith(true);
+      expect(controller.dispose).not.toHaveBeenCalled();
+      await waitFor(() => expect(controller.reset).toHaveBeenCalledTimes(1));
+    },
+  );
+
+  it("builds a new scene, disposing the kept one, on any other arrival", async () => {
+    const first = await leaveReadyScreen();
+    const second = fakeScene();
+
+    renderScreen(second);
+    await waitForReadyScene(second);
+
+    expect(first.controller.dispose).toHaveBeenCalledTimes(1);
+    expect(first.controller.rewind).not.toHaveBeenCalled();
+    expect(second.createScene).toHaveBeenCalledTimes(1);
+  });
+
+  it("never shows a kept scene that can no longer draw", async () => {
+    const { scene, controller } = await leaveReadyScreen();
+
+    controller.isDrawable.mockReturnValue(false);
+    renderScreen({ ...scene, entry: "signed-out" });
+    await waitForReadyScene(scene);
+
+    expect(controller.dispose).toHaveBeenCalledTimes(1);
+    expect(scene.createScene).toHaveBeenCalledTimes(2);
+    expect(scene.liveScenes()).toBe(1);
   });
 
   it("keeps no scene that finishes loading after the screen is left", async () => {

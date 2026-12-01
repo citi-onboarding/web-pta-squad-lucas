@@ -20,7 +20,7 @@ export function connectionPoseAt(elapsedMs: number) {
   };
 }
 
-const PULL_BACK_MS = 750;
+const PULL_BACK_MS = 1000;
 
 // The same parts on the way back after sign-out, from connected to rest.
 export function pullBackPoseAt(elapsedMs: number) {

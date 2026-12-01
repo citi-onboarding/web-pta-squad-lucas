@@ -17,6 +17,7 @@ import {
   freezeTime,
   FRAME,
   offerWebGL2,
+  openAnonymousSignIn,
   queryCover,
   renderApp,
   sceneController,
@@ -55,8 +56,9 @@ const confirmed = () => new HttpResponse(null, { status: 204 });
 const querySignIn = () =>
   screen.queryByRole("heading", { name: signInHeading });
 
-// Chooses "Sair" on an internal page, with faked time standing still from before.
-async function signOutFromMenu(
+// Chooses "Sair" on an internal page, with faked time standing still from before,
+// and stops once the dark cover has appeared over that page.
+async function chooseSignOut(
   respond: () => Response = confirmed,
   { strict = false } = {},
 ) {
@@ -69,13 +71,36 @@ async function signOutFromMenu(
 
   freezeTime();
   fireEvent.click(button);
+  await settleUntil(() => queryCover() !== null, "the cover is shown");
+
+  return { router, session };
+}
+
+async function signOutFromMenu(...options: Parameters<typeof chooseSignOut>) {
+  const result = await chooseSignOut(...options);
+
+  // The cover takes this long to hide the page.
+  await advance(340 + FRAME);
   await settleUntil(
     () => querySignIn() !== null,
     "the sign-in screen is shown",
   );
 
-  return { router, session };
+  return result;
 }
+
+// Advances frame by frame until the cover starts to leave.
+async function waitForFade() {
+  for (let frame = 0; frame < 12; frame++) {
+    if (queryCover()?.getAttribute("data-state") === "fading") break;
+    await advance(FRAME);
+  }
+
+  expectCover("dark", "fading");
+}
+
+const queryUsersTitle = () =>
+  screen.queryByRole("heading", { name: "Usuários" });
 
 const startedConnected = () =>
   createScene.mock.calls.at(-1)?.[2]?.startsConnected === true;
@@ -95,14 +120,17 @@ describe("return to sign-in after sign-out", () => {
     { answer: "confirms", respond: confirmed },
     { answer: "reports an ended session", respond: unauthorized },
   ])(
-    "fades a light cover over 250 ms when the server $answer",
+    "hides the page with a dark cover before signing out when the server $answer",
     async ({ respond }) => {
-      await signOutFromMenu(respond);
+      await chooseSignOut(respond);
 
-      expect(queryCover(), "the cover is shown").not.toBeNull();
-      await advance(FRAME);
-      expectCover("plain", "fading");
-      await expectFadeToLast(250);
+      expectCover("dark", "covering");
+      await advance(340 - 2 * FRAME);
+      expect(queryUsersTitle(), "the page is still there").not.toBeNull();
+      expect(querySignIn()).toBeNull();
+
+      await advance(3 * FRAME);
+      await settleUntil(() => querySignIn() !== null, "the sign-in screen");
       expect(
         screen.getByRole("textbox", { name: "E-mail corporativo" }),
       ).toHaveValue("");
@@ -110,15 +138,76 @@ describe("return to sign-in after sign-out", () => {
     },
   );
 
-  it("starts the scene connected and pulls it back 120 ms after it is ready", async () => {
+  it("fades the dark cover over 600 ms once the illustration is painted", async () => {
+    // Without WebGL2 the picture is the static one, painted at once.
+    await signOutFromMenu();
+    await waitForFade();
+    await expectFadeToLast(600);
+  });
+
+  it("covers in 180 ms and fades over 300 ms with reduced motion", async () => {
+    browser.prefersReducedMotion = true;
+    await chooseSignOut();
+    await advance(180 - 2 * FRAME);
+    expect(queryUsersTitle()).not.toBeNull();
+    await advance(3 * FRAME);
+    await settleUntil(() => querySignIn() !== null, "the sign-in screen");
+    await waitForFade();
+    await expectFadeToLast(300);
+  });
+
+  it("shows the same scene again, connected, without building another", async () => {
+    offerWebGL2();
+    handleSession("ADMIN").session.active = false;
+    await openAnonymousSignIn();
+
+    await settleUntil(
+      () => document.querySelector(".stage canvas") !== null,
+      "the first scene",
+    );
+
+    const canvas = document.querySelector(".stage canvas");
+    const { session } = handleSession("ADMIN");
+
+    session.active = false;
+    endSessionOnSignOut(session);
+    server.use(
+      http.post(loginUrl, () => {
+        session.active = true;
+
+        return HttpResponse.json({ user: buildUser("ADMIN") });
+      }),
+    );
+    submitFilledForm();
+
+    const button = await screen.findByRole(
+      "button",
+      { name: "Sair" },
+      { timeout: 3_000 },
+    );
+
+    freezeTime();
+    fireEvent.click(button);
+    await settleUntil(() => queryCover() !== null, "the cover is shown");
+    await advance(340 + FRAME);
+    await settleUntil(() => querySignIn() !== null, "the sign-in screen");
+    await waitForReadyScene();
+
+    expect(createScene).toHaveBeenCalledTimes(1);
+    expect(document.querySelector(".stage canvas")).toBe(canvas);
+    expect(sceneController.rewind).toHaveBeenLastCalledWith(true);
+    expect(sceneController.dispose).not.toHaveBeenCalled();
+  });
+
+  it("starts the scene connected and pulls it back 260 ms after it is ready", async () => {
     offerWebGL2();
     await signOutFromMenu(confirmed, { strict: true });
     await waitForReadyScene();
 
     expect(startedConnected()).toBe(true);
-    await advance(100);
+    await advance(230);
     expect(sceneController.reset).not.toHaveBeenCalled();
-    await advance(25);
+    await advance(40);
     expect(sceneController.reset).toHaveBeenCalledTimes(1);
   });
 
@@ -127,7 +216,7 @@ describe("return to sign-in after sign-out", () => {
     const { router, session } = await signOutFromMenu();
 
     await waitForReadyScene();
-    await advance(200);
+    await advance(300);
     expect(sceneController.reset).toHaveBeenCalledTimes(1);
 
     vi.useRealTimers();
@@ -159,6 +248,7 @@ describe("return to sign-in after sign-out", () => {
     const { router } = await signOutFromMenu();
 
     await waitForReadyScene();
+    await waitForFade();
     await advance(1_000);
     expect(startedConnected()).toBe(true);
     sceneController.reset.mockClear();

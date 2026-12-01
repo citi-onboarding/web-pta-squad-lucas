@@ -7,7 +7,7 @@ import { getApiClient } from "./api-client";
 
 type UseSignOutOptions = {
   // Runs once the session is over, while its pages are still on screen.
-  beforeClearing?: () => void;
+  beforeClearing?: () => void | Promise<void>;
 };
 
 export function useSignOut({ beforeClearing }: UseSignOutOptions = {}) {
@@ -20,7 +20,7 @@ export function useSignOut({ beforeClearing }: UseSignOutOptions = {}) {
       const { queryKey } = identityQueryOptions(apiClient);
       const identityHash = hashKey(queryKey);
 
-      beforeClearing?.();
+      await beforeClearing?.();
 
       // Cancel first so that no late answer can bring user data back.
       await queryClient.cancelQueries();
