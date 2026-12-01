@@ -30,6 +30,7 @@ to date as the change evolves.
 
 | Change ID                                                               | Title                                                     | Status      | Related ADRs       |
 | ----------------------------------------------------------------------- | --------------------------------------------------------- | ----------- | ------------------ |
+| [add-internal-frame-and-demo-mode](add-internal-frame-and-demo-mode.md) | Internal frame, light portal and build-time demo mode     | in-progress | ADR-0001           |
 | [redesign-auth-sign-in-experience](redesign-auth-sign-in-experience.md) | Redesigned sign-in with the DistriLux 3D connection scene | in-progress | ADR-0005           |
 | [add-erp-sync-runs-admin](add-erp-sync-runs-admin.md)                   | ERP sync runs screen for administrators                   | in-progress | ADR-0004, ADR-0003 |
 | [add-erp-sync-status-badge](add-erp-sync-status-badge.md)               | ERP sync status badge on every screen                     | in-progress | ADR-0003           |
