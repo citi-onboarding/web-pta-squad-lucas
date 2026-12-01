@@ -19,7 +19,7 @@ Replace the plain F01 sign-in form with the approved DistriLux prototype: a ligh
 
 - Prototype copy and form states: heading, text, labels, placeholders, show/hide password, Caps Lock hint (no footer line); own validation messages with `novalidate`; rejected credentials clear the password.
 - Kept from F01: "Entrando…" with a disabled button; `400`, `429`, connection and server reasons; identity and sign-out failures; the "Senha criada" notice.
-- 3D scene (Three.js 0.187.0) loaded after the first paint, static SVG while loading and as fallback, idle floating, mouse parallax, discharges, suspension out of view.
+- 3D scene (Three.js 0.187.0) loaded after the first paint, over the plain stage background and brand, static SVG only as fallback, idle floating, mouse parallax, discharges, suspension out of view.
 - Connection sequence on acceptance, flash in `#F4F6FA`, reveal of the real role destination after its identity check, with a limit.
 - Pull-back of the plug after "Sair".
 - Reduced motion, 390 px layout, Playwright + axe, visual comparison with captures 01 to 07 and 09 and with an r149 baseline.
@@ -50,6 +50,8 @@ Visual and timing contract, unchanged without João's authorization: NBR pins at
 Authorized change (João, 2026-11-30): the yaw and pitch of the mouse parallax are twice the prototype's, ±6.65° and ±4.13° at the edges of the illustration (design D10).
 
 Authorized changes (João, 2026-11-30, design D15): cable radius 0.19 → 0.225; nose in graphite instead of black, same geometry; a rest pose that aims each pin at its hole (nose slightly down, plug raised and shifted sideways, `IDLE_X` unchanged); new socket and plug looks; a detailed back wall; the wordmark whose symbol is the D; no footer line. Everything else in the contract above stays.
+
+Authorized changes (João, 2026-11-30, design D16): no static picture while loading and a 0.45 s fade of the scene; after "Sair", a dark cover (340 ms in, 600 ms out) that waits for the painted picture up to 6 s, one 3D scene kept between visits of the sign-in screen, and a pull-back of 1,000 ms starting 260 ms after the scene is ready. The sign-in flash is unchanged.
 
 ## Acceptance criteria
 

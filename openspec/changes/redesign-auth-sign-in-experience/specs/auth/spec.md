@@ -102,17 +102,17 @@ An invalid submission MUST NOT send a request. It SHALL mark only the failing fi
 
 ### Requirement: Sign-in illustration
 
-The sign-in screen SHALL show a decorative illustration of the DistriLux plug in front of a socket, labelled "Ilustração: plugue DistriLux diante de uma tomada" and hidden from assistive technology otherwise. A static image of the scene SHALL be shown at once, and the animated 3D scene SHALL replace it with a crossfade when it is ready, except on the return after "Sair", where it SHALL replace it at once. When 3D rendering is unavailable, fails to load or stops working, the static image SHALL stay. The form MUST be usable before the illustration is ready, and signing in MUST NOT depend on the illustration. Typing, a failed attempt or a validation message MUST NOT restart the illustration.
+The sign-in screen SHALL show a decorative illustration of the DistriLux plug in front of a socket, labelled "Ilustração: plugue DistriLux diante de uma tomada" and hidden from assistive technology otherwise. While the 3D scene is loading, the illustration area SHALL show only its dark background and the brand, with no static image, and the scene SHALL fade in when it is ready, except on the return after "Sair", where it SHALL be shown at once. When 3D rendering is unavailable, fails to load or stops working, a static image of the scene SHALL be shown. The form MUST be usable before the illustration is ready, and signing in MUST NOT depend on the illustration. Typing, a failed attempt or a validation message MUST NOT restart the illustration.
 
 #### Scenario: Form usable before the scene
 
 - **WHEN** an anonymous visitor opens the sign-in screen and the 3D scene is still loading
-- **THEN** the static image is shown and the visitor can fill in and submit the form
+- **THEN** the illustration shows only its background and the brand, with no static image, and the visitor can fill in and submit the form
 
 #### Scenario: 3D rendering unavailable
 
 - **WHEN** the browser offers no 3D rendering, or the 3D code fails to load
-- **THEN** the static image stays and sign-in completes to the role destination
+- **THEN** the static image is shown and sign-in completes to the role destination
 
 #### Scenario: 3D rendering lost
 
@@ -227,12 +227,27 @@ The flash, or the plain cover used when the sequence is skipped, SHALL keep cove
 
 ### Requirement: Return to sign-in after sign-out
 
-After the user chooses "Sair" and the sign-out is confirmed or answered as unauthorized, the sign-in screen SHALL appear from a light cover that fades over 250 ms, with both fields empty. When motion is allowed, the 3D scene SHALL appear without a crossfade, with the plug connected, and the plug SHALL pull back from the socket within 750 ms; the static image MAY be shown while the scene loads. Any other arrival at the sign-in screen, including a reload, an ended session detected on navigation or the password creation flow, SHALL show the usual introduction instead. A sign-in submitted while the plug is pulling back SHALL be handled normally, and the connection SHALL continue from where the plug is, without a jump.
+After the user chooses "Sair" and the sign-out is confirmed or answered as unauthorized, a cover in the dark tone `#050A18` of the illustration SHALL fade in over the current page in 340 ms, or 180 ms with reduced motion, and identity MUST NOT be cleared before the cover hides the page completely. The sign-in screen, with both fields empty, SHALL stay under the cover until the illustration has painted its first picture, the 3D scene or the static image, and no later than 6,000 ms after the page was covered; the cover SHALL then fade over 600 ms, or 300 ms with reduced motion. When a 3D scene was already shown in this visit and is still usable, the return SHALL show that same scene, ready before the cover fades, without building another one. At most one 3D scene MUST exist, and it MUST NOT draw while the sign-in screen is not shown. When motion is allowed, the 3D scene SHALL appear with the plug connected, without a fade of its own, and 260 ms after it is ready the plug SHALL pull back from the socket within 1,000 ms. Any other arrival at the sign-in screen, including a reload, an ended session detected on navigation or the password creation flow, SHALL show the usual introduction instead. A sign-in submitted while the plug is pulling back SHALL be handled normally, and the connection SHALL continue from where the plug is, without a jump.
+
+#### Scenario: Page covered before sign-out takes effect
+
+- **WHEN** a signed-in user chooses "Sair" and the server confirms
+- **THEN** a dark cover fades in over the current page, and the sign-in screen replaces it only once the cover is opaque
+
+#### Scenario: Cover waits for the picture
+
+- **WHEN** the sign-in screen under the cover has not painted its illustration yet
+- **THEN** the cover stays, up to 6,000 ms, and starts fading right after the picture is painted
 
 #### Scenario: Plug pulls back after sign-out
 
-- **WHEN** a signed-in user chooses "Sair" and the server confirms
-- **THEN** the sign-in screen is shown with empty fields, and the 3D scene appears at once with the plug pulling back from the socket
+- **WHEN** the cover has faded after "Sair" with motion allowed
+- **THEN** the sign-in screen is shown with empty fields, and the 3D scene is already there with the plug pulling back from the socket
+
+#### Scenario: Scene shown again
+
+- **WHEN** a user who saw the 3D scene before signing in chooses "Sair"
+- **THEN** the same scene is shown again, without a second one being built
 
 #### Scenario: Sign-in during the pull-back
 

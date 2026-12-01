@@ -86,3 +86,13 @@ Approved by João on 2026-11-30 over local previews (design D15). The Red was ru
 - [x] 9.4 Refactor review: the optional refactor was waived with João's authorization (2026-11-30)
 - [ ] 9.5 Evidence: captures of the real build compared with the approved preview (rest at 1440 × 900 and 390 × 844, connected, parallax corners, static fallback, wordmark over the reference) and the clearance, aim and release measurements repeated
 - [ ] 9.6 Run `pnpm format:check`, `pnpm verify` (typecheck, lint, tests, strict OpenSpec validation, skills check), `pnpm test:coverage`, `pnpm build` and `pnpm test:e2e`, evaluate the ADR again and update the change document
+
+## 10. Adjustment: transitions of the final preview
+
+Approved by João on 2026-11-30 (design D16), in a single cycle: tests first and seen failing, with no pause between phases.
+
+- [x] 10.1 SDD: record the loading stage, the dark cover after "Sair", the kept scene and the longer pull-back in the spec, design, task and proposal; keep the sign-in flash unchanged
+- [x] 10.2 Red: tests for the stage states, the painted report, the kept scene (reuse, single instance, lost context, StrictMode, other arrivals), the dark cover timings and the pull-back of 1,000 ms; record the failures
+- [x] 10.3 Green
+- [x] 10.4 Refactor review: the optional refactor was waived with João's authorization (2026-11-30)
+- [ ] 10.5 Run the gates, update ADR-0005 and the change document

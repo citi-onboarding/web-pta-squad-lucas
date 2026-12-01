@@ -9,7 +9,7 @@ The sign-in screen delivered by `s1-04-web-authentication` is a plain form. The 
 - **Own field validation (BREAKING):** the form stops relying on browser validation. It shows its own messages, marks the invalid field and moves focus to it.
 - **Rejected credentials:** the message becomes "E-mail ou senha incorretos. Confira os dados e tente novamente.", the password is cleared and marked invalid, and the email is kept.
 - **Kept from F01:** "Entrando…" with the button disabled, the `400`, `429`, connection and server reasons, identity and sign-out failures, the "Senha criada" notice and every identity, destination, menu and sign-out rule.
-- **3D illustration:** a decorative real-time scene (idle floating, mouse parallax, occasional discharges). A static illustration is shown while it loads and whenever 3D is unavailable. It never blocks or delays signing in.
+- **3D illustration:** a decorative real-time scene (idle floating, mouse parallax, occasional discharges). Only the stage background and brand are shown while it loads; a static illustration appears whenever 3D is unavailable. It never blocks or delays signing in.
 - **Connection sequence:** after the server accepts the credentials, the plug aligns, plugs in, discharges and a light flash covers the screen. The role destination is revealed under the flash, and the reveal waits for the identity check of the destination, up to a limit.
 - **Return after "Sair":** the sign-in screen shows the plug pulling back from the socket.
 - **Reduced motion, narrow screens and fallback:** no intro, floating, parallax, discharges or flash; a compact scene above the form at narrow widths.
