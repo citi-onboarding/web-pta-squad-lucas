@@ -74,13 +74,27 @@ Read [docs/architecture.md](docs/architecture.md) for the rules and [docs/boiler
 
 All frontend environment values are public and embedded during `vite build`:
 
-| Variable        | Default                 | Purpose                        |
-| --------------- | ----------------------- | ------------------------------ |
-| `VITE_APP_NAME` | `Vite Boilerplate`      | Browser title and display name |
-| `VITE_APP_URL`  | `http://localhost:5173` | Public application URL         |
-| `VITE_API_URL`  | `http://localhost:3001` | pta-api base URL (no path)     |
+| Variable         | Default                 | Purpose                                          |
+| ---------------- | ----------------------- | ------------------------------------------------ |
+| `VITE_APP_NAME`  | `Vite Boilerplate`      | Browser title and display name                   |
+| `VITE_APP_URL`   | `http://localhost:5173` | Public application URL                           |
+| `VITE_API_URL`   | `http://localhost:3001` | pta-api base URL (no path)                       |
+| `VITE_DEMO_MODE` | unset                   | Only `true` builds the demonstration (see below) |
 
 Never store secrets in `VITE_*` variables. Private keys, privileged credentials, HTTP-only cookie handling, and other protected behavior belong in the backend.
+
+### Demonstration build
+
+To show the portal without a backend, build it with the public setting `VITE_DEMO_MODE`:
+
+```bash
+VITE_DEMO_MODE=true pnpm exec vite build --outDir dist-demo
+pnpm exec vite preview --outDir dist-demo
+```
+
+Below the sign-in form, "Modo demonstração" offers four fictitious people with no password. The session is simulated in the tab, nothing calls the API, and the pages are shown as under construction. Because it cannot sign anyone in against the API, never publish this build as the real portal.
+
+The setting is read at build time. A build without `VITE_DEMO_MODE=true` contains none of the demo: `pnpm check:demo-free` verifies `dist/` and runs in CI. `node scripts/check-demo-bundle.mjs dist-demo --expect-demo` is its control on a demo build.
 
 ## API and server state
 
