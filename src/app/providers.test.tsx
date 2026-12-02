@@ -6,6 +6,7 @@ import { env } from "@/shared/lib/env/env";
 import { server } from "@/shared/testing/msw/server";
 
 import { AppProviders } from "./providers";
+import { signInHeading } from "./testing/router-harness";
 
 describe("AppProviders", () => {
   it("composes routing and server-state providers", async () => {
@@ -21,7 +22,7 @@ describe("AppProviders", () => {
     render(<AppProviders />);
 
     expect(
-      await screen.findByRole("heading", { name: "Entrar no portal" }),
+      await screen.findByRole("heading", { name: signInHeading }),
     ).toBeInTheDocument();
   });
 });

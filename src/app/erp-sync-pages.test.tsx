@@ -12,6 +12,7 @@ import {
   handleSession,
   renderAt,
   unauthorized,
+  signInHeading,
 } from "./testing/router-harness";
 
 const RUNS_URL = apiUrl("api/v1/sync/runs");
@@ -65,7 +66,7 @@ describe("ERP sync badge on signed-in pages", () => {
     renderAt("/entrar");
 
     expect(
-      await screen.findByRole("heading", { name: "Entrar no portal" }),
+      await screen.findByRole("heading", { name: signInHeading }),
     ).toBeInTheDocument();
     expect(screen.queryByText(SYNCED_MESSAGE)).toBeNull();
   });

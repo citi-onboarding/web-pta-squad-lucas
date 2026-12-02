@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { useEffect } from "react";
 import type { ReactNode } from "react";
 import { Navigate } from "react-router-dom";
 
@@ -6,6 +7,7 @@ import { identityQueryOptions } from "@/features/auth/queries/identity-query";
 import type { User } from "@/features/auth/types/user";
 
 import { getApiClient } from "../api-client";
+import { useConnectionTransition } from "../connection-transition-context";
 import { IdentityFailure } from "./identity-failure";
 
 type RequireIdentityProps = {
@@ -24,6 +26,14 @@ export function RequireIdentity({ children }: RequireIdentityProps) {
     ...identityQueryOptions(getApiClient()),
     refetchOnMount: "always",
   });
+
+  const { settle } = useConnectionTransition();
+  const isDecided = isFetchedAfterMount && (Boolean(error) || isSuccess);
+
+  // The first decision of this page releases a cover that waits for it.
+  useEffect(() => {
+    if (isDecided) settle();
+  }, [isDecided, settle]);
 
   if (!isFetchedAfterMount) {
     return null;

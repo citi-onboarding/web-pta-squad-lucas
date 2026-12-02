@@ -87,7 +87,7 @@ test("does not show the sync status on the sign-in screen", async ({
   await page.goto("/entrar");
 
   await expect(
-    page.getByRole("heading", { name: "Entrar no portal" }),
+    page.getByRole("heading", { name: "Bem-vindo(a) de volta" }),
   ).toBeVisible();
   await expect(page.getByText(/Sincronizado com o ERP/)).toHaveCount(0);
 });

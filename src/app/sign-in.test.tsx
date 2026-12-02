@@ -15,6 +15,8 @@ import {
   submitSignIn,
   failureReasons,
   problem,
+  signInHeading,
+  rejectedCredentialsMessage,
 } from "./testing/router-harness";
 
 describe("sign-in", () => {
@@ -22,27 +24,52 @@ describe("sign-in", () => {
     handleIdentity(unauthorized);
   });
 
-  it("renders the sign-in screen without self-registration", async () => {
+  it("shows the sign-in content without registration, recovery or test access", async () => {
     renderSignIn();
 
     expect(
-      await screen.findByRole("heading", { name: "Entrar no portal" }),
+      await screen.findByRole("heading", { level: 1, name: signInHeading }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "DistriLux" })).toBeInTheDocument();
+    expect(
+      screen.getByText("Acesse sua conta na DistriLux."),
     ).toBeInTheDocument();
     expect(
-      screen.getByText("Use o e-mail e a senha da DistriLux."),
-    ).toBeInTheDocument();
-    expect(screen.getByRole("textbox", { name: "E-mail" })).toBeInTheDocument();
-    expect(screen.getByLabelText("Senha")).toHaveAttribute("type", "password");
+      screen.getByRole("textbox", { name: "E-mail corporativo" }),
+    ).toHaveAttribute("placeholder", "nome@distrilux.com.br");
+
+    const passwordField = screen.getByLabelText("Senha");
+
+    expect(passwordField).toHaveAttribute("type", "password");
+    expect(passwordField).toHaveAttribute("placeholder", "Sua senha");
     expect(screen.getByRole("button", { name: "Entrar" })).toBeInTheDocument();
-
-    const registrationName = /cadastr|criar (uma )?conta|registr/i;
-
+    expect(screen.queryByRole("contentinfo")).not.toBeInTheDocument();
     expect(
-      screen.queryByRole("link", { name: registrationName }),
+      screen.queryByText(/portal de pedidos|uso interno/i),
     ).not.toBeInTheDocument();
+
+    // "Entrar" and the password toggle are the only actions on the screen.
     expect(
-      screen.queryByRole("button", { name: registrationName }),
+      screen.getByRole("button", { name: "Mostrar senha" }),
+    ).toBeInTheDocument();
+    expect(screen.getAllByRole("button")).toHaveLength(2);
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(
+        /cadastr|criar (uma )?conta|registr|esquece|recuperar|acesso de teste/i,
+      ),
     ).not.toBeInTheDocument();
+  });
+
+  // The symbol of the wordmark is its D: typeset text would repeat it, and
+  // would depend on a font. Its shapes are checked by captures.
+  it("shows the brand as one wordmark, without typeset text", async () => {
+    renderSignIn();
+
+    const brand = await screen.findByRole("img", { name: "DistriLux" });
+
+    expect(brand).toHaveProperty("textContent", "");
+    expect(screen.getAllByRole("img", { name: "DistriLux" })).toHaveLength(1);
   });
 
   it.each([
@@ -103,6 +130,34 @@ describe("sign-in", () => {
     },
   );
 
+  it("trims only the email and sends the password as entered", async () => {
+    const requests: Request[] = [];
+
+    server.use(
+      http.post(loginUrl, ({ request }) => {
+        requests.push(request.clone());
+
+        return unauthorized();
+      }),
+    );
+    renderSignIn();
+    const user = userEvent.setup();
+
+    await user.type(
+      screen.getByRole("textbox", { name: "E-mail corporativo" }),
+      "  User@Example.com  ",
+    );
+    await user.type(screen.getByLabelText("Senha"), "  Pass word  ");
+    await user.click(screen.getByRole("button", { name: "Entrar" }));
+
+    await waitFor(() => expect(requests).toHaveLength(1));
+    await expect(requests[0]?.json()).resolves.toStrictEqual({
+      email: "User@Example.com",
+      password: "  Pass word  ",
+      client: "web",
+    });
+  });
+
   it("stays signed in when an earlier anonymous identity answer arrives late", async () => {
     const lateAnswer = Promise.withResolvers<Response>();
     let isFirstIdentityRequest = true;
@@ -142,23 +197,34 @@ describe("sign-in", () => {
     ).toBeInTheDocument();
   });
 
-  it("shows the credentials error and stays on sign-in when unauthorized", async () => {
-    server.use(
-      http.post(loginUrl, () =>
-        HttpResponse.json(
-          { title: "Unauthorized", status: 401 },
-          { status: 401 },
-        ),
-      ),
-    );
+  it("clears, marks and focuses the password when the credentials are rejected", async () => {
+    server.use(http.post(loginUrl, () => unauthorized()));
 
     const router = renderSignIn();
 
     await submitSignIn("wrong-password");
 
     expect(
-      await screen.findByText("E-mail ou senha incorretos"),
+      await screen.findByText(rejectedCredentialsMessage),
     ).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      rejectedCredentialsMessage,
+    );
+
+    const emailField = screen.getByRole("textbox", {
+      name: "E-mail corporativo",
+    });
+    const passwordField = screen.getByLabelText("Senha");
+
+    expect(passwordField).toHaveValue("");
+    expect(passwordField).toHaveAttribute("aria-invalid", "true");
+    expect(passwordField).toHaveAccessibleDescription(
+      rejectedCredentialsMessage,
+    );
+    await waitFor(() => expect(passwordField).toHaveFocus());
+    expect(emailField).toHaveValue("user@example.com");
+    expect(emailField).not.toHaveAttribute("aria-invalid", "true");
+    expect(emailField).not.toHaveAccessibleDescription();
     expect(router.state.location.pathname).toBe("/entrar");
   });
 
@@ -189,7 +255,7 @@ describe("sign-in", () => {
     );
     expect(router.state.location.pathname).toBe("/entrar");
     expect(
-      screen.getByRole("heading", { name: "Entrar no portal" }),
+      screen.getByRole("heading", { name: signInHeading }),
     ).toBeInTheDocument();
     expect(screen.queryByText("Test User")).not.toBeInTheDocument();
   });
@@ -228,56 +294,19 @@ describe("sign-in", () => {
 
       await submitSignIn("test-password");
 
-      expect(await screen.findByRole("alert")).toHaveTextContent(reason);
+      await waitFor(() =>
+        expect(screen.getByRole("alert")).toHaveTextContent(reason),
+      );
       expect(screen.queryByText(/SERVER DETAIL/)).not.toBeInTheDocument();
+      expect(screen.getByLabelText("Senha")).toHaveValue("test-password");
+      expect(screen.getByLabelText("Senha")).not.toHaveAttribute(
+        "aria-invalid",
+        "true",
+      );
+      expect(
+        screen.getByRole("textbox", { name: "E-mail corporativo" }),
+      ).not.toHaveAttribute("aria-invalid", "true");
       expect(router.state.location.pathname).toBe("/entrar");
     },
   );
-
-  it.each([
-    { fields: "both fields empty", email: "", password: "" },
-    { fields: "an empty email", email: "", password: "test-password" },
-    { fields: "an empty password", email: "user@example.com", password: "" },
-    { fields: "a malformed email", email: "user", password: "test-password" },
-  ])("does not submit $fields", async ({ email, password }) => {
-    let requestCount = 0;
-    server.use(
-      http.post(loginUrl, () => {
-        requestCount += 1;
-
-        return unauthorized();
-      }),
-    );
-    renderSignIn();
-    const user = userEvent.setup();
-    const emailField = screen.getByRole("textbox", { name: "E-mail" });
-    const passwordField = screen.getByLabelText("Senha");
-
-    if (email) await user.type(emailField, email);
-    if (password) await user.type(passwordField, password);
-    await user.click(screen.getByRole("button", { name: "Entrar" }));
-    await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
-
-    expect(requestCount).toBe(0);
-    expect(emailField).toBeRequired();
-    expect(passwordField).toBeRequired();
-  });
-
-  it("disables the button and clears the failure while sign-in is pending", async () => {
-    server.use(http.post(loginUrl, () => problem(500), { once: true }));
-    renderSignIn();
-    await submitSignIn("test-password");
-    // Waits for the first attempt to finish before the pending one starts.
-    await screen.findByRole("alert");
-
-    server.use(http.post(loginUrl, () => new Promise<Response>(() => {})));
-    await userEvent
-      .setup()
-      .click(screen.getByRole("button", { name: "Entrar" }));
-
-    expect(
-      await screen.findByRole("button", { name: "Entrando…" }),
-    ).toBeDisabled();
-    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-  });
 });

@@ -15,6 +15,7 @@ import {
   handleIdentity,
   renderAt,
   unauthorized,
+  signInHeading,
 } from "./testing/router-harness";
 
 const lookupUrl = new URL(
@@ -213,7 +214,7 @@ describe("Password creation", () => {
     await fillPasswords(validPassword);
 
     expect(
-      await screen.findByRole("heading", { name: "Entrar no portal" }),
+      await screen.findByRole("heading", { name: signInHeading }),
     ).toBeVisible();
     expect(requests.accept).toEqual([{ token, password: validPassword }]);
     expect(router.state.location.pathname).toBe("/entrar");
@@ -296,7 +297,7 @@ describe("Sign-in after password creation", () => {
     const router = openInvitation();
 
     await fillPasswords(validPassword);
-    await screen.findByRole("heading", { name: "Entrar no portal" });
+    await screen.findByRole("heading", { name: signInHeading });
 
     return router;
   }
@@ -307,9 +308,9 @@ describe("Sign-in after password creation", () => {
     expect(
       await screen.findByText("Senha criada. Entre com seu e-mail e senha."),
     ).toBeVisible();
-    expect(screen.getByRole("textbox", { name: "E-mail" })).toHaveValue(
-      invitedEmail,
-    );
+    expect(
+      screen.getByRole("textbox", { name: "E-mail corporativo" }),
+    ).toHaveValue(invitedEmail);
     expect(screen.getByLabelText("Senha")).toHaveValue("");
   });
 
@@ -331,13 +332,15 @@ describe("Sign-in after password creation", () => {
     );
 
     expect(
-      await screen.findByRole("heading", { name: "Entrar no portal" }),
+      await screen.findByRole("heading", { name: signInHeading }),
     ).toBeVisible();
     await waitFor(() =>
       expect(
         screen.queryByText("Senha criada. Entre com seu e-mail e senha."),
       ).not.toBeInTheDocument(),
     );
-    expect(screen.getByRole("textbox", { name: "E-mail" })).toHaveValue("");
+    expect(
+      screen.getByRole("textbox", { name: "E-mail corporativo" }),
+    ).toHaveValue("");
   });
 });

@@ -15,6 +15,8 @@ import {
   renderAt,
   failureReasons,
   problem,
+  signInHeading,
+  expectNoAlertText,
 } from "./testing/router-harness";
 
 describe("session identity", () => {
@@ -26,7 +28,7 @@ describe("session identity", () => {
     const router = renderAt("/");
 
     expect(
-      await screen.findByRole("heading", { name: "Entrar no portal" }),
+      await screen.findByRole("heading", { name: signInHeading }),
     ).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/entrar");
   });
@@ -38,7 +40,7 @@ describe("session identity", () => {
 
       expectNoInternalContent();
       expect(
-        await screen.findByRole("heading", { name: "Entrar no portal" }),
+        await screen.findByRole("heading", { name: signInHeading }),
       ).toBeInTheDocument();
       expect(router.state.location.pathname).toBe("/entrar");
       expectNoInternalContent();
@@ -213,8 +215,8 @@ describe("session identity", () => {
     await waitFor(() => expect(queryClient.isFetching()).toBe(0));
 
     expect(
-      screen.getByRole("heading", { name: "Entrar no portal" }),
+      screen.getByRole("heading", { name: signInHeading }),
     ).toBeInTheDocument();
-    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expectNoAlertText();
   });
 });
