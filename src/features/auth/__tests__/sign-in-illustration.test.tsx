@@ -343,7 +343,7 @@ describe("sign-in illustration", () => {
       .click(screen.getByRole("button", { name: "Entrar" }));
     await screen.findByText("Informe seu e-mail corporativo.");
     await signIn("wrong-password");
-    await screen.findByText(/E-mail ou senha incorretos\./);
+    await screen.findByText("E-mail ou senha incorretos");
 
     expect(scene.loadScene).toHaveBeenCalledTimes(1);
     expect(scene.createScene).toHaveBeenCalledTimes(1);
@@ -470,7 +470,7 @@ describe("sign-in illustration while signing in", () => {
     await waitFor(() => expect(busyCalls(scene).at(-1)).toBe(true));
 
     await act(async () => answer.reject(rejected()));
-    await screen.findByText(/E-mail ou senha incorretos\./);
+    await screen.findByText("E-mail ou senha incorretos");
     await waitFor(() => expect(busyCalls(scene).at(-1)).toBe(false));
     expect(scene.createScene).toHaveBeenCalledTimes(1);
   });

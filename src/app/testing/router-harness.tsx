@@ -44,8 +44,7 @@ export const failureReasons = {
 
 export const signInHeading = "Bem-vindo(a) de volta";
 
-export const rejectedCredentialsMessage =
-  "E-mail ou senha incorretos. Confira os dados e tente novamente.";
+export const rejectedCredentialsMessage = "E-mail ou senha incorretos";
 
 // An empty live region may stay mounted, so only its content matters.
 export function expectNoAlertText() {

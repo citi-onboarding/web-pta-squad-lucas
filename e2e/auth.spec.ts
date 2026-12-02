@@ -246,7 +246,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       await submit.click();
 
       await expect(page.getByRole("alert")).toHaveText(
-        "E-mail ou senha incorretos. Confira os dados e tente novamente.",
+        "E-mail ou senha incorretos",
       );
       await expect(password).toHaveValue("");
       await expect(password).toBeFocused();

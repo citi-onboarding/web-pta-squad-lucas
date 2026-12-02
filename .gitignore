@@ -17,7 +17,6 @@
 
 # production
 /dist
-/dist-demo
 
 # misc
 .DS_Store

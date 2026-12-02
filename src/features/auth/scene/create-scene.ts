@@ -35,7 +35,7 @@ function disposeMeshes(root: T.Object3D) {
 export function createScene(
   stage: HTMLElement,
   canvas: HTMLCanvasElement,
-  { startsConnected = false }: { startsConnected?: boolean } = {},
+  options: { startsConnected?: boolean } = {},
 ): SceneController {
   const R = new T.WebGLRenderer({
     canvas,
@@ -43,6 +43,21 @@ export function createScene(
     powerPreference: "high-performance",
   });
 
+  try {
+    return buildScene(R, stage, options);
+  } catch (error) {
+    // The static image takes over; the context must not outlive the scene.
+    R.dispose();
+    R.forceContextLoss();
+    throw error;
+  }
+}
+
+function buildScene(
+  R: T.WebGLRenderer,
+  stage: HTMLElement,
+  { startsConnected = false }: { startsConnected?: boolean },
+): SceneController {
   R.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
   R.outputColorSpace = T.SRGBColorSpace;
   R.toneMapping = T.ACESFilmicToneMapping;

@@ -123,6 +123,12 @@ Kept outside the repository; Chromium with software WebGL and a simulated API.
 - Five sign-in and sign-out cycles left no stage listener, observer, live WebGL context, canvas or frame request. Each released context kept 4 textures and 1 program without a delete call, as before the connection stages.
 - Earlier stages were compared with captures 01 to 06; the cable curvature of capture 05 differs and was not explained.
 
+### Pull request review fix (2026-12-02)
+
+- A failure while building the 3D scene after the renderer exists now releases the WebGL context before the static image takes over. `src/features/auth/__tests__/create-scene-failure.test.ts` failed before the fix (the renderer was released 0 times) and passes after it.
+
+- Rejected credentials show the exact PRD text "E-mail ou senha incorretos" again, as in `s1-04-web-authentication` and the manager app. Five unit tests failed with the prototype's longer message before the fix. After it, `pnpm test` passed 463 of 464 (the failure is an empty, untracked skills folder on that workstation) and `pnpm exec playwright test e2e/auth.spec.ts e2e/sign-in-reveal.spec.ts` passed 32 tests.
+
 ### Not verified
 
 - Fluidity and GPU cost in a visible window on a desktop GPU, and anything on a phone (task 6.5, still open).

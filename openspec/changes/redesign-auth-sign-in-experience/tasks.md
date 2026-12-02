@@ -96,3 +96,22 @@ Approved by João on 2026-11-30 (design D16), in a single cycle: tests first and
 - [x] 10.3 Green
 - [x] 10.4 Refactor review: the optional refactor was waived with João's authorization (2026-11-30)
 - [x] 10.5 Run the gates, update ADR-0005 and the change document
+
+## 11. Pull request review fix (2026-12-02)
+
+Found by the pull request review (F-05). Red and Green were run as separate phases with confirmation.
+
+- [x] 11.1 Red: a test where building the scene fails after the renderer exists (`src/features/auth/__tests__/create-scene-failure.test.ts`); it failed because the WebGL context was never released
+- [x] 11.2 Green: `createScene` builds the rest of the scene inside a `try`; on failure it disposes the renderer and forces its context loss before rethrowing, so the static image still takes over
+- [x] 11.3 Refactor review: skipped; the change only moves the body into `buildScene`
+- [x] 11.4 Run typecheck, lint, the tests and the sign-in end-to-end tests, and update the change document
+
+## 12. Pull request review fix: rejected credentials message (2026-12-02)
+
+Found by the pull request review (F-02). The PRD fixes the exact text "E-mail ou senha incorretos", which the earlier `s1-04-web-authentication` spec and the manager app also use. Red and Green were run as separate phases with confirmation.
+
+- [x] 12.1 SDD: proposal, delta spec and task use the PRD text
+- [x] 12.2 Red: the unit and end-to-end tests expect the exact text; five unit tests failed because the screen showed the prototype's longer message
+- [x] 12.3 Green: the rejected message is "E-mail ou senha incorretos"
+- [x] 12.4 Refactor review: skipped; the change is one string
+- [x] 12.5 Run typecheck, lint, the tests and the sign-in end-to-end tests, and update the change document

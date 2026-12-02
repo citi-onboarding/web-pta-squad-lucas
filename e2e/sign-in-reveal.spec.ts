@@ -3,8 +3,7 @@ import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
 const illustrationName = "Ilustração: plugue DistriLux diante de uma tomada";
-const rejected =
-  "E-mail ou senha incorretos. Confira os dados e tente novamente.";
+const rejected = "E-mail ou senha incorretos";
 
 const user = {
   id: "3f0c8a52-6d1e-4b7a-9c43-2a5e8f1b7d90",

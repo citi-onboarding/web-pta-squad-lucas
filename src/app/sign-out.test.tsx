@@ -73,6 +73,19 @@ describe("sign-out", () => {
       ).not.toBeInTheDocument();
     },
   );
+  it("sends one sign-out request when Sair is clicked twice", async () => {
+    const { session } = handleSession("ADMIN");
+    const signOutRequests = endSessionOnSignOut(session);
+    const router = renderAt("/usuarios");
+    const user = userEvent.setup();
+    const signOutButton = await screen.findByRole("button", { name: "Sair" });
+
+    await user.click(signOutButton);
+    await user.click(signOutButton);
+
+    await expectSignedOut(router);
+    expect(signOutRequests).toHaveLength(1);
+  });
   it("keeps internal pages protected when going back after sign-out", async () => {
     const { session } = handleSession("ADMIN");
     endSessionOnSignOut(session);

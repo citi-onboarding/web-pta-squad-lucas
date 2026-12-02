@@ -101,20 +101,3 @@ for (const width of [1440, 900, 390]) {
     });
   }
 }
-
-test("offers no demo in the normal build", async ({ page }) => {
-  await page.route("**/api/v1/**", (route) =>
-    route.fulfill({
-      status: 401,
-      headers: {
-        "access-control-allow-origin": new URL(page.url()).origin,
-        "access-control-allow-credentials": "true",
-      },
-      json: { title: "Unauthorized", status: 401 },
-    }),
-  );
-  await page.goto("/entrar");
-
-  await expect(page.getByRole("button", { name: "Entrar" })).toBeVisible();
-  await expect(page.getByRole("switch")).toHaveCount(0);
-});

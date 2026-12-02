@@ -65,7 +65,6 @@ export default defineConfig([
   },
   globalIgnores([
     "dist/**",
-    "dist-demo/**",
     "coverage/**",
     "playwright-report/**",
     "test-results/**",

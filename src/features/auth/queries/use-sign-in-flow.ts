@@ -19,7 +19,7 @@ const failureMessages: Record<
   "empty-email": "Informe seu e-mail corporativo.",
   "malformed-email": "Digite um e-mail válido, como nome@distrilux.com.br.",
   "empty-password": "Informe sua senha.",
-  rejected: "E-mail ou senha incorretos. Confira os dados e tente novamente.",
+  rejected: "E-mail ou senha incorretos",
 };
 
 type UseSignInFlowOptions = {
@@ -102,11 +102,5 @@ export function useSignInFlow({
     message,
     handleEdit: () => dispatch({ type: "edit" }),
     handleSubmit,
-    signInAs(email: string) {
-      if (flow.phase === "busy") return;
-
-      dispatch({ type: "submit", failure: null });
-      send({ email, password: "" });
-    },
   };
 }

@@ -31,7 +31,7 @@ The system SHALL offer a sign-in screen with the brand "DistriLux", the heading 
 
 ### Requirement: Sign-in with email and password
 
-The system SHALL submit the email and password as entered, identifying itself as the web client, except that the email field removes leading and trailing whitespace. A wrong password and an unknown email MUST both show "E-mail ou senha incorretos. Confira os dados e tente novamente.", clear the password field, mark it as invalid, move focus to it and keep the email. A response that does not match the agreed contract MUST NOT sign the user in.
+The system SHALL submit the email and password as entered, identifying itself as the web client, except that the email field removes leading and trailing whitespace. A wrong password and an unknown email MUST both show "E-mail ou senha incorretos", clear the password field, mark it as invalid, move focus to it and keep the email. A response that does not match the agreed contract MUST NOT sign the user in.
 
 #### Scenario: Successful sign-in
 
@@ -46,7 +46,7 @@ The system SHALL submit the email and password as entered, identifying itself as
 #### Scenario: Rejected credentials
 
 - **WHEN** the server rejects the credentials as unauthorized
-- **THEN** "E-mail ou senha incorretos. Confira os dados e tente novamente." is shown, the password field is empty, marked invalid and focused, the email is kept and the visitor stays on the sign-in screen
+- **THEN** "E-mail ou senha incorretos" is shown, the password field is empty, marked invalid and focused, the email is kept and the visitor stays on the sign-in screen
 
 #### Scenario: Invalid success response
 

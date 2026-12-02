@@ -158,9 +158,6 @@ describe("internal page frame", () => {
       await expect.poll(() => requests.length).toBeGreaterThan(0);
       expect(screen.queryByText(underConstruction)).not.toBeInTheDocument();
       expect(await screen.findByText(erpStatus)).toBeInTheDocument();
-      expect(
-        screen.queryByRole("switch", { name: "Modo demonstração" }),
-      ).not.toBeInTheDocument();
     },
   );
 });
