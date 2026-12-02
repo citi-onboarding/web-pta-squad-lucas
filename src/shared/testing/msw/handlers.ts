@@ -15,4 +15,8 @@ export const handlers: HttpHandler[] = [
         erpAvailable: true,
       }),
   ),
+  http.get(
+    new URL("api/v1/overdue-customers", `${env.VITE_API_URL}/`).toString(),
+    () => HttpResponse.json({ sellers: [], items: [] }),
+  ),
 ];
