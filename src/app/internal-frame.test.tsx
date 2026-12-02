@@ -1,0 +1,163 @@
+import { screen, within } from "@testing-library/react";
+import { http, HttpResponse } from "msw";
+import { describe, expect, it } from "vitest";
+
+import { server } from "@/shared/testing/msw/server";
+import { apiUrl } from "@/shared/testing/test-api-client";
+
+import {
+  buildUser,
+  clickSignOut,
+  handleIdentity,
+  handleSignOut,
+  problem,
+  renderAt,
+} from "./testing/router-harness";
+
+const underConstruction = "Em construção";
+const explanation = "Esta tela ainda não faz parte da entrega atual.";
+const erpStatus = "Sincronizado com o ERP em 27/11/2026 14:05";
+
+const signInAs = (role: string) =>
+  handleIdentity(() => HttpResponse.json(buildUser(role)));
+
+const menu = () => screen.findByRole("navigation", { name: "Menu principal" });
+
+describe("internal page frame", () => {
+  it.each([
+    {
+      role: "SELLER",
+      path: "/clientes",
+      current: "Clientes",
+      title: "Vendedor",
+    },
+    {
+      role: "MANAGER",
+      path: "/painel",
+      current: "Painel do comercial",
+      title: "Gerente",
+    },
+    {
+      role: "FINANCE",
+      path: "/financeiro/fila",
+      current: "Fila do financeiro",
+      title: "Financeiro",
+    },
+    {
+      role: "ADMIN",
+      path: "/carga",
+      current: "Carga do histórico",
+      title: "Administrador",
+    },
+  ])(
+    "frames a $role page with the brand, current entry, name and role",
+    async ({ role, path, current, title }) => {
+      signInAs(role);
+      renderAt(path);
+
+      const nav = await menu();
+
+      expect(within(nav).getByRole("link", { name: current })).toHaveAttribute(
+        "aria-current",
+        "page",
+      );
+      expect(
+        within(nav)
+          .getAllByRole("link")
+          .filter((link) => link.hasAttribute("aria-current")),
+      ).toHaveLength(1);
+      expect(
+        screen.getByRole("img", { name: "DistriLux" }),
+      ).toBeInTheDocument();
+      expect(screen.getByText("Test User")).toBeInTheDocument();
+      expect(screen.getByText(title, { selector: "span" })).toBeInTheDocument();
+    },
+  );
+
+  it("frames the refusal of a page the role may not open", async () => {
+    signInAs("SELLER");
+    renderAt("/usuarios");
+
+    expect(
+      await screen.findByText("Você não tem acesso a esta página"),
+    ).toBeInTheDocument();
+    expect(await menu()).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "DistriLux" })).toBeInTheDocument();
+  });
+
+  it("reports a failed sign-out inside the frame", async () => {
+    signInAs("SELLER");
+    handleSignOut(() => problem(500));
+    renderAt("/clientes");
+    await menu();
+    await clickSignOut();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Não foi possível sair. Você continua conectado.",
+    );
+    expect(screen.getByText("Test User")).toBeInTheDocument();
+  });
+
+  it.each([
+    { role: "SELLER", path: "/clientes", title: "Clientes" },
+    { role: "MANAGER", path: "/painel", title: "Painel do comercial" },
+    { role: "ADMIN", path: "/carga", title: "Carga do histórico" },
+  ])(
+    "shows $path under construction, under the ERP status",
+    async ({ role, path, title }) => {
+      signInAs(role);
+      renderAt(path);
+
+      expect(
+        await screen.findByRole("heading", { name: title }),
+      ).toBeInTheDocument();
+      expect(screen.getByText(underConstruction)).toBeInTheDocument();
+      expect(screen.getByText(explanation)).toBeInTheDocument();
+      expect(await screen.findByText(erpStatus)).toBeInTheDocument();
+    },
+  );
+
+  // Regression coverage: the features keep working inside the frame.
+  it.each([
+    {
+      role: "ADMIN",
+      path: "/usuarios",
+      heading: "Usuários",
+      endpoint: "api/v1/users",
+    },
+    {
+      role: "MANAGER",
+      path: "/contratos",
+      heading: "Contratos de fornecimento",
+      endpoint: "api/v1/contracts",
+    },
+    {
+      role: "ADMIN",
+      path: "/sincronizacao",
+      heading: "Sincronização com o ERP",
+      endpoint: "api/v1/sync/runs",
+    },
+  ])(
+    "keeps the feature of $path in the real portal",
+    async ({ role, path, heading, endpoint }) => {
+      const requests: Request[] = [];
+
+      signInAs(role);
+      server.use(
+        http.get(apiUrl(endpoint), ({ request }) => {
+          requests.push(request.clone());
+
+          return HttpResponse.json([]);
+        }),
+      );
+      renderAt(path);
+
+      expect(
+        await screen.findByRole("heading", { name: heading }),
+      ).toBeInTheDocument();
+      await expect.poll(() => requests.length).toBeGreaterThan(0);
+      expect(screen.queryByText(underConstruction)).not.toBeInTheDocument();
+      expect(await screen.findByText(erpStatus)).toBeInTheDocument();
+    },
+  );
+});

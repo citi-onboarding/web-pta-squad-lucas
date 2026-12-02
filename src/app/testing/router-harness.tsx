@@ -9,6 +9,7 @@ import { env } from "@/shared/lib/env/env";
 import { createQueryClient } from "@/shared/lib/query/create-query-client";
 import { server } from "@/shared/testing/msw/server";
 
+import { ConnectionTransitionProvider } from "../connection-transition";
 import { routes } from "../router";
 
 export const loginUrl = new URL(
@@ -40,6 +41,17 @@ export const failureReasons = {
   server:
     "O servidor não conseguiu responder corretamente. Tente novamente em instantes.",
 };
+
+export const signInHeading = "Bem-vindo(a) de volta";
+
+export const rejectedCredentialsMessage = "E-mail ou senha incorretos";
+
+// An empty live region may stay mounted, so only its content matters.
+export function expectNoAlertText() {
+  const alerts = screen.queryAllByRole("alert");
+
+  expect(alerts.map((alert) => alert.textContent).join("")).toBe("");
+}
 
 export function problem(status: number) {
   return HttpResponse.json(
@@ -113,7 +125,7 @@ export async function expectSignedOut(
   router: ReturnType<typeof createMemoryRouter>,
 ) {
   expect(
-    await screen.findByRole("heading", { name: "Entrar no portal" }),
+    await screen.findByRole("heading", { name: signInHeading }),
   ).toBeInTheDocument();
   expect(router.state.location.pathname).toBe("/entrar");
   expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
@@ -133,7 +145,9 @@ export function renderAt(path: string, queryClient = createQueryClient()) {
 
   render(
     <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
+      <ConnectionTransitionProvider>
+        <RouterProvider router={router} />
+      </ConnectionTransitionProvider>
     </QueryClientProvider>,
   );
 
@@ -150,7 +164,7 @@ export async function submitSignIn(password: string) {
   const user = userEvent.setup();
 
   await user.type(
-    screen.getByRole("textbox", { name: "E-mail" }),
+    screen.getByRole("textbox", { name: "E-mail corporativo" }),
     "user@example.com",
   );
   await user.type(screen.getByLabelText("Senha"), password);

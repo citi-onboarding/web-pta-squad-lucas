@@ -15,6 +15,7 @@ import {
   handleSession,
   renderAt,
   unauthorized,
+  signInHeading,
 } from "./testing/router-harness";
 
 const lookupUrl = new URL(
@@ -92,12 +93,10 @@ async function createPassword() {
 
 async function expectSignInWithNotice() {
   expect(await screen.findByText(notice)).toBeVisible();
+  expect(screen.getByRole("heading", { name: signInHeading })).toBeVisible();
   expect(
-    screen.getByRole("heading", { name: "Entrar no portal" }),
-  ).toBeVisible();
-  expect(screen.getByRole("textbox", { name: "E-mail" })).toHaveValue(
-    invitedEmail,
-  );
+    screen.getByRole("textbox", { name: "E-mail corporativo" }),
+  ).toHaveValue(invitedEmail);
 }
 
 beforeEach(() => {
@@ -182,7 +181,7 @@ describe("Password creation ends another open session", () => {
     await waitFor(() => expect(signOutRequests).toHaveLength(1));
     expect(screen.queryByText(notice)).not.toBeInTheDocument();
     expect(
-      screen.queryByRole("heading", { name: "Entrar no portal" }),
+      screen.queryByRole("heading", { name: signInHeading }),
     ).not.toBeInTheDocument();
     expectNoInternalContent();
 
