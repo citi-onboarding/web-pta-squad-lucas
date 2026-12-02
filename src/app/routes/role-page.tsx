@@ -12,7 +12,6 @@ import { UsersRoute } from "./users-route";
 
 // The pages that have a feature. The others are under construction.
 const featurePages: Partial<Record<string, () => React.JSX.Element>> = {
-  "/painel": OverdueCustomersRoute,
   "/contratos": ContractsRoute,
   "/usuarios": UsersRoute,
   "/sincronizacao": SyncRunsRoute,
@@ -21,15 +20,21 @@ const featurePages: Partial<Record<string, () => React.JSX.Element>> = {
 export function RolePage({ path, user }: { path: string; user: User }) {
   const page = rolePages[user.role].find((entry) => entry.path === path);
   const Feature = featurePages[path];
+  const isDashboard = Boolean(page) && path === "/painel";
 
   return (
-    <AppShell banner={<LastSyncBadge apiClient={getApiClient()} />} user={user}>
+    <AppShell
+      banner={isDashboard ? null : <LastSyncBadge apiClient={getApiClient()} />}
+      user={user}
+    >
       {!page ? (
         <main className="mx-auto max-w-5xl px-4 py-10">
           <h1 className="text-2xl font-semibold">
             Você não tem acesso a esta página
           </h1>
         </main>
+      ) : isDashboard ? (
+        <OverdueCustomersRoute userName={user.name} />
       ) : Feature ? (
         <Feature />
       ) : (

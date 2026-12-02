@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Fragment, useEffect, useState } from "react";
+import type { ReactNode } from "react";
 
 import type { ApiClient } from "@/shared/lib/api/create-client";
 import { ApiError } from "@/shared/lib/api/errors";
@@ -13,7 +14,20 @@ import type { OverdueCustomer } from "../types/overdue-customer";
 type OverdueCustomersPageProps = {
   client: ApiClient;
   onUnauthorized: () => void;
+  userName?: string;
+  headerAccessory?: ReactNode;
 };
+
+function formatWelcomeGreeting(userName?: string): string {
+  const firstName = userName?.trim().split(/\s+/)[0];
+  if (!firstName) {
+    return "Painel do comercial";
+  }
+  const greeting = firstName.toLowerCase().endsWith("a")
+    ? "Bem-vinda"
+    : "Bem-vindo";
+  return `${greeting}, ${firstName}`;
+}
 
 function delayBadgeClass(daysLate: number): string {
   if (daysLate >= 25) {
@@ -53,6 +67,8 @@ function summarizeOverdueItems(items: OverdueCustomer[]) {
 export function OverdueCustomersPage({
   client,
   onUnauthorized,
+  userName,
+  headerAccessory,
 }: OverdueCustomersPageProps) {
   const [selectedSellerId, setSelectedSellerId] = useState<string>("");
   const [searchTerm, setSearchTerm] = useState<string>("");
@@ -77,6 +93,7 @@ export function OverdueCustomersPage({
   );
   const { totalOverdueCents, distinctPortfolios, topOverdue } =
     summarizeOverdueItems(visibleItems);
+  const welcomeGreeting = formatWelcomeGreeting(userName);
 
   function toggleCustomer(customerId: string) {
     setExpandedCustomerIds((current) => {
@@ -92,26 +109,40 @@ export function OverdueCustomersPage({
 
   return (
     <div>
-      <h1 className="text-2xl font-bold text-slate-900 dark:text-zinc-50">
-        Painel do comercial
-      </h1>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="sr-only">Painel do comercial</h1>
+          <p className="text-3xl font-bold tracking-tight text-[#0E1B3D] dark:text-zinc-50">
+            {welcomeGreeting}
+          </p>
+          <p className="mt-1 text-sm text-[#5B6782] dark:text-zinc-400">
+            Como está o comercial nesta semana.
+          </p>
+        </div>
+
+        {headerAccessory ? (
+          <div className="shrink-0 self-start sm:self-center">
+            {headerAccessory}
+          </div>
+        ) : null}
+      </div>
 
       <div
         aria-label="Seções do painel"
-        className="mt-4 inline-flex rounded-xl border border-slate-200 bg-white p-1 text-sm dark:border-zinc-700 dark:bg-zinc-900"
+        className="mt-5 inline-flex rounded-xl border border-slate-200 bg-white p-1 text-sm shadow-xs dark:border-zinc-700 dark:bg-zinc-900"
       >
-        <span className="px-3 py-1.5 text-slate-600 dark:text-zinc-300">
+        <span className="px-3.5 py-1.5 text-[#5B6782] dark:text-zinc-300">
           Semana
         </span>
-        <span className="rounded-lg bg-slate-900 px-3 py-1.5 font-semibold text-white dark:bg-zinc-100 dark:text-zinc-900">
+        <span className="rounded-lg bg-[#0E1B3D] px-3.5 py-1.5 font-semibold text-white">
           Clientes em atraso
         </span>
-        <span className="px-3 py-1.5 text-slate-600 dark:text-zinc-300">
+        <span className="px-3.5 py-1.5 text-[#5B6782] dark:text-zinc-300">
           Evolução mensal
         </span>
       </div>
 
-      <p className="mt-3 text-sm text-slate-600 dark:text-zinc-400">
+      <p className="mt-3 text-sm text-[#5B6782] dark:text-zinc-400">
         Clientes com títulos vencidos, do maior atraso para o menor.
       </p>
 
@@ -145,7 +176,12 @@ export function OverdueCustomersPage({
           <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div className="rounded-2xl border border-red-200 bg-red-50 p-4 dark:border-red-900 dark:bg-red-950">
               <p className="flex items-center gap-2 text-xs font-semibold text-red-800 dark:text-red-200">
-                <span className="h-2 w-2 rounded-full bg-red-600" />
+                <span
+                  aria-hidden="true"
+                  className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-red-500/15"
+                >
+                  <span className="h-2 w-2 rounded-full bg-red-500" />
+                </span>
                 Clientes em atraso
               </p>
               <p className="mt-2 text-2xl font-bold text-red-900 dark:text-red-100">
@@ -159,7 +195,12 @@ export function OverdueCustomersPage({
 
             <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 dark:border-amber-900 dark:bg-amber-950">
               <p className="flex items-center gap-2 text-xs font-semibold text-amber-900 dark:text-amber-200">
-                <span className="h-2 w-2 rounded-full bg-amber-600" />
+                <span
+                  aria-hidden="true"
+                  className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-amber-500/20"
+                >
+                  <span className="h-2 w-2 rounded-full bg-amber-500" />
+                </span>
                 Valor vencido
               </p>
               <p className="mt-2 text-2xl font-bold text-amber-950 dark:text-amber-100">
@@ -172,10 +213,15 @@ export function OverdueCustomersPage({
 
             <div className="rounded-2xl border border-indigo-200 bg-indigo-50 p-4 dark:border-indigo-900 dark:bg-indigo-950">
               <p className="flex items-center gap-2 text-xs font-semibold text-indigo-900 dark:text-indigo-200">
-                <span className="h-2 w-2 rounded-full bg-indigo-600" />
+                <span
+                  aria-hidden="true"
+                  className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-indigo-500/15"
+                >
+                  <span className="h-2 w-2 rounded-full bg-indigo-500" />
+                </span>
                 Maior atraso
               </p>
-              <p className="mt-2 text-2xl font-bold text-slate-900 dark:text-indigo-100">
+              <p className="mt-2 text-2xl font-bold text-[#0E1B3D] dark:text-indigo-100">
                 {topOverdue ? `${topOverdue.maxDaysLate} dias` : "0 dias"}
               </p>
               <p className="mt-0.5 truncate text-xs text-slate-700 dark:text-indigo-200">
@@ -184,19 +230,34 @@ export function OverdueCustomersPage({
             </div>
           </div>
 
-          <div className="mt-5 rounded-2xl border border-slate-200 bg-white shadow-xs dark:border-zinc-800 dark:bg-zinc-900">
+          <div className="mt-5 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs dark:border-zinc-800 dark:bg-zinc-900">
             <div className="flex flex-col gap-3 border-b border-slate-100 p-4 sm:flex-row sm:items-center sm:justify-between dark:border-zinc-800">
-              <input
-                aria-label="Buscar cliente"
-                className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 sm:max-w-xs dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
-                onChange={(event) => setSearchTerm(event.target.value)}
-                placeholder="Buscar cliente"
-                type="search"
-                value={searchTerm}
-              />
+              <div className="relative w-full sm:max-w-xs">
+                <svg
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#5E6A82]"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth="2"
+                  viewBox="0 0 24 24"
+                >
+                  <circle cx="11" cy="11" r="8" />
+                  <path d="m21 21-4.3-4.3" />
+                </svg>
+                <input
+                  aria-label="Buscar cliente"
+                  className="w-full rounded-xl border border-slate-200 py-2 pr-3.5 pl-10 text-sm text-[#0E1B3D] placeholder:text-[#5E6A82] dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
+                  onChange={(event) => setSearchTerm(event.target.value)}
+                  placeholder="Buscar cliente"
+                  type="search"
+                  value={searchTerm}
+                />
+              </div>
 
               <div className="flex flex-wrap items-center gap-3">
-                <span className="text-xs text-slate-500 dark:text-zinc-400">
+                <span className="text-xs text-[#5E6A82] dark:text-zinc-400">
                   {visibleItems.length}{" "}
                   {visibleItems.length === 1
                     ? "cliente com títulos vencidos"
@@ -204,7 +265,7 @@ export function OverdueCustomersPage({
                 </span>
                 <select
                   aria-label="Carteira"
-                  className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-800 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
+                  className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-[#0E1B3D] dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
                   onChange={(event) => setSelectedSellerId(event.target.value)}
                   value={selectedSellerId}
                 >
@@ -219,7 +280,7 @@ export function OverdueCustomersPage({
             </div>
 
             {visibleItems.length === 0 ? (
-              <p className="p-6 text-sm text-slate-600 dark:text-zinc-400">
+              <p className="p-6 text-sm text-[#5B6782] dark:text-zinc-400">
                 Nenhum cliente com títulos vencidos.
               </p>
             ) : (
@@ -228,7 +289,7 @@ export function OverdueCustomersPage({
                   aria-label="Clientes em atraso"
                   className="w-full min-w-xl text-left text-sm"
                 >
-                  <thead className="border-b border-slate-200 text-xs text-slate-500 dark:border-zinc-800 dark:text-zinc-400">
+                  <thead className="border-b border-slate-200 bg-[#F8FAFC] text-[12.5px] text-[#5E6A82] dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
                     <tr>
                       <th className="px-4 py-3 font-medium" scope="col">
                         Cliente
@@ -259,38 +320,38 @@ export function OverdueCustomersPage({
                       return (
                         <Fragment key={entry.customer.id}>
                           <tr
-                            className="cursor-pointer border-b border-slate-100 hover:bg-slate-50/70 dark:border-zinc-800 dark:hover:bg-zinc-800/40"
+                            className="cursor-pointer border-b border-slate-100 transition-colors hover:bg-[#FFF9F0] dark:border-zinc-800 dark:hover:bg-zinc-800/40"
                             onClick={() => toggleCustomer(entry.customer.id)}
                           >
-                            <td className="px-4 py-3">
+                            <td className="px-4 py-3.5">
                               <button
                                 aria-controls={
                                   isExpanded ? detailTableId : undefined
                                 }
                                 aria-expanded={isExpanded}
-                                className="group flex w-full flex-col text-left"
+                                className="flex w-full flex-col text-left"
                                 onClick={(event) => {
                                   event.stopPropagation();
                                   toggleCustomer(entry.customer.id);
                                 }}
                                 type="button"
                               >
-                                <span className="font-semibold text-slate-900 group-hover:underline dark:text-zinc-100">
+                                <span className="font-bold text-[#0E1B3D] dark:text-zinc-100">
                                   {entry.customer.name}
                                 </span>
-                                <span className="font-mono text-xs text-slate-500 dark:text-zinc-400">
+                                <span className="font-mono text-xs text-[#5E6A82] dark:text-zinc-400">
                                   {entry.customer.code}
                                 </span>
                               </button>
                             </td>
-                            <td className="px-4 py-3 text-slate-700 dark:text-zinc-300">
+                            <td className="px-4 py-3.5 font-semibold text-[#0E1B3D] dark:text-zinc-100">
                               {entry.seller?.name ?? "Sem carteira"}
                             </td>
-                            <td className="px-4 py-3 text-right font-semibold text-slate-900 dark:text-zinc-100">
+                            <td className="px-4 py-3.5 text-right font-bold text-[#0E1B3D] dark:text-zinc-100">
                               {formatCents(entry.overdueCents)}
                             </td>
-                            <td className="px-4 py-3 text-right">
-                              <span className="inline-flex items-center gap-2">
+                            <td className="px-4 py-3.5 text-right">
+                              <span className="inline-flex items-center gap-8">
                                 <span
                                   className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${delayBadgeClass(entry.maxDaysLate)}`}
                                 >
@@ -301,7 +362,7 @@ export function OverdueCustomersPage({
                                 </span>
                                 <span
                                   aria-hidden="true"
-                                  className="text-xs text-slate-400"
+                                  className="text-[16px] leading-[19.2px] text-[#5B6782]"
                                 >
                                   {isExpanded ? "▾" : "▸"}
                                 </span>
@@ -310,35 +371,35 @@ export function OverdueCustomersPage({
                           </tr>
 
                           {isExpanded ? (
-                            <tr className="border-b border-slate-200 bg-slate-50/60 dark:border-zinc-800 dark:bg-zinc-950/60">
-                              <td className="px-6 py-3" colSpan={4}>
+                            <tr className="border-b border-slate-200 bg-[#F8FAFC] dark:border-zinc-800 dark:bg-zinc-950/60">
+                              <td className="px-6 py-3.5" colSpan={4}>
                                 <table
                                   aria-label={`Títulos vencidos de ${entry.customer.name}`}
-                                  className="w-full text-left text-xs"
+                                  className="w-full text-left text-sm"
                                   id={detailTableId}
                                 >
-                                  <thead className="border-b border-slate-200 text-slate-500 dark:border-zinc-800 dark:text-zinc-400">
+                                  <thead className="border-b border-slate-200 text-[12.5px] text-[#5E6A82] dark:border-zinc-800 dark:text-zinc-400">
                                     <tr>
                                       <th
-                                        className="px-2 py-2 font-medium"
+                                        className="px-2 py-2.5 font-medium"
                                         scope="col"
                                       >
                                         Título
                                       </th>
                                       <th
-                                        className="px-2 py-2 font-medium"
+                                        className="px-2 py-2.5 font-medium"
                                         scope="col"
                                       >
                                         Vencimento
                                       </th>
                                       <th
-                                        className="px-2 py-2 text-right font-medium"
+                                        className="px-2 py-2.5 text-right font-medium"
                                         scope="col"
                                       >
                                         Atraso
                                       </th>
                                       <th
-                                        className="px-2 py-2 text-right font-medium"
+                                        className="px-2 py-2.5 text-right font-medium"
                                         scope="col"
                                       >
                                         Valor
@@ -351,19 +412,19 @@ export function OverdueCustomersPage({
                                         className="border-b border-slate-100 last:border-b-0 dark:border-zinc-800/60"
                                         key={rec.erpId}
                                       >
-                                        <td className="px-2 py-2 font-mono text-slate-700 dark:text-zinc-300">
+                                        <td className="px-2 py-2.5 font-mono text-sm text-[#0E1B3D] dark:text-zinc-300">
                                           <span>{rec.erpId}</span>{" "}
-                                          <span className="text-slate-500">
+                                          <span className="text-[#5B6782]">
                                             ({rec.installment})
                                           </span>
                                         </td>
-                                        <td className="px-2 py-2 text-slate-700 dark:text-zinc-300">
+                                        <td className="px-2 py-2.5 text-sm text-[#0E1B3D] dark:text-zinc-300">
                                           {formatDueDate(rec.dueDate)}
                                         </td>
-                                        <td className="px-2 py-2 text-right text-slate-700 dark:text-zinc-300">
+                                        <td className="px-2 py-2.5 text-right text-sm text-[#0E1B3D] dark:text-zinc-300">
                                           {rec.daysLate} dias
                                         </td>
-                                        <td className="px-2 py-2 text-right font-medium text-slate-900 dark:text-zinc-100">
+                                        <td className="px-2 py-2.5 text-right text-sm font-semibold text-[#0E1B3D] dark:text-zinc-100">
                                           {formatCents(rec.amountCents)}
                                         </td>
                                       </tr>
