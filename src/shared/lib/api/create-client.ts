@@ -74,6 +74,18 @@ async function readResponseBody(response: Response): Promise<unknown> {
   }
 }
 
+function serializeBody(body: unknown): BodyInit | undefined {
+  if (body instanceof FormData) {
+    return body;
+  }
+
+  if (body === undefined) {
+    return undefined;
+  }
+
+  return JSON.stringify(body);
+}
+
 function errorMessage(response: Response, body: unknown): string {
   if (
     body &&
@@ -152,7 +164,10 @@ export function createApiClient(config: ApiClientConfig): ApiClient {
         headers.set("Accept", "application/json");
       }
 
-      if (body !== undefined && !headers.has("Content-Type")) {
+      // fetch sets the multipart Content-Type and its boundary for FormData.
+      const isFormData = body instanceof FormData;
+
+      if (body !== undefined && !isFormData && !headers.has("Content-Type")) {
         headers.set("Content-Type", "application/json");
       }
 
@@ -163,7 +178,7 @@ export function createApiClient(config: ApiClientConfig): ApiClient {
         response = await fetchImplementation(url, {
           ...requestInit,
           headers,
-          body: body === undefined ? undefined : JSON.stringify(body),
+          body: serializeBody(body),
           credentials: config.credentials ?? "same-origin",
           signal: requestSignal.signal,
         });
