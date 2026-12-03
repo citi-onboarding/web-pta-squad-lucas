@@ -72,11 +72,21 @@ function handleOrders() {
     // Drafts the API answers with no assigned seller.
     unassignedIds: new Set<string>(),
     createsUnassigned: false,
+    // Products the API reports as inactive on saved draft lines.
+    inactiveProductIds: new Set<string>(),
+    // Item saves answer 400 because a product is missing or inactive.
+    rejectInvalidProduct: false,
   };
   const answerDraft = (draft: Draft) =>
-    HttpResponse.json(
-      api.unassignedIds.has(draft.id) ? { ...draft, sellerId: null } : draft,
-    );
+    HttpResponse.json({
+      ...draft,
+      ...(api.unassignedIds.has(draft.id) ? { sellerId: null } : {}),
+      items: draft.items.map((item) =>
+        api.inactiveProductIds.has(item.productId)
+          ? { ...item, product: { ...item.product, active: false } }
+          : item,
+      ),
+    });
 
   server.use(
     http.get(apiUrl("api/v1/sync/status"), () => problem(500)),
@@ -178,6 +188,18 @@ function handleOrders() {
 
       if (api.failSave || !draft) {
         return problem(500);
+      }
+
+      if (api.rejectInvalidProduct) {
+        return HttpResponse.json(
+          {
+            type: "urn:distrilux:problem:invalid-draft-product",
+            title: "Server title",
+            detail: "SERVER DETAIL",
+            status: 400,
+          },
+          { status: 400 },
+        );
       }
 
       const saved = {
@@ -289,6 +311,7 @@ function expectShown(text: RegExp) {
 // Explanations have no specified wording. These stems only tell them apart:
 // "unavailable" must not read as the "no longer editable" reason.
 const unavailableText = /dispon/i;
+const inactiveText = /inativ/i;
 const notEditableText =
   /edit(á|ad)|edição|não é mais (um )?rascunho|deixou de ser/i;
 
@@ -425,6 +448,53 @@ describe("seller product search and item editing", () => {
       expect(queryEntries(sponge.description, removeName)).toHaveLength(0),
     );
     expectShown(/R\$\s*0,00/);
+  });
+
+  it("flags an inactive saved product and saves the rest once it is removed", async () => {
+    const api = handleOrders();
+    const draft = buildDraft(firstDraft.id, [
+      buildItem(soap, 3),
+      buildItem(sponge, 2),
+    ]);
+    api.drafts.set(draft.id, draft);
+    api.inactiveProductIds.add(sponge.id);
+    renderAt(editorPath(draft.id));
+    const user = userEvent.setup();
+
+    const spongeLine = await findEntry(sponge.description, removeName);
+    expect(spongeLine).toHaveTextContent(inactiveText);
+    expect(await findEntry(soap.description, removeName)).not.toHaveTextContent(
+      inactiveText,
+    );
+
+    await user.click(
+      within(spongeLine).getByRole("button", { name: removeName }),
+    );
+
+    await waitFor(() =>
+      expect(api.replacements.at(-1)).toEqual({
+        items: [{ productId: soap.id, quantity: 3 }],
+      }),
+    );
+    await waitFor(() =>
+      expect(queryEntries(sponge.description, removeName)).toHaveLength(0),
+    );
+  });
+
+  it("explains a save refused for an inactive product without offering a retry", async () => {
+    const api = handleOrders();
+    api.rejectInvalidProduct = true;
+    renderAt(editorPath(firstDraft.id));
+    const line = await findEntry(soap.description, removeName);
+
+    await enterQuantity(quantityIn(line), "5");
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(inactiveText);
+    expect(alert).not.toHaveTextContent("SERVER DETAIL");
+    expect(queryControl(retryName)).toBeNull();
+    expect(screen.getByDisplayValue("5")).toBeInTheDocument();
+    expect(api.drafts.get(firstDraft.id)).toEqual(firstDraft);
   });
 
   it("blocks a 51st distinct product but still sums an existing one", async () => {
@@ -648,6 +718,8 @@ describe("seller order drafts", () => {
       expect(screen.getByRole("alert")).toHaveTextContent(unavailableText),
     );
     const alert = screen.getByRole("alert");
+    // Managers have no portfolio, so the reason names none.
+    expect(alert).not.toHaveTextContent(/carteira/i);
     expect(alert.textContent).not.toBe(transientText);
     expect(alert).not.toHaveTextContent(notEditableText);
     expect(alert).not.toHaveTextContent("SERVER DETAIL");

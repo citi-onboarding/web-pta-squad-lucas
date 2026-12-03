@@ -85,4 +85,6 @@ export type DraftLine = {
   description: string;
   unit: string;
   unitPriceCents: number;
+  // False when the product was deactivated after it entered the draft.
+  active: boolean;
 };

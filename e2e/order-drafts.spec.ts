@@ -274,3 +274,34 @@ test("lets a manager create, edit and reopen an unassigned draft at 390 px", asy
   await expect(page.getByText(/R\$\s*4,50/).first()).toBeVisible();
   await expectUsableAtViewport(page);
 });
+
+test("flags an inactive product at 390 px and saves once it is removed", async ({
+  page,
+}) => {
+  const api = await mockApi(page);
+  api.saved = {
+    ...secondDraft,
+    items: secondDraft.items.map((item) => ({
+      ...item,
+      product: { ...item.product, active: false },
+    })),
+  };
+  await page.goto(`/pedidos/${secondDraft.id}/editar`);
+
+  const line = entry(page, "Sample Detergent", /remover|excluir/i);
+  await expect(line).toContainText(/inativ/i);
+  await expectUsableAtViewport(page);
+
+  const savedResponse = page.waitForResponse(
+    (response) =>
+      response.request().method() === "PUT" &&
+      new URL(response.url()).pathname ===
+        `/api/v1/orders/${secondDraft.id}/items`,
+  );
+  await line.getByRole("button", { name: /remover|excluir/i }).click();
+  expect((await savedResponse).ok()).toBe(true);
+
+  expect(api.replacements.at(-1)).toEqual({ items: [] });
+  await expect(page.getByText(/\bsalv[oa]s?\b/i).first()).toBeVisible();
+  await expectUsableAtViewport(page);
+});

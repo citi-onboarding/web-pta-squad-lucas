@@ -5,7 +5,7 @@ import { Link } from "react-router-dom";
 import type { ApiClient } from "@/shared/lib/api/create-client";
 import { getFailureReason } from "@/shared/lib/get-failure-reason";
 
-import { getBlockedReason, isTransient } from "../lib/failures";
+import { getBlockedReason, getSaveRefusal, isTransient } from "../lib/failures";
 import { formatCents, shortId } from "../lib/format";
 import { useReportSessionRefusal } from "../lib/use-report-session-refusal";
 import { draftQueryOptions } from "../queries/order-queries";
@@ -50,6 +50,7 @@ function toLines(draft: Draft): DraftLine[] {
     description: product.description,
     unit: product.unit,
     unitPriceCents: item.unitPriceCents,
+    active: product.active,
   }));
 }
 
@@ -114,6 +115,8 @@ function EditableDraft({
           description: product.description,
           unit: product.unit,
           unitPriceCents: product.listPriceCents,
+          // Search only returns active products.
+          active: true,
         },
       ]);
     }
@@ -172,7 +175,7 @@ function EditableDraft({
               </button>
             </>
           ) : (
-            <p>O servidor recusou os itens. Revise o pedido.</p>
+            <p>{getSaveRefusal(error)}</p>
           )}
         </div>
       ) : null}

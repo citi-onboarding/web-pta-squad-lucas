@@ -2,6 +2,7 @@ import { ApiError } from "@/shared/lib/api/errors";
 
 const notEditableType = "urn:distrilux:problem:order-not-editable";
 const inactiveCustomerType = "urn:distrilux:problem:customer-not-active";
+const invalidProductType = "urn:distrilux:problem:invalid-draft-product";
 
 function problemType(error: Error) {
   if (!(error instanceof ApiError)) {
@@ -25,6 +26,15 @@ export function isTransient(error: Error) {
   );
 }
 
+// Why the server refused the items of a save. Server text is never displayed.
+export function getSaveRefusal(error: Error) {
+  if (problemType(error) === invalidProductType) {
+    return "Há um produto inativo no pedido. Remova os itens marcados como inativos para salvar.";
+  }
+
+  return "O servidor recusou os itens. Revise o pedido.";
+}
+
 export function isSessionRefusal(error: Error | null) {
   return (
     error instanceof ApiError && (error.status === 401 || error.status === 403)
@@ -43,7 +53,7 @@ export function getBlockedReason(error: Error) {
   }
 
   if (error instanceof ApiError && error.status === 404) {
-    return "Este rascunho está indisponível. O cliente pode ter saído da sua carteira.";
+    return "Este rascunho está indisponível ou você não tem mais acesso a ele.";
   }
 
   if (isSessionRefusal(error)) {

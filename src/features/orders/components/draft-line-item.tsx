@@ -48,6 +48,11 @@ export function DraftLineItem({
   return (
     <li className={card}>
       <p className="font-medium break-words">{line.description}</p>
+      {line.active ? null : (
+        <p className={`text-sm ${failure}`}>
+          Produto inativo no ERP. Remova este item para salvar o pedido.
+        </p>
+      )}
       <p className={muted}>
         {line.erpId} · {line.unit} · Preço unitário{" "}
         {formatCents(line.unitPriceCents)}

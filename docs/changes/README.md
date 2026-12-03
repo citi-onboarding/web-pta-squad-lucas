@@ -30,6 +30,7 @@ to date as the change evolves.
 
 | Change ID                                                               | Title                                                     | Status      | Related ADRs                 |
 | ----------------------------------------------------------------------- | --------------------------------------------------------- | ----------- | ---------------------------- |
+| [flag-inactive-draft-products](flag-inactive-draft-products.md)         | Flag inactive products in order drafts                    | in-progress | —                            |
 | [allow-manager-order-drafts](allow-manager-order-drafts.md)             | Allow managers to build order drafts                      | in-progress | ADR-0001, ADR-0010 (backend) |
 | [s2-08-overdue-customers](s2-08-overdue-customers.md)                   | Overdue customers tab on the commercial dashboard         | in-progress | ADR-0001, ADR-0003           |
 | [add-internal-frame](add-internal-frame.md)                             | Internal frame and light portal                           | in-progress | ADR-0001                     |
