@@ -11,12 +11,18 @@ import { useReportSessionRefusal } from "../lib/use-report-session-refusal";
 import { draftQueryOptions } from "../queries/order-queries";
 import { useAutosave } from "../queries/use-autosave";
 import { MAX_DRAFT_LINES, MAX_QUANTITY } from "../types/order";
-import type { CatalogProduct, Draft, DraftLine } from "../types/order";
+import type {
+  CatalogProduct,
+  Draft,
+  DraftActor,
+  DraftLine,
+} from "../types/order";
 import { DraftLineItem } from "./draft-line-item";
 import { ProductSearch } from "./product-search";
 import { button, failure, muted, title } from "./styles";
 
 type DraftEditorProps = {
+  actor: DraftActor;
   client: ApiClient;
   draftId: string;
   onSessionRefused: () => void;
@@ -48,15 +54,17 @@ function toLines(draft: Draft): DraftLine[] {
 }
 
 function EditableDraft({
+  actor,
   client,
   draft,
   onSessionRefused,
 }: {
+  actor: DraftActor;
   client: ApiClient;
   draft: Draft;
   onSessionRefused: () => void;
 }) {
-  const { pending, error, save, retry } = useAutosave(client, draft.id);
+  const { pending, error, save, retry } = useAutosave(client, actor, draft.id);
   const [refusal, setRefusal] = useState<string | null>(null);
   const lines = pending ?? toLines(draft);
   const blockedReason = error ? getBlockedReason(error) : null;
@@ -225,12 +233,13 @@ function EditableDraft({
 }
 
 export function DraftEditor({
+  actor,
   client,
   draftId,
   onSessionRefused,
 }: DraftEditorProps) {
   const { data, error, isFetchedAfterMount, refetch } = useQuery(
-    draftQueryOptions(client, draftId),
+    draftQueryOptions(client, actor, draftId),
   );
 
   useReportSessionRefusal(error, onSessionRefused);
@@ -245,6 +254,7 @@ export function DraftEditor({
   if (data && isFetchedAfterMount) {
     return (
       <EditableDraft
+        actor={actor}
         client={client}
         draft={data}
         onSessionRefused={onSessionRefused}

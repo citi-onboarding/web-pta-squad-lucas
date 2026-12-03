@@ -2,13 +2,13 @@
 
 ## Purpose
 
-Let a seller find products, create or resume a saved order draft, and compare its total with the customer's available credit.
+Let sellers and managers find products, create or resume a saved order draft, and compare its total with the customer's available credit.
 
 ## Requirements
 
 ### Requirement: Choose or open a draft for a customer
 
-The order builder SHALL require a seller session. Starting from a customer SHALL offer the seller their saved drafts for that customer, showing the order number, total and last update, and a way to create an independent empty draft. The seller SHALL be able to reopen a draft by its ID. Repeated attempts belonging to one creation action SHALL resolve to the same order. The builder SHALL open its editor when the order is still editable and explain why the editor is unavailable when access is lost or the order leaves `DRAFT`.
+The order builder SHALL require a seller or manager session. Starting from a customer SHALL offer the actor the saved drafts the API authorizes, showing the order number, total and last update, and a way to create an independent empty draft. The actor SHALL be able to reopen a draft by its ID. Repeated attempts belonging to one creation action SHALL resolve to the same order. The builder SHALL open its editor when the order is still editable and explain why the editor is unavailable when access is lost or the order leaves `DRAFT`. The editor SHALL accept detail and save responses with an empty seller assignment.
 
 #### Scenario: Resume the selected draft
 
@@ -17,7 +17,7 @@ The order builder SHALL require a seller session. Starting from a customer SHALL
 
 #### Scenario: Start another draft and retry a failed request
 
-- **WHEN** a seller chooses to create another draft and retries after an interrupted request
+- **WHEN** a seller or manager chooses to create another draft and retries after an interrupted request
 - **THEN** the same new draft is opened once and the previous drafts remain available
 
 #### Scenario: Retry after losing access to the customer
@@ -32,35 +32,50 @@ The order builder SHALL require a seller session. Starting from a customer SHALL
 
 #### Scenario: Deny access to the builder
 
-- **WHEN** a signed-in user whose role is not seller opens a builder URL directly
+- **WHEN** a signed-in user whose role is neither seller nor manager opens a builder URL directly
 - **THEN** the draft editor is unavailable
+
+#### Scenario: Manager creates, edits and reopens an unassigned draft
+
+- **WHEN** a manager explicitly creates a draft, saves an item change and reopens the editor for the draft whose seller is unassigned
+- **THEN** the editor displays the saved items and totals and continues accepting valid edits
+
+#### Scenario: Manager resumes a seller's draft
+
+- **WHEN** a manager selects an authorized draft that was initiated by a seller
+- **THEN** the selected draft opens and its editable items can be saved
+
+#### Scenario: Previously cached manager drafts are unavailable to a seller
+
+- **WHEN** a seller opens a customer or draft previously viewed in the same browser by a manager
+- **THEN** the UI only displays draft data authorized for the seller's current session
 
 ### Requirement: Find products and edit valid quantities
 
-The builder SHALL show active product search results with code, description, unit and list price. The seller SHALL be able to add or remove a product and edit its quantity to an integer greater than zero. Adding the same product again SHALL sum the quantity on the existing line. At 50 distinct products, adding a different product SHALL be blocked with a visible explanation.
+The builder SHALL show active product search results with code, description, unit and list price. Authorized sellers and managers SHALL be able to add or remove a product and edit its quantity to an integer greater than zero. Adding the same product again SHALL sum the quantity on the existing line. At 50 distinct products, adding a different product SHALL be blocked with a visible explanation.
 
 #### Scenario: Add two quantities of the same product
 
-- **WHEN** the seller adds a product with quantity 2 and then adds it again with quantity 3
+- **WHEN** an authorized actor adds a product with quantity 2 and then adds it again with quantity 3
 - **THEN** a single line shows quantity 5 and its updated subtotal
 
 #### Scenario: Reject invalid quantity or excessive distinct products
 
-- **WHEN** a seller submits a zero, negative or fractional quantity, or selects a 51st distinct product
+- **WHEN** an authorized actor submits a zero, negative or fractional quantity, or selects a 51st distinct product
 - **THEN** the attempted change is rejected with an explanation and the saved draft is unchanged
 
 #### Scenario: Search active products
 
-- **WHEN** a seller searches by product code or description
+- **WHEN** a seller or manager searches by product code or description
 - **THEN** the matching active products appear with their code, description, unit and list price
 
 ### Requirement: Save changes and show the credit comparison
 
-The builder SHALL save valid changes automatically and show whether a change is saved or needs another attempt. It SHALL show the saved unit price and the current subtotal, total and available credit in reais, with a visible and accessible indication when the total exceeds the available amount. A save conflict or failure SHALL be shown to the seller. The builder SHALL work at 390 px without horizontal scrolling.
+The builder SHALL save valid changes automatically and show whether a change is saved or needs another attempt. It SHALL show the saved unit price and the current subtotal, total and available credit in reais, with a visible and accessible indication when the total exceeds the available amount. A save conflict or failure SHALL be shown to the user. The builder SHALL work at 390 px without horizontal scrolling.
 
 #### Scenario: Reopen a saved draft
 
-- **WHEN** the seller makes a valid change, sees it saved, leaves the page and reopens its URL
+- **WHEN** an authorized actor makes a valid change, sees it saved, leaves the page and reopens its URL
 - **THEN** the draft displays the saved quantities, prices and total
 
 #### Scenario: Cross the available credit
@@ -70,7 +85,7 @@ The builder SHALL save valid changes automatically and show whether a change is 
 
 #### Scenario: Save fails
 
-- **WHEN** an item save fails while the seller is editing
+- **WHEN** an item save fails while an authorized actor is editing
 - **THEN** the editor shows the failure, keeps the pending edit visible and offers to retry when the failure is transient
 
 #### Scenario: Use the builder on a narrow screen

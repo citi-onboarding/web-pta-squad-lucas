@@ -10,6 +10,9 @@ openspec_change: openspec/changes/archive/2026-12-03-s2-01-order-builder/
 
 # Choose and edit an order draft
 
+[The manager draft change](allow-manager-order-drafts.md) extends this
+workflow to managers and accepts drafts with an empty seller assignment.
+
 ## Objective
 
 Give sellers a place to create and resume a customer's order drafts, search

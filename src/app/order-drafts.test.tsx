@@ -19,6 +19,7 @@ import {
   summarize,
 } from "@/features/orders/__tests__/fixtures";
 import { env } from "@/shared/lib/env/env";
+import { createQueryClient } from "@/shared/lib/query/create-query-client";
 import { server } from "@/shared/testing/msw/server";
 
 import {
@@ -68,7 +69,14 @@ function handleOrders() {
     portfolioCustomerIds: [...portfolio.customerIds],
     // Orders that left DRAFT; reading them answers 409.
     notEditableIds: new Set<string>(),
+    // Drafts the API answers with no assigned seller.
+    unassignedIds: new Set<string>(),
+    createsUnassigned: false,
   };
+  const answerDraft = (draft: Draft) =>
+    HttpResponse.json(
+      api.unassignedIds.has(draft.id) ? { ...draft, sellerId: null } : draft,
+    );
 
   server.use(
     http.get(apiUrl("api/v1/sync/status"), () => problem(500)),
@@ -121,6 +129,10 @@ function handleOrders() {
           totalCents: 0,
           items: [],
         });
+
+        if (api.createsUnassigned) {
+          api.unassignedIds.add(body.draftId);
+        }
       }
 
       api.creationStatuses.push(status);
@@ -151,7 +163,7 @@ function handleOrders() {
 
       const draft = drafts.get(String(params.id));
 
-      return draft ? HttpResponse.json(draft) : problem(404);
+      return draft ? answerDraft(draft) : problem(404);
     }),
     http.put(`${ordersUrl}/:id/items`, async ({ params, request }) => {
       const body = (await request.json()) as {
@@ -174,7 +186,7 @@ function handleOrders() {
       };
       drafts.set(saved.id, saved);
 
-      return HttpResponse.json(saved);
+      return answerDraft(saved);
     }),
   );
 
@@ -709,8 +721,300 @@ describe("seller order drafts", () => {
   });
 });
 
-describe("seller-only access to the order builder", () => {
-  const cases = ["MANAGER", "FINANCE", "ADMIN"].flatMap((role) =>
+describe("manager order drafts", () => {
+  beforeEach(() => {
+    handleIdentity(() => HttpResponse.json(buildUser("MANAGER")));
+  });
+
+  it("creates one unassigned draft when a lost creation response is retried", async () => {
+    const api = handleOrders();
+    api.createsUnassigned = true;
+    const { router, draftId, retry } = await createWithLostResponse(api);
+
+    await retry();
+
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe(editorPath(draftId)),
+    );
+    expect(await screen.findByRole("searchbox")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(api.creations).toStrictEqual([
+      { draftId, customerId },
+      { draftId, customerId },
+    ]);
+    expect(api.creationStatuses).toEqual([201, 200]);
+    expect([...api.drafts.keys()]).toEqual([
+      firstDraft.id,
+      secondDraft.id,
+      draftId,
+    ]);
+  });
+
+  it("saves, reopens and keeps editing an unassigned draft", async () => {
+    const api = handleOrders();
+    api.unassignedIds.add(firstDraft.id);
+    renderAt(editorPath(firstDraft.id));
+
+    await addProduct(sponge.description, 2);
+
+    await waitFor(() => expectShown(savedText));
+    await waitFor(() => expectShown(/R\$\s*24,00/));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+
+    cleanup();
+    renderAt(editorPath(firstDraft.id));
+
+    const line = await findEntry(sponge.description, removeName);
+    expect(quantityIn(line).value).toBe("2");
+    expectShown(/R\$\s*24,00/);
+
+    await enterQuantity(quantityIn(line), "4");
+
+    await waitFor(() =>
+      expect(api.drafts.get(firstDraft.id)?.totalCents).toBe(3300),
+    );
+    await waitFor(() => expectShown(/R\$\s*33,00/));
+    await waitFor(() => expectShown(savedText));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("resumes and saves a draft initiated by a seller", async () => {
+    const api = handleOrders();
+    const router = renderAt(entryPath);
+
+    await userEvent.setup().click(await findControl(secondTotal));
+    const line = await findEntry(detergent.description, removeName);
+    await enterQuantity(quantityIn(line), "8");
+
+    await waitFor(() =>
+      expect(api.drafts.get(secondDraft.id)?.totalCents).toBe(7200),
+    );
+    await waitFor(() => expectShown(/R\$\s*72,00/));
+    await waitFor(() => expectShown(savedText));
+    expect(router.state.location.pathname).toBe(editorPath(secondDraft.id));
+    expect(api.creations).toHaveLength(0);
+  });
+});
+
+describe("change of authenticated actor without sign-out", () => {
+  const previousActors = [
+    {
+      label: "a manager",
+      user: {
+        ...buildUser("MANAGER"),
+        id: "60000000-0000-4000-8000-000000000001",
+      },
+    },
+    {
+      label: "another seller",
+      user: {
+        ...buildUser("SELLER"),
+        id: "60000000-0000-4000-8000-000000000002",
+      },
+    },
+  ];
+
+  // Opens the second draft as the previous actor, so list and detail are cached.
+  async function openAsPreviousActor(user: ReturnType<typeof buildUser>) {
+    const session = { user };
+    const identityRequests = handleIdentity(() =>
+      HttpResponse.json(session.user),
+    );
+    const api = handleOrders();
+    const queryClient = createQueryClient();
+    const router = renderAt(entryPath, queryClient);
+
+    await userEvent.setup().click(await findControl(secondTotal));
+    await findEntry(detergent.description, removeName);
+
+    return { api, identityRequests, queryClient, router, session };
+  }
+
+  it.each(previousActors)(
+    "hides the list and detail cached by $label from a seller",
+    async ({ user }) => {
+      const { api, identityRequests, queryClient, router, session } =
+        await openAsPreviousActor(user);
+      // The next identity arrives only through the route's own check.
+      session.user = buildUser("SELLER");
+      const checks = identityRequests.length;
+      // Transient failures leave nothing but the cache to render from.
+      let refused = 0;
+      server.use(
+        http.get(ordersUrl, () => {
+          refused += 1;
+
+          return problem(500);
+        }),
+        http.get(`${ordersUrl}/:id`, () => {
+          refused += 1;
+
+          return problem(500);
+        }),
+      );
+      const settled = (requests: number) =>
+        waitFor(
+          () => {
+            expect(refused).toBe(requests);
+            expect(queryClient.isFetching()).toBe(0);
+          },
+          { timeout: 5_000 },
+        );
+
+      await router.navigate("/clientes");
+      await waitFor(() =>
+        expect(identityRequests.length).toBeGreaterThan(checks),
+      );
+      await router.navigate(entryPath);
+      await settled(2);
+
+      expect(queryControl(firstTotal)).toBeNull();
+      expect(queryControl(secondTotal)).toBeNull();
+
+      await router.navigate(editorPath(secondDraft.id));
+      await settled(4);
+
+      expect(screen.queryByDisplayValue("7")).not.toBeInTheDocument();
+      expect(screen.queryByText(/Sample Detergent/)).not.toBeInTheDocument();
+      expect(screen.getByRole("alert")).toBeInTheDocument();
+      expect(api.replacements).toHaveLength(0);
+    },
+    20_000,
+  );
+
+  it.each(previousActors)(
+    "drops the pending edit of $label when the open editor finds a new actor",
+    async ({ user }) => {
+      const { api, identityRequests, session } =
+        await openAsPreviousActor(user);
+      api.failSave = true;
+      const line = await findEntry(detergent.description, removeName);
+      await enterQuantity(quantityIn(line), "8");
+      expect(await screen.findByRole("alert")).toBeInTheDocument();
+
+      // A refused search makes the open page check the session again.
+      session.user = buildUser("SELLER");
+      const checks = identityRequests.length;
+      server.use(http.get(apiUrl("api/v1/products"), () => problem(403)));
+      await searchProducts("Sponge");
+      await waitFor(() =>
+        expect(identityRequests.length).toBeGreaterThan(checks),
+      );
+
+      await waitFor(() =>
+        expect(screen.queryByDisplayValue("8")).not.toBeInTheDocument(),
+      );
+      expect(await screen.findByDisplayValue("7")).toBeInTheDocument();
+      expect(queryControl(retryName)).toBeNull();
+      expect(api.replacements).toHaveLength(1);
+    },
+  );
+
+  describe("autosave queued behind an earlier save", () => {
+    // Leaves one save of the actor on the wire and a newer one queued behind it,
+    // made on a second visit to the same editor.
+    async function queueBehindPendingSave(user: ReturnType<typeof buildUser>) {
+      const context = await openAsPreviousActor(user);
+      const { api, identityRequests, router } = context;
+      const gate = createGate();
+      api.saveGates = [gate.promise];
+
+      try {
+        const line = await findEntry(detergent.description, removeName);
+        await enterQuantity(quantityIn(line), "8");
+        await waitFor(() => expect(api.replacements).toHaveLength(1));
+
+        await router.navigate(entryPath);
+        await findControl(secondTotal);
+        const checks = identityRequests.length;
+        await router.navigate(editorPath(secondDraft.id));
+        await waitFor(() =>
+          expect(identityRequests.length).toBeGreaterThan(checks),
+        );
+
+        const revisited = await findEntry(detergent.description, removeName);
+        await enterQuantity(quantityIn(revisited), "9");
+        await waitFor(() => expect(context.queryClient.isMutating()).toBe(2));
+        expect(api.replacements).toHaveLength(1);
+      } catch (failure) {
+        gate.release();
+        throw failure;
+      }
+
+      return { ...context, release: gate.release };
+    }
+
+    const sent = (quantity: number) => ({
+      items: [{ productId: detergent.id, quantity }],
+    });
+
+    it.each(previousActors)(
+      "sends the queued save of $label while the actor is unchanged",
+      async ({ user }) => {
+        const { api, queryClient, release } =
+          await queueBehindPendingSave(user);
+
+        release();
+
+        await waitFor(() => expect(queryClient.isMutating()).toBe(0));
+        expect(api.replacements).toEqual([sent(8), sent(9)]);
+        await waitFor(() => expectShown(savedText));
+        expect(screen.getByDisplayValue("9")).toBeInTheDocument();
+      },
+    );
+
+    it.each([
+      ...previousActors,
+      // The same person whose role changed is also a new actor.
+      {
+        label: "the same user as manager",
+        user: buildUser("MANAGER"),
+      },
+    ])(
+      "never sends the queued save of $label under a new actor",
+      async ({ user }) => {
+        const { api, identityRequests, queryClient, release, session } =
+          await queueBehindPendingSave(user);
+
+        try {
+          // A refused search makes the open page check the session again.
+          session.user = buildUser("SELLER");
+          const checks = identityRequests.length;
+          server.use(http.get(apiUrl("api/v1/products"), () => problem(403)));
+          await searchProducts("Sponge");
+          await waitFor(() =>
+            expect(identityRequests.length).toBeGreaterThan(checks),
+          );
+          // The new actor's editor replaced the one holding the queued edit.
+          await waitFor(() =>
+            expect(screen.queryByDisplayValue("9")).not.toBeInTheDocument(),
+          );
+          expect(await screen.findByDisplayValue("7")).toBeInTheDocument();
+        } finally {
+          release();
+        }
+
+        await waitFor(() => expect(queryClient.isMutating()).toBe(0));
+        expect(api.replacements).toEqual([sent(8)]);
+        expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+        expect(screen.getByDisplayValue("7")).toBeInTheDocument();
+
+        // The queue of this draft stays usable for the new actor.
+        const line = await findEntry(detergent.description, removeName);
+        await enterQuantity(quantityIn(line), "6");
+
+        await waitFor(() =>
+          expect(api.replacements).toEqual([sent(8), sent(6)]),
+        );
+        await waitFor(() => expect(queryClient.isMutating()).toBe(0));
+        expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+      },
+    );
+  });
+});
+
+describe("order builder access for other roles", () => {
+  const cases = ["FINANCE", "ADMIN"].flatMap((role) =>
     [entryPath, editorPath(firstDraft.id)].map((path) => ({ role, path })),
   );
 

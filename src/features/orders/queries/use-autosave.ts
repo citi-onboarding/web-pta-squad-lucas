@@ -4,24 +4,34 @@ import { useEffect, useRef, useState } from "react";
 import type { ApiClient } from "@/shared/lib/api/create-client";
 
 import { replaceDraftItems } from "../api/order-endpoints";
-import type { DraftLine } from "../types/order";
+import type { DraftActor, DraftLine } from "../types/order";
 import { draftQueryOptions } from "./order-queries";
 
 // Sends one full replacement at a time, always with the newest item set.
-export function useAutosave(client: ApiClient, draftId: string) {
+export function useAutosave(
+  client: ApiClient,
+  actor: DraftActor,
+  draftId: string,
+) {
   const queryClient = useQueryClient();
   const { mutateAsync } = useMutation({
     // The scope also serializes saves across visits to the same draft.
     scope: { id: `order-items-${draftId}` },
-    mutationFn: (lines: DraftLine[]) =>
-      replaceDraftItems(
+    mutationFn: (lines: DraftLine[]) => {
+      // Checked when the request leaves, which may be after a wait in the queue.
+      if (!actor.isCurrent()) {
+        return Promise.reject(new Error("The draft actor changed."));
+      }
+
+      return replaceDraftItems(
         client,
         draftId,
         lines.map(({ productId, quantity }) => ({ productId, quantity })),
-      ),
+      );
+    },
     onSuccess: (draft) =>
       queryClient.setQueryData(
-        draftQueryOptions(client, draftId).queryKey,
+        draftQueryOptions(client, actor, draftId).queryKey,
         draft,
       ),
     networkMode: "always",

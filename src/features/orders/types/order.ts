@@ -44,7 +44,7 @@ const draftItemSchema = z.object({
 });
 
 export const draftSchema = draftSummarySchema.extend({
-  sellerId: z.uuid(),
+  sellerId: z.uuid().nullable(),
   createdAt: timestampSchema,
   customer: z.object({ id: z.uuid(), erpId: z.string(), name: z.string() }),
   availableCreditCents: centsSchema,
@@ -69,7 +69,15 @@ export type Draft = z.output<typeof draftSchema>;
 export type DraftSummary = z.output<typeof draftSummarySchema>;
 export type CatalogProduct = z.output<typeof catalogProductSchema>;
 
-// A line of the item set as the seller currently wants it.
+// The authenticated session that draft data was read or saved for.
+export type DraftActor = {
+  id: string;
+  role: string;
+  // Whether the confirmed session is still this actor's.
+  isCurrent: () => boolean;
+};
+
+// A line of the item set as the actor currently wants it.
 export type DraftLine = {
   productId: string;
   quantity: number;

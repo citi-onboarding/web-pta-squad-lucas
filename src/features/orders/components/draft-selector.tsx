@@ -11,21 +11,24 @@ import { getBlockedReason, isTransient } from "../lib/failures";
 import { formatCents, formatUpdatedAt, shortId } from "../lib/format";
 import { useReportSessionRefusal } from "../lib/use-report-session-refusal";
 import { draftsQueryOptions } from "../queries/order-queries";
+import type { DraftActor } from "../types/order";
 import { button, card, failure, muted, title } from "./styles";
 
 type DraftSelectorProps = {
+  actor: DraftActor;
   client: ApiClient;
   customerId: string;
   onSessionRefused: () => void;
 };
 
 export function DraftSelector({
+  actor,
   client,
   customerId,
   onSessionRefused,
 }: DraftSelectorProps) {
   const navigate = useNavigate();
-  const drafts = useQuery(draftsQueryOptions(client, customerId));
+  const drafts = useQuery(draftsQueryOptions(client, actor, customerId));
   const creation = useMutation({
     mutationFn: (draftId: string) =>
       createDraft(client, { draftId, customerId }),

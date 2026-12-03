@@ -172,3 +172,105 @@ test("edits a resumed draft at 390 px and keeps it after a reload", async ({
   await expect(page.getByText(/R\$\s*72,00/).first()).toBeVisible();
   expect(api.orderMethods).not.toContain("POST");
 });
+
+const manager = {
+  ...seller,
+  id: "60000000-0000-4000-8000-000000000001",
+  role: "MANAGER",
+  erpSellerName: null,
+};
+
+// Registered after mockApi, so it answers first and falls back for the rest.
+async function mockManagerApi(page: Page) {
+  const api = {
+    creations: [] as unknown[],
+    saved: null as typeof firstDraft | null,
+  };
+
+  await page.route("**/api/v1/**", async (route) => {
+    const request = route.request();
+    const { pathname } = new URL(request.url());
+    const method = request.method();
+    const headers = {
+      "access-control-allow-origin": new URL(page.url()).origin,
+      "access-control-allow-credentials": "true",
+    };
+    const answer = (json: unknown, status = 200) =>
+      route.fulfill({ json, status, headers });
+    const answerDraft = () => answer({ ...api.saved, sellerId: null });
+
+    if (method === "OPTIONS") {
+      return route.fallback();
+    }
+
+    if (pathname.endsWith("/auth/me")) {
+      return answer(manager);
+    }
+
+    if (pathname.endsWith("/orders") && method === "POST") {
+      const body = request.postDataJSON() as { draftId: string };
+      api.creations.push(body);
+      api.saved = {
+        ...firstDraft,
+        id: body.draftId,
+        totalCents: 0,
+        items: [],
+      };
+
+      return answer({ id: body.draftId }, 201);
+    }
+
+    if (api.saved && pathname.endsWith(`/orders/${api.saved.id}/items`)) {
+      const body = request.postDataJSON() as {
+        items: { productId: string; quantity: number }[];
+      };
+      api.saved = replaceItems(api.saved, body.items);
+
+      return answerDraft();
+    }
+
+    if (api.saved && pathname.endsWith(`/orders/${api.saved.id}`)) {
+      return answerDraft();
+    }
+
+    return route.fallback();
+  });
+
+  return api;
+}
+
+test("lets a manager create, edit and reopen an unassigned draft at 390 px", async ({
+  page,
+}) => {
+  await mockApi(page);
+  const api = await mockManagerApi(page);
+  await page.goto(`/pedidos/novo?clienteId=${customerId}`);
+
+  const create = page.getByRole("button", { name: /criar novo rascunho/i });
+  await expect(create).toBeVisible();
+  await expectUsableAtViewport(page);
+  await create.click();
+
+  await expect(page).toHaveURL(/\/pedidos\/[^/]+\/editar$/);
+  expect(api.creations).toEqual([{ draftId: api.saved?.id, customerId }]);
+
+  const search = page.getByRole("searchbox");
+  await search.fill(sponge.erpId);
+  await search.press("Enter");
+  await entry(page, sponge.description, /adicionar/i)
+    .getByRole("button", { name: /adicionar/i })
+    .click();
+
+  await expect(page.getByText(/\bsalv[oa]s?\b/i).first()).toBeVisible();
+  await expect(page.getByText(/R\$\s*4,50/).first()).toBeVisible();
+  await expectUsableAtViewport(page);
+
+  await page.reload();
+
+  const line = entry(page, sponge.description, /remover|excluir/i);
+  await expect(
+    line.getByRole("spinbutton").or(line.getByRole("textbox")),
+  ).toHaveValue("1");
+  await expect(page.getByText(/R\$\s*4,50/).first()).toBeVisible();
+  await expectUsableAtViewport(page);
+});

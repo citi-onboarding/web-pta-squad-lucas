@@ -4,6 +4,7 @@ import type { ApiClient } from "@/shared/lib/api/create-client";
 
 import { getDraft, getDrafts, searchProducts } from "../api/order-endpoints";
 import { isTransient } from "../lib/failures";
+import type { DraftActor } from "../types/order";
 
 // A refusal will not change by asking again; only transient failures retry.
 const shared = {
@@ -12,19 +13,27 @@ const shared = {
   networkMode: "always",
 } as const;
 
-export function draftsQueryOptions(client: ApiClient, customerId: string) {
+export function draftsQueryOptions(
+  client: ApiClient,
+  actor: DraftActor,
+  customerId: string,
+) {
   return queryOptions({
     ...shared,
-    queryKey: ["orders", "drafts", customerId, "DRAFT"],
+    queryKey: ["orders", "drafts", actor.id, actor.role, customerId, "DRAFT"],
     queryFn: () => getDrafts(client, customerId),
     refetchOnMount: "always",
   });
 }
 
-export function draftQueryOptions(client: ApiClient, draftId: string) {
+export function draftQueryOptions(
+  client: ApiClient,
+  actor: DraftActor,
+  draftId: string,
+) {
   return queryOptions({
     ...shared,
-    queryKey: ["orders", "draft", draftId],
+    queryKey: ["orders", "draft", actor.id, actor.role, draftId],
     queryFn: () => getDraft(client, draftId),
     refetchOnMount: "always",
   });
