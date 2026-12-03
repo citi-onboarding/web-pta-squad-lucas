@@ -54,3 +54,22 @@ The system SHALL allow only `MANAGER` and `FINANCE` users to access `/painel` an
 
 - **WHEN** an authenticated `SELLER` user navigates to `/painel`
 - **THEN** the page displays `"Você não tem acesso a esta página"` without rendering overdue customer data
+
+### Requirement: Dashboard header
+
+The dashboard SHALL greet the signed-in user as "Olá, " followed by their first name, with no gendered form, and "Painel do comercial" when the name is blank. It SHALL show the ERP status in its header instead of the frame's status strip: "ERP sincronizado em [data e hora]" after a successful synchronization, and the same text as the frame's status strip otherwise, such as "ERP fora do ar · dados de [hora]". The sections "Semana" and "Evolução mensal" SHALL be shown as unavailable, marked "Em breve", and MUST NOT act as working controls, while "Clientes em atraso" is the current section.
+
+#### Scenario: Neutral greeting
+
+- **WHEN** a user named "Fernanda Cavalcanti" or "Lucas Moura" opens `/painel`
+- **THEN** the header greets "Olá, Fernanda" or "Olá, Lucas"
+
+#### Scenario: ERP status in the header
+
+- **WHEN** an authorized user opens `/painel` after a successful synchronization, or while the ERP is unavailable
+- **THEN** the header shows "ERP sincronizado em" with the date and time, or "ERP fora do ar · dados de" with the time of the data shown, and the page has no separate status strip
+
+#### Scenario: Sections not delivered yet
+
+- **WHEN** an authorized user views the dashboard sections
+- **THEN** "Clientes em atraso" is the current section and "Semana" and "Evolução mensal" are marked unavailable with "Em breve"

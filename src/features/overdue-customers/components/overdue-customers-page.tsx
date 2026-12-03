@@ -23,10 +23,7 @@ function formatWelcomeGreeting(userName?: string): string {
   if (!firstName) {
     return "Painel do comercial";
   }
-  const greeting = firstName.toLowerCase().endsWith("a")
-    ? "Bem-vinda"
-    : "Bem-vindo";
-  return `${greeting}, ${firstName}`;
+  return `Olá, ${firstName}`;
 }
 
 function delayBadgeClass(daysLate: number): string {
@@ -127,20 +124,30 @@ export function OverdueCustomersPage({
         ) : null}
       </div>
 
-      <div
+      {/* Only "Clientes em atraso" is delivered; the others are later tasks. */}
+      <ul
         aria-label="Seções do painel"
-        className="mt-5 inline-flex rounded-xl border border-slate-200 bg-white p-1 text-sm shadow-xs dark:border-zinc-700 dark:bg-zinc-900"
+        className="mt-5 inline-flex flex-wrap rounded-xl border border-slate-200 bg-white p-1 text-sm shadow-xs dark:border-zinc-700 dark:bg-zinc-900"
       >
-        <span className="px-3.5 py-1.5 text-[#5B6782] dark:text-zinc-300">
-          Semana
-        </span>
-        <span className="rounded-lg bg-[#0E1B3D] px-3.5 py-1.5 font-semibold text-white">
+        <li
+          aria-disabled="true"
+          className="px-3.5 py-1.5 text-[#5B6782] dark:text-zinc-300"
+        >
+          Semana <span className="text-xs">· Em breve</span>
+        </li>
+        <li
+          aria-current="true"
+          className="rounded-lg bg-[#0E1B3D] px-3.5 py-1.5 font-semibold text-white"
+        >
           Clientes em atraso
-        </span>
-        <span className="px-3.5 py-1.5 text-[#5B6782] dark:text-zinc-300">
-          Evolução mensal
-        </span>
-      </div>
+        </li>
+        <li
+          aria-disabled="true"
+          className="px-3.5 py-1.5 text-[#5B6782] dark:text-zinc-300"
+        >
+          Evolução mensal <span className="text-xs">· Em breve</span>
+        </li>
+      </ul>
 
       <p className="mt-3 text-sm text-[#5B6782] dark:text-zinc-400">
         Clientes com títulos vencidos, do maior atraso para o menor.

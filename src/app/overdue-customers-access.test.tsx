@@ -8,6 +8,10 @@ import { server } from "@/shared/testing/msw/server";
 
 import { buildUser, handleIdentity, renderAt } from "./testing/router-harness";
 
+const syncStatusUrl = new URL(
+  "api/v1/sync/status",
+  `${env.VITE_API_URL}/`,
+).toString();
 const overdueUrl = new URL(
   "api/v1/overdue-customers",
   `${env.VITE_API_URL}/`,
@@ -54,6 +58,46 @@ describe("role-based access to /painel overdue customers", () => {
         await screen.findByText("Você não tem acesso a esta página"),
       ).toBeInTheDocument();
       expect(requests).toHaveLength(0);
+    },
+  );
+
+  it.each([
+    {
+      state: "synchronized",
+      erpAvailable: true,
+      text: /^ERP sincronizado em /,
+    },
+    {
+      state: "unavailable",
+      erpAvailable: false,
+      text: /^ERP fora do ar · dados de /,
+    },
+  ])(
+    "shows the ERP status in the header when the ERP is $state, without the frame strip",
+    async ({ erpAvailable, text }) => {
+      handleIdentity(() => HttpResponse.json(buildUser("MANAGER")));
+      server.use(
+        http.get(overdueUrl, () => HttpResponse.json(overdueCustomersFixture)),
+        http.get(syncStatusUrl, () =>
+          HttpResponse.json({
+            lastSuccessfulSyncAt: "2026-11-27T17:05:00.000Z",
+            running: false,
+            erpAvailable,
+          }),
+        ),
+      );
+
+      renderAt("/painel");
+
+      expect(await screen.findByText(text)).toBeInTheDocument();
+      expect(
+        screen.queryByText(/^Sincronizado com o ERP em /),
+      ).not.toBeInTheDocument();
+      expect(
+        screen
+          .getAllByRole("status")
+          .filter((status) => /ERP/.test(status.textContent ?? "")),
+      ).toHaveLength(1);
     },
   );
 });

@@ -19,3 +19,13 @@
 
 - [x] 5.1 Run full web verification gates (`pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm test:e2e`, `openspec validate --all --strict --no-interactive`, and `pnpm build`).
 - [x] 5.2 Create `docs/changes/s2-08-overdue-customers.md` from `docs/templates/change.md`, update `docs/changes/README.md`, and prepare PR evidence.
+
+## 6. Pull request review fixes (2026-12-03)
+
+The review found that `/painel` drops the frame's ERP status strip without a recorded exception (`add-internal-frame`), that the greeting guesses gender from the first name, and that "Semana" and "Evolução mensal" look like working tabs.
+
+- [x] 6.1 SDD: add the dashboard header requirement (neutral greeting, ERP status in the header, unavailable sections) and record the `/painel` exception in `add-internal-frame`
+- [x] 6.2 Red: tests for the greeting, the ERP status in the header (synchronized and unavailable) and the unavailable sections; run them and record the failures
+- [x] 6.3 Green: neutral greeting and the dashboard sections as a list with the current one marked and the others unavailable ("Em breve")
+- [x] 6.4 Refactor review: skipped; the change is one string and the section markup
+- [x] 6.5 Run typecheck, lint, the tests, the end-to-end tests and strict OpenSpec validation, and update `docs/changes/s2-08-overdue-customers.md`

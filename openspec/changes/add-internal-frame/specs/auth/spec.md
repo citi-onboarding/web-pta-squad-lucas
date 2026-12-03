@@ -30,7 +30,7 @@ A page that has no feature yet SHALL show its title as in the user's menu, "Em c
 
 ### Requirement: Working features inside the frame
 
-"Usuários", "Contratos e avisos" and "Sincronização com o ERP" SHALL keep their features inside the frame, and every internal page SHALL keep the ERP status strip above its content.
+"Usuários", "Contratos e avisos" and "Sincronização com o ERP" SHALL keep their features inside the frame, and every internal page SHALL keep the ERP status strip above its content, except the commercial dashboard (`/painel`), which shows the same status in its own header (`s2-08-overdue-customers`).
 
 #### Scenario: Features in the frame
 

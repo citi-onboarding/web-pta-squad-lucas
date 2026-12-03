@@ -33,6 +33,8 @@ Give Finance (`Sérgio`) and Commercial Management (`Fernanda`) an immediate, ra
 - Selecting a seller in `Carteira` triggers `GET /api/v1/overdue-customers?sellerId=<id>` and updates the table and KPI cards to that portfolio; choosing `Todas as carteiras` restores the full list.
 - Typing in `Buscar cliente` filters visible rows client-side by customer name or ERP code (`C0071`) and updates the KPI summaries accordingly.
 - Clicking a customer row (or activating its customer button via keyboard) toggles an inline sub-table (`Títulos vencidos de <Cliente>`) displaying `Título` (`901442 (2/3)`), `Vencimento` (`20/10/2026`), `Atraso` (`30 dias`), and `Valor` (`R$ 11.070,22`).
+- The header greets "Olá, <first name>" with no gendered form and shows the ERP status as a pill ("ERP sincronizado em …" or "ERP fora do ar · dados de …"); `/painel` has no separate status strip, an exception now recorded in `add-internal-frame`.
+- The dashboard sections are a list: "Clientes em atraso" is the current one, and "Semana" and "Evolução mensal" are marked unavailable with "Em breve".
 - Empty responses or zero-match filters show `Nenhum cliente com títulos vencidos.`; API failures show `Não foi possível carregar os clientes em atraso.` with `Tentar novamente`; `401` triggers session revalidation; `SELLER` users remain blocked from `/painel`.
 
 ## Impact
@@ -58,6 +60,12 @@ All commands ran on branch `S2-08-overdue-customers` on 2026-12-01:
 | `vite build` (`pnpm build`)                                                                                                    | exit `0`; `257 modules transformed`, `dist/assets/index-pT03QkNq.js` `483.14 kB`                                                                                     |
 | `prettier --check` on touched/created files                                                                                    | `All matched files use Prettier code style!`                                                                                                                         |
 
+- **Pull request review fixes (2026-12-03):**
+  - SDD: the dashboard header requirement (neutral greeting, ERP status in the header, unavailable sections) was added, and the `/painel` exception was recorded in the `add-internal-frame` working-features requirement.
+  - Red: `vitest run src/features/overdue-customers src/app/overdue-customers-access.test.tsx` → `Tests 4 failed | 14 passed (18)`. The three greeting cases found "Bem-vinda"/"Bem-vindo" instead of "Olá, <first name>", and the sections were not a list with the current and unavailable entries marked. The two new ERP status tests passed already: the pill existed and lacked only a test and a recorded exception.
+  - Green: the same command → `Tests 18 passed (18)`. Refactor review: skipped, the change is one string and the section markup.
+  - `tsc --noEmit` and `eslint .` → exit `0`; `pnpm test` → `480 passed` of 482, the two failures being an empty, untracked `.agents/skills/citi-doc-cliente/` folder on the reviewing workstation and `sign-in-illustration.test.tsx › shows the static image when 'only WebGL1 can be created'`, which passed 3 of 3 times alone with and without these changes; `openspec validate --all --strict --no-interactive` → `Totals: 8 passed, 0 failed (8 items)`; `playwright test e2e/overdue-customers.spec.ts e2e/internal-frame.spec.ts e2e/erp-sync-status.spec.ts` → `24 passed`, including axe at 390 px.
+
 ## Related artifacts
 
 - Proposal: `openspec/changes/s2-08-overdue-customers/proposal.md`
@@ -72,5 +80,5 @@ Sign in as a `MANAGER` or `FINANCE` user and open `/painel` (_Painel do comercia
 
 ## Implementation notes
 
-- The `Semana` and `Evolução mensal` pills in the dashboard header are visual context matching the approved DistriLux prototype (`F13` and `F15` belong to separate Sprint 2 tasks).
+- `Semana` and `Evolução mensal` stay visible as in the approved prototype but are marked unavailable until their own Sprint 2 tasks (`F13` and `F15`).
 - The OpenSpec change remains `in-progress` until explicit archive confirmation.
