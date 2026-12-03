@@ -33,6 +33,7 @@ to date as the change evolves.
 | [s2-08-overdue-customers](s2-08-overdue-customers.md)                   | Overdue customers tab on the commercial dashboard         | in-progress | ADR-0001, ADR-0003 |
 | [add-internal-frame](add-internal-frame.md)                             | Internal frame and light portal                           | in-progress | ADR-0001           |
 | [redesign-auth-sign-in-experience](redesign-auth-sign-in-experience.md) | Redesigned sign-in with the DistriLux 3D connection scene | in-progress | ADR-0005           |
+| [s2-01-order-builder](s2-01-order-builder.md)                           | Choose and edit an order draft                            | in-progress | ADR-0009 (backend) |
 | [add-erp-sync-runs-admin](add-erp-sync-runs-admin.md)                   | ERP sync runs screen for administrators                   | in-progress | ADR-0004, ADR-0003 |
 | [add-erp-sync-status-badge](add-erp-sync-status-badge.md)               | ERP sync status badge on every screen                     | in-progress | ADR-0003           |
 | [s1-04-web-user-administration](s1-04-web-user-administration.md)       | Web user administration and invitation page               | in-progress | ADR-0002           |
