@@ -1,0 +1,52 @@
+Each Red, Green, and Refactor step stops for explicit confirmation before the next phase, preceded by an explanation in Portuguese (`AGENTS.md`).
+
+## 1. SDD — Specification and Planning
+
+- [x] 1.1 Create `proposal.md`, `specs/document-triage/spec.md`, `design.md`, and `tasks.md`
+- [ ] 1.2 Review the open questions of `design.md`, update the artifacts with the answers, and run `openspec validate s2-03-web-document-triage --strict`
+
+## 2. Transport: multipart body
+
+- [x] 2.1 Red: in `create-client.test.ts`, with an injected `fetch`, write tests that a `FormData` body is passed as the same object with no `Content-Type`, and that a JSON body still is stringified with `application/json`; run them and record the failure
+  - Red (Node 24): `vitest run` on `create-client.test.ts` and `create-client-multipart.test.ts` → 3 failed, 9 passed. The body arrived as the string `{}` with `Content-Type: application/json`. The JSON half is covered by the existing test "serializes JSON request bodies", which passes. The wire test is in a sibling file because it needs the `node` environment (design, Risks).
+- [x] 2.2 Green: pass `FormData` through in `create-client.ts`; run the shared tests
+- [x] 2.3 Refactor: review, keeping the tests green
+
+## 3. Feature: contract, upload, and rules
+
+- [x] 3.1 Red: write Vitest tests for the response schema (including `confirmed` without `match`), the file check (type, name, 10 485 760 and 10 485 761 bytes, empty file), the failure message map, the CNPJ format, the call (path, field `file`, 70 s timeout), and the mutation options (no retry, nothing cached, runs offline)
+  - Red (Node 24): `vitest run src/features/document-triage` → 6 files failed on unresolved imports of the missing modules; no case ran.
+- [x] 3.2 Green: implement `types/`, `lib/`, `api/triage-document.ts`, and `queries/triage-mutation.ts`
+- [x] 3.3 Refactor with the tests green
+
+## 4. Screen and route
+
+- [ ] 4.1 Red: write Testing Library and MSW tests, one or more per scenario of the specification: roles, file refusals without a request, pending state and single request, slow answer and timeout, the three classifications and outcomes, notes and steps, markup as text, every failure message with server text hidden, `401`, retry, and result removal (document viewer and customer choice are covered by sections 5 and 6); assert the uploaded `FormData` at an injected `fetch` (design, Risks)
+- [ ] 4.2 Green: implement the components, `src/app/routes/triage-route.tsx`, and the `/triagem` entry in `role-page.tsx`, without editing `role-access.ts`
+- [ ] 4.3 Refactor with the tests green
+
+## 5. Document beside the result
+
+- [ ] 5.1 Red: write tests, with object URLs and `navigator.pdfViewerEnabled` stubbed, for: the blob passed to create the URL (type `application/pdf` also for a `text/html` `.pdf`, same size), the frame `src` and `title`, the region name and file name, presence before sending, while pending, with a result and after a failure, no frame for a refused file, the fallback message, release on replacement and on leaving, and no extra request
+- [ ] 5.2 Green: implement the document region and the two-column layout (design D10 to D12)
+- [ ] 5.3 Refactor with the tests green
+
+## 6. Customer choice
+
+- [ ] 6.1 Red: write tests for: nothing chosen in advance (also with one option), choosing and changing, the notice, no "confirmed" wording, no request, no choice for the other outcomes, the group and control names (including equal customer names), keyboard use, the announcement, and removal on another file, sending again, and remounting
+- [ ] 6.2 Green: implement the choice (design D13)
+- [ ] 6.3 Refactor with the tests green
+
+## 7. End-to-end
+
+- [ ] 7.1 Red: write `e2e/document-triage.spec.ts` (API stubbed) for a successful triage, a failure, keyboard use including the choice and leaving the viewer, side by side and 390 px layouts, both viewer states, reload after a choice, and axe (frame content excluded)
+- [ ] 7.2 Green: adjust the screen until it passes
+- [ ] 7.3 Refactor with all tests green
+
+## 8. Consolidation
+
+- [ ] 8.1 Run `pnpm format:check`, `pnpm verify` (includes typecheck, lint, tests, and strict OpenSpec validation), `pnpm test:coverage`, `pnpm test:e2e`, and `pnpm build`
+- [ ] 8.2 Check once against a running backend, or record that the evidence is simulated only
+- [ ] 8.3 Check by hand in a desktop browser that the PDF is drawn and that keyboard focus can leave the viewer; record the browser used
+- [ ] 8.4 Write `docs/changes/s2-03-web-document-triage.md` from the template, including the ADR evaluation (none, design D9), and add its row to `docs/changes/README.md`
+- [ ] 8.5 Obtain explicit confirmation immediately before archiving
