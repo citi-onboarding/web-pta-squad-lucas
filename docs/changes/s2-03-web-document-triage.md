@@ -2,7 +2,7 @@
 change_id: s2-03-web-document-triage
 date: 2026-12-04
 status: in-progress
-owners: []
+owners: [Benjamim Bahia]
 tags: [document-triage, triagem, f18, s2-03]
 related_adrs: []
 openspec_change: openspec/changes/s2-03-web-document-triage/
@@ -10,7 +10,7 @@ openspec_change: openspec/changes/s2-03-web-document-triage/
 
 # Document triage screen on /triagem
 
-> **Draft.** Automated tests use a simulated API. A manual run against a local
+> **In progress.** Automated tests use a simulated API. A manual run against a local
 > backend is recorded below.
 
 ## Objective
@@ -54,8 +54,8 @@ automatic triage and check the proposal beside the document.
   additive.
 - Roles: triage is for `SELLER` and `MANAGER`; `ADMIN` and `FINANCE` are
   refused (PRD §4.2 and §10.1, confirmed verbally by the squad lead). The
-  backend in its PR #20 already works this way; on 2026-12-04 that work was not
-  yet in its `develop`.
+  backend in its PR #20 already works this way; that work was merged into the
+  backend `develop` on 2026-12-04.
 - Seller portfolio: the backend limits a seller to the customers of their own
   portfolio and answers "not found" for anyone else's. The screen only shows
   what the backend returns.
@@ -63,7 +63,9 @@ automatic triage and check the proposal beside the document.
   portfolio rule: confirmed by the squad lead and owner of the spec in chat on 2026-12-04.
 - Recording the choice: it lives only on screen; saving it is left for F19.
   Confirmed by the squad lead and owner of the spec in chat on 2026-12-04.
-- The backend will switch the error `detail` field to English; the web screen is not affected, because it maps messages by HTTP status and never shows server text.
+- Backend PR #25 changes the error `detail` texts to English; the web screen is
+  not affected, because it maps errors by HTTP status and never shows server
+  text.
 - Manual run against a local backend: see "Manual check" below.
 - Cookies, CORS, and the real multipart handling: not recorded separately.
 
@@ -72,19 +74,21 @@ automatic triage and check the proposal beside the document.
 Run on 2026-12-04, Windows, Node 24.22.1 (the repository asks for Node 22; not
 checked there).
 
-| Command                                                     | Result                                                                                             |
-| ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `pnpm verify` (typecheck, lint, tests, specs, skills check) | Passed. 633 tests in 74 files; 9 OpenSpec items passed                                             |
-| `pnpm test`                                                 | Passed. 633 tests in 74 files                                                                      |
-| `vitest run document-triage triage-page create-client`      | Passed. 160 tests in 13 files (includes earlier shared client tests)                               |
-| `pnpm test:coverage`                                        | Passed on 3 of 4 runs (see below). 633 tests; 72.06% statements, 87.38% branches, 83.35% functions |
-| `pnpm build`                                                | Passed                                                                                             |
-| `openspec validate s2-03-web-document-triage --strict`      | Passed                                                                                             |
-| `playwright test document-triage.spec.ts`                   | Passed. 13 tests                                                                                   |
-| `pnpm test:e2e`                                             | **Failed.** 107 passed, 1 failed (see below)                                                       |
-| `pnpm format:check`                                         | **Failed** on 309 files                                                                            |
-| `prettier --check . --end-of-line auto`                     | Passed, so the differences above are line endings only                                             |
+| Command                                                     | Result                                                                                                      |
+| ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `pnpm verify` (typecheck, lint, tests, specs, skills check) | Passed after merging `origin/develop`. 731 tests in 78 files; `spec:validate` 10 of 10; skills check passed |
+| `pnpm test`                                                 | Passed. 633 tests in 74 files                                                                               |
+| `vitest run document-triage triage-page create-client`      | Passed. 160 tests in 13 files (includes earlier shared client tests)                                        |
+| `pnpm test:coverage`                                        | Passed on 3 of 4 runs (see below). 633 tests; 72.06% statements, 87.38% branches, 83.35% functions          |
+| `pnpm build`                                                | Passed                                                                                                      |
+| `openspec validate s2-03-web-document-triage --strict`      | Passed                                                                                                      |
+| `playwright test document-triage.spec.ts`                   | Passed. 13 tests                                                                                            |
+| `pnpm test:e2e`                                             | **Failed.** 107 passed, 1 failed (see below)                                                                |
+| `pnpm format:check`                                         | **Failed** on 309 files                                                                                     |
+| `prettier --check . --end-of-line auto`                     | Passed, so the differences above are line endings only                                                      |
 
+- The `pnpm verify` row is the run after merging `origin/develop`. The other rows
+  are from the runs before that merge.
 - The e2e failure is "Escape does not close the dialog while a registration is
   pending" (`e2e/review-fixes.spec.ts`), on a user administration dialog and
   outside this change. `tasks.md` records an Escape test of that file as intermittent.
@@ -144,6 +148,7 @@ Sign in as `SELLER` or `MANAGER`, open `/triagem`, choose a PDF of at most
 - Leaving the page does not stop the server run.
 - A `429` answer gets the general server message.
 - A future Content Security Policy would need `frame-src blob:`.
-- Still open in `design.md`: a notice that the PDF goes to the model provider
-  (question 4), and reading the PDF on phones (question 5). Task 1.2 is not
-  ticked.
+- `design.md` questions 4 and 5 are answered by the current default on
+  2026-12-04, to be confirmed by the squad lead and owner of the spec when he
+  reviews web PR #18: no notice about the model provider, and the browser's own
+  PDF viewer with no PDF library.

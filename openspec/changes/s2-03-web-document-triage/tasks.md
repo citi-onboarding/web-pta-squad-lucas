@@ -3,7 +3,8 @@ Each Red, Green, and Refactor step stops for explicit confirmation before the ne
 ## 1. SDD — Specification and Planning
 
 - [x] 1.1 Create `proposal.md`, `specs/document-triage/spec.md`, `design.md`, and `tasks.md`
-- [ ] 1.2 Review the open questions of `design.md`, update the artifacts with the answers, and run `openspec validate s2-03-web-document-triage --strict`
+- [x] 1.2 Review the open questions of `design.md`, update the artifacts with the answers, and run `openspec validate s2-03-web-document-triage --strict`
+  - Questions 4 and 5 answered by the current default on 2026-12-04, to be confirmed by the squad lead and owner of the spec when he reviews web PR #18: no notice on the screen; the browser's own PDF viewer with the fallback message, and no PDF library in this change.
 
 ## 2. Transport: multipart body
 
@@ -53,11 +54,13 @@ Each Red, Green, and Refactor step stops for explicit confirmation before the ne
 
 - [x] 8.1 Run `pnpm format:check`, `pnpm verify` (includes typecheck, lint, tests, and strict OpenSpec validation), `pnpm test:coverage`, `pnpm test:e2e`, and `pnpm build`
   - Run (Node 24, Windows): `verify` (626 tests), `test:coverage`, and `build` pass. `format:check` fails on 310 files only for line endings; `prettier --check . --end-of-line auto` passes. `test:e2e` 107 passed, 1 failed: the intermittent Escape test of `e2e/review-fixes.spec.ts` (line 87), not part of this change; not checked on `develop`.
+  - After merging `origin/develop` (S2-01 and S2-04): `pnpm verify` passed with 731 tests in 78 files, `spec:validate` 10 of 10 and the skills check passed; CI is green on web PR #18.
 - [x] 8.2 Check once against a running backend, or record that the evidence is simulated only
   - Checked by hand against a local backend (branch with the roles and portfolio, database reset, ERP sync: 701 read, 696 changed, `SUCCESS`), with the 18 fictitious sample PDFs of the challenge, as manager `fernanda@distrilux.com.br` and sellers `patricia@`, `juliana@`, `marcos@`. "Pedido 2211 - Elétrica Suape.pdf": customer confirmed (Elétrica Suape ME) for the manager and Patrícia; "Cliente não encontrado" and no customer data for Juliana and Marcos (not in their portfolio). "PC-2026-1187.pdf" (no CNPJ): one option; the choice stays on screen only and is lost on reload. A scanned photo and a contract PDF were classified and shown; a non-PDF shows the current error; layout checked at 390 px; drop on the picker and full name on hover work. GIF outside the repository: `C:\PTA-Tech\evidencias-s2-03\triagem-carteira.gif`.
 - [x] 8.3 Check by hand in a desktop browser that the PDF is drawn and that keyboard focus can leave the viewer; record the browser used
   - Chrome 158.0.8127.108 (64-bit, Stable): the PDF was drawn and keyboard focus could leave the viewer.
-- [ ] 8.4 Write `docs/changes/s2-03-web-document-triage.md` from the template, including the ADR evaluation (none, design D9), and add its row to `docs/changes/README.md`
+- [x] 8.4 Write `docs/changes/s2-03-web-document-triage.md` from the template, including the ADR evaluation (none, design D9), and add its row to `docs/changes/README.md`
+  - Done: the change document, its owners and the index row in `docs/changes/README.md`.
 - [ ] 8.5 Obtain explicit confirmation immediately before archiving
 
 ## 9. File choice appearance

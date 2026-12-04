@@ -8,7 +8,7 @@ Contract consumed, from the backend `openapi.json` and its change `add-document-
 - `200`: `{ classification: "order"|"contract"|"other", reason, customer: { outcome: "confirmed"|"needs_choice"|"not_found", match: Customer|null, options: Customer[] (max 10) }, notes: string[], steps: { kind: "read"|"query"|"conclusion", description }[] }`, with `Customer = { id, erpId, name, cnpj }`. All fields are required.
 - Failures `400, 401, 403, 413, 422, 502, 503, 504` as Problem Details. The server ends a triage within 60 seconds.
 
-The backend triage is in its PR #20. On 2026-12-04 that work was not yet in the backend `develop`.
+The backend triage is in its PR #20, merged into the backend `develop` on 2026-12-04.
 
 ## Goals / Non-Goals
 
@@ -40,7 +40,7 @@ Zod at the feature boundary: required fields and enums as published, `options` a
 
 ### D6. Failure messages
 
-A triage-specific map by `ApiError.status`, as listed in the specification. `getFailureReason` is not reused because its `400` text is about e-mail and password; its two general texts are repeated for the unlisted cases. `ApiError.message` and `body` are never rendered. Rejected: showing the Problem Details `detail`. The backend will switch the error `detail` field to English; the web screen is not affected, because it maps messages by HTTP status and never shows server text.
+A triage-specific map by `ApiError.status`, as listed in the specification. `getFailureReason` is not reused because its `400` text is about e-mail and password; its two general texts are repeated for the unlisted cases. `ApiError.message` and `body` are never rendered. Rejected: showing the Problem Details `detail`. Backend PR #25 changes the error `detail` texts to English; the web screen is not affected, because it maps errors by HTTP status and never shows server text.
 
 ### D7. File check
 
@@ -84,7 +84,7 @@ The native input stays and covers the dashed area or the card, fully transparent
 - [The browser's viewer takes focus and may have accessibility problems of its own] → It comes last in order; axe excludes the frame's content; check by keyboard by hand that focus can leave it.
 - [The person may think the choice was recorded] → Fixed notice beside the chosen customer.
 - [A future Content Security Policy would need `frame-src blob:`] → None is set in `nginx.conf` today.
-- [The backend access rules are in PR #20, not yet in its `develop`] → A backend without that work cannot be assumed to serve this screen; deploy after it is published (Migration Plan).
+- [Resolved: the backend access rules of PR #20 were merged into the backend `develop` on 2026-12-04] → A backend without the migration and the environment variables of that work still cannot serve this screen; deploy after it is published (Migration Plan).
 - [In jsdom tests, jsdom's `FormData` and `File` do not survive Node's `fetch`: MSW receives a multipart part named `blob` with no content] → Observed on Node 24 in the Red phase of the transport. The wire test runs in the Vitest `node` environment, where name, type, and content arrive. Screen tests (jsdom) assert the `FormData` handed to an injected `fetch`, not what MSW parses; Playwright covers the browser's real request. Not checked on Node 22.
 - [Simulated API only] → MSW and Playwright cannot prove cookies, CORS, or the real multipart handling; label such evidence as simulated until checked against a running backend.
 - [Leaving the page does not stop the server run] → Accepted; nothing is saved by it.
@@ -102,7 +102,7 @@ Decided since the first version: the person chooses among the options, on screen
 1. **Who may use triage?** Closed. Triage is for `SELLER` and `MANAGER`; `ADMIN` and `FINANCE` are refused (PRD §4.2 and §10.1). The roles are among the backend spec assumptions A1 to A10, confirmed by the squad lead and owner of the spec in chat on 2026-12-04. The backend in its PR #20 already works this way. `role-access.ts` stays unchanged.
 2. **Seller portfolio.** Closed. The backend limits a seller to the customers of their own portfolio and answers "not found" for anyone else's; the screen only shows what the backend returns. The rule is among the backend spec assumptions A1 to A10, confirmed by the squad lead and owner of the spec in chat on 2026-12-04.
 3. **Recording the choice.** Closed. The choice staying only on screen is OK and saving it is left for F19, confirmed by the squad lead and owner of the spec in chat on 2026-12-04.
-4. **Real documents.** Open. The backend records that the PDF is sent to the model provider and that this is not yet assessed. Should the screen carry a notice?
-5. **PDF library.** Open. Must the document be readable inside the page on phones? The browser's viewer needs no dependency but may be unavailable or partial there. Meeting that requirement would likely need a library such as PDF.js (added bundle weight, a worker, upkeep of a parser for untrusted files). Not chosen.
+4. **Real documents.** Answered by the current default on 2026-12-04, to be confirmed by the squad lead and owner of the spec when he reviews web PR #18. Should the screen carry a notice? No notice on the screen for now. The privacy assessment of sending documents to the model provider belongs to the owner of the requirement (backend ADR 0012 is Proposed until reviewed).
+5. **PDF library.** Answered by the current default on 2026-12-04, to be confirmed by the squad lead and owner of the spec when he reviews web PR #18. Must the document be readable inside the page on phones? The PDF is drawn by the browser's own viewer, with the existing fallback message when it is not available; adding a PDF library such as PDF.js is out of scope for this change. The viewer may be unavailable or partial on phones.
 
 The screen was built with these defaults: the page for `SELLER` and `MANAGER`, the backend's answer shown as received, the choice on screen only, no notice about the model provider, and the browser's own PDF viewer. A different answer to question 4 or 5 may change the specification.
