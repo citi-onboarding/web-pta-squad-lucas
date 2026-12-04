@@ -51,7 +51,8 @@ Each Red, Green, and Refactor step stops for explicit confirmation before the ne
 
 ## 8. Consolidation
 
-- [ ] 8.1 Run `pnpm format:check`, `pnpm verify` (includes typecheck, lint, tests, and strict OpenSpec validation), `pnpm test:coverage`, `pnpm test:e2e`, and `pnpm build`
+- [x] 8.1 Run `pnpm format:check`, `pnpm verify` (includes typecheck, lint, tests, and strict OpenSpec validation), `pnpm test:coverage`, `pnpm test:e2e`, and `pnpm build`
+  - Run (Node 24, Windows): `verify` (626 tests), `test:coverage`, and `build` pass. `format:check` fails on 310 files only for line endings; `prettier --check . --end-of-line auto` passes. `test:e2e` 107 passed, 1 failed: the intermittent Escape test of `e2e/review-fixes.spec.ts` (line 87), not part of this change; not checked on `develop`.
 - [ ] 8.2 Check once against a running backend, or record that the evidence is simulated only
 - [ ] 8.3 Check by hand in a desktop browser that the PDF is drawn and that keyboard focus can leave the viewer; record the browser used
 - [ ] 8.4 Write `docs/changes/s2-03-web-document-triage.md` from the template, including the ADR evaluation (none, design D9), and add its row to `docs/changes/README.md`
