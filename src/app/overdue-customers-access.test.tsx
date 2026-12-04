@@ -1,13 +1,19 @@
 import { screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 
+import { weeklyRevenue } from "@/features/dashboard/__tests__/fixtures";
 import { overdueCustomersFixture } from "@/features/overdue-customers/__tests__/fixtures";
 import { env } from "@/shared/lib/env/env";
 import { server } from "@/shared/testing/msw/server";
 
 import { buildUser, handleIdentity, renderAt } from "./testing/router-harness";
 
+const revenueUrl = new URL(
+  "api/v1/dashboard/weekly-revenue",
+  env.VITE_API_URL,
+).toString();
 const syncStatusUrl = new URL(
   "api/v1/sync/status",
   `${env.VITE_API_URL}/`,
@@ -24,6 +30,7 @@ describe("role-based access to /painel overdue customers", () => {
       handleIdentity(() => HttpResponse.json(buildUser(role)));
       server.use(
         http.get(overdueUrl, () => HttpResponse.json(overdueCustomersFixture)),
+        http.get(revenueUrl, () => HttpResponse.json(weeklyRevenue)),
       );
 
       renderAt("/painel");
@@ -31,6 +38,9 @@ describe("role-based access to /painel overdue customers", () => {
       expect(
         await screen.findByRole("heading", { name: "Painel do comercial" }),
       ).toBeInTheDocument();
+      await userEvent
+        .setup()
+        .click(await screen.findByRole("tab", { name: "Clientes em atraso" }));
       const table = await screen.findByRole("table", {
         name: /Clientes em atraso/i,
       });
@@ -78,6 +88,7 @@ describe("role-based access to /painel overdue customers", () => {
       handleIdentity(() => HttpResponse.json(buildUser("MANAGER")));
       server.use(
         http.get(overdueUrl, () => HttpResponse.json(overdueCustomersFixture)),
+        http.get(revenueUrl, () => HttpResponse.json(weeklyRevenue)),
         http.get(syncStatusUrl, () =>
           HttpResponse.json({
             lastSuccessfulSyncAt: "2026-11-27T17:05:00.000Z",
