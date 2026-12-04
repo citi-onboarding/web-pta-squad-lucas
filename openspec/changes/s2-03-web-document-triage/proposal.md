@@ -19,7 +19,7 @@ Purchase orders and contracts arrive as PDF files that a person reads, classifie
 
 ### Out of Scope
 
-- Recording the chosen customer, or confirming or saving anything: the API has no operation for it. Recording belongs to US-019 and US-020.
+- Recording the chosen customer, or confirming or saving anything: the API has no operation for it. Saving it belongs to F19.
 - Order draft (F19), contract registration (F20), forwarding other documents (US-024), and price comparison (US-025).
 - A PDF rendering library, drag and drop, camera capture, several files at once, and a triage history.
 - Changing the role menu or any backend behavior.
@@ -36,8 +36,8 @@ Purchase orders and contracts arrive as PDF files that a person reads, classifie
 
 ## Impact
 
-- **Business:** Sellers and the sales manager get a proposed reading of a document to check against the document itself, and can pick the customer when there are several. Nothing is saved, including that pick; saving belongs to US-019 and US-020 (decision taken by the author, waiting for the squad lead to confirm). Triage is for `SELLER` and `MANAGER`; `ADMIN` and `FINANCE` are refused (PRD §4.2 and §10.1, confirmed verbally by the squad lead). The backend in its PR #20 already works this way; on 2026-12-04 that work was not yet in its `develop`. The backend also limits a seller to the customers of their own portfolio (implemented in the backend, waiting for the squad lead to confirm).
+- **Business:** Sellers and the sales manager get a proposed reading of a document to check against the document itself, and can pick the customer when there are several. Nothing is saved, including that pick; saving it is left for F19 (confirmed by the squad lead and owner of the spec in chat on 2026-12-04). Triage is for `SELLER` and `MANAGER`; `ADMIN` and `FINANCE` are refused (PRD §4.2 and §10.1, confirmed verbally by the squad lead). The backend in its PR #20 already works this way; on 2026-12-04 that work was not yet in its `develop`. The backend also limits a seller to the customers of their own portfolio (backend spec assumptions A1 to A10, which include the roles and this rule, confirmed by the squad lead and owner of the spec in chat on 2026-12-04).
 - **Security:** The file is sent with the session cookie. The result holds customer names and CNPJs; it stays in memory only while the screen is open and is never stored or logged. The same holds for the shown document and the chosen customer. The chosen file is only ever displayed as a PDF, never as a web page. The server remains the authority on access.
-- **API contract:** Consumes `POST api/v1/triage` (`multipart/form-data`, one file in `file`) as published in the backend `openapi.json`. No contract change is requested by this change; showing the document and choosing a customer make no request.
+- **API contract:** Consumes `POST api/v1/triage` (`multipart/form-data`, one file in `file`) as published in the backend `openapi.json`. No contract change is requested by this change; showing the document and choosing a customer make no request. The backend will switch the error `detail` field to English; the web screen is not affected, because it maps messages by HTTP status and never shows server text.
 - **Compatibility:** The transport change is additive; JSON requests behave as before.
 - **Dependencies:** No new package.

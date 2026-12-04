@@ -40,7 +40,7 @@ Zod at the feature boundary: required fields and enums as published, `options` a
 
 ### D6. Failure messages
 
-A triage-specific map by `ApiError.status`, as listed in the specification. `getFailureReason` is not reused because its `400` text is about e-mail and password; its two general texts are repeated for the unlisted cases. `ApiError.message` and `body` are never rendered. Rejected: showing the Problem Details `detail`.
+A triage-specific map by `ApiError.status`, as listed in the specification. `getFailureReason` is not reused because its `400` text is about e-mail and password; its two general texts are repeated for the unlisted cases. `ApiError.message` and `body` are never rendered. Rejected: showing the Problem Details `detail`. The backend will switch the error `detail` field to English; the web screen is not affected, because it maps messages by HTTP status and never shows server text.
 
 ### D7. File check
 
@@ -99,10 +99,10 @@ Deploy after the backend triage is published. Rollback is reverting the change; 
 
 Decided since the first version: the person chooses among the options, on screen only (former question 3), and the PDF is shown beside the result (former question 4). The numbers below were reassigned. Each item states its status.
 
-1. **Who may use triage?** Decided. Triage is for `SELLER` and `MANAGER`; `ADMIN` and `FINANCE` are refused. This follows PRD §4.2 and §10.1, confirmed verbally by the squad lead, and the backend in its PR #20 already works this way. `role-access.ts` stays unchanged.
-2. **Seller portfolio.** Implemented in the backend, waiting for the squad lead to confirm. The backend limits a seller to the customers of their own portfolio and answers "not found" for anyone else's. The screen only shows what the backend returns.
-3. **Recording the choice.** Not closed: decision taken by the author, waiting for the squad lead to confirm. The choice lives only on screen and nothing is saved; saving belongs to US-019 and US-020. There is no backend route for it.
+1. **Who may use triage?** Closed. Triage is for `SELLER` and `MANAGER`; `ADMIN` and `FINANCE` are refused (PRD §4.2 and §10.1). The roles are among the backend spec assumptions A1 to A10, confirmed by the squad lead and owner of the spec in chat on 2026-12-04. The backend in its PR #20 already works this way. `role-access.ts` stays unchanged.
+2. **Seller portfolio.** Closed. The backend limits a seller to the customers of their own portfolio and answers "not found" for anyone else's; the screen only shows what the backend returns. The rule is among the backend spec assumptions A1 to A10, confirmed by the squad lead and owner of the spec in chat on 2026-12-04.
+3. **Recording the choice.** Closed. The choice staying only on screen is OK and saving it is left for F19, confirmed by the squad lead and owner of the spec in chat on 2026-12-04.
 4. **Real documents.** Open. The backend records that the PDF is sent to the model provider and that this is not yet assessed. Should the screen carry a notice?
 5. **PDF library.** Open. Must the document be readable inside the page on phones? The browser's viewer needs no dependency but may be unavailable or partial there. Meeting that requirement would likely need a library such as PDF.js (added bundle weight, a worker, upkeep of a parser for untrusted files). Not chosen.
 
-The screen was built with these defaults: the page for `SELLER` and `MANAGER`, the backend's answer shown as received, the choice on screen only, no notice about the model provider, and the browser's own PDF viewer. A different answer to questions 2 to 5 may change the specification.
+The screen was built with these defaults: the page for `SELLER` and `MANAGER`, the backend's answer shown as received, the choice on screen only, no notice about the model provider, and the browser's own PDF viewer. A different answer to question 4 or 5 may change the specification.

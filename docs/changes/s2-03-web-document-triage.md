@@ -10,8 +10,8 @@ openspec_change: openspec/changes/s2-03-web-document-triage/
 
 # Document triage screen on /triagem
 
-> **Draft.** Items marked **pending** still need the run against the backend or
-> the manual browser check. All current evidence uses a simulated API.
+> **Draft.** Automated tests use a simulated API. A manual run against a local
+> backend is recorded below.
 
 ## Objective
 
@@ -58,13 +58,14 @@ automatic triage and check the proposal beside the document.
   yet in its `develop`.
 - Seller portfolio: the backend limits a seller to the customers of their own
   portfolio and answers "not found" for anyone else's. The screen only shows
-  what the backend returns. Implemented in the backend, waiting for the squad
-  lead to confirm.
-- Recording the choice: it lives only on screen and nothing is saved; saving
-  belongs to US-019 and US-020. Decision taken by the author, waiting for the
-  squad lead to confirm.
-- Real use by `SELLER` and `MANAGER` against a running backend: **pending**.
-- Cookies, CORS, and the real multipart handling: **pending**.
+  what the backend returns.
+- Backend spec assumptions A1 to A10, which include the roles and the seller
+  portfolio rule: confirmed by the squad lead and owner of the spec in chat on 2026-12-04.
+- Recording the choice: it lives only on screen; saving it is left for F19.
+  Confirmed by the squad lead and owner of the spec in chat on 2026-12-04.
+- The backend will switch the error `detail` field to English; the web screen is not affected, because it maps messages by HTTP status and never shows server text.
+- Manual run against a local backend: see "Manual check" below.
+- Cookies, CORS, and the real multipart handling: not recorded separately.
 
 ## Validations executed
 
@@ -96,11 +97,29 @@ checked there).
   With the code restored, they pass.
 - Screenshots at 390 px and 1280 px showed the file choice, its focus ring and
   the shortened name.
-- Dropping a file on the file choice and the full name on hover, by hand:
-  **pending**.
-- Run against a running backend: **pending** (task 8.2).
-- Manual desktop browser check that the PDF is drawn and that keyboard focus
-  leaves the viewer: **pending** (task 8.3). Browser used: **pending**.
+
+### Manual check
+
+Against a local backend (branch with the roles and portfolio, database reset,
+ERP sync done: 701 records read, 696 changed, result `SUCCESS`). Fictitious
+sample data only: the 18 sample PDFs of the challenge. Browser: Chrome
+158.0.8127.108 (64-bit, Stable).
+
+- Users: manager `fernanda@distrilux.com.br`; sellers `patricia@`, `juliana@`,
+  and `marcos@`.
+- "Pedido 2211 - Elétrica Suape.pdf": the manager and seller Patrícia got the
+  customer confirmed (Elétrica Suape ME). Sellers Juliana and Marcos got
+  "Cliente não encontrado" and no customer data (the customer is not in their
+  portfolio).
+- "PC-2026-1187.pdf" (no CNPJ): one option to choose. The choice shows "Cliente
+  escolhido" on screen only and is lost on reload.
+- A scanned photo and a contract PDF were classified and shown.
+- A non-PDF file shows the current error.
+- The layout was checked at 390 px.
+- Dropping a file on the picker works. The full file name on hover works.
+- The PDF was drawn, and keyboard focus could leave the viewer.
+- GIF of the flow, outside the repository:
+  `C:\PTA-Tech\evidencias-s2-03\triagem-carteira.gif`.
 
 ## Related artifacts
 
@@ -113,19 +132,18 @@ checked there).
 ## Usage
 
 Sign in as `SELLER` or `MANAGER`, open `/triagem`, choose a PDF of at most
-10 MiB, and select "Enviar para triagem". Usage against a running backend:
-**pending**.
+10 MiB, and select "Enviar para triagem".
 
 ## Implementation notes
 
 - Nothing is saved, including the chosen customer.
-- Tests use a simulated API and fake documents.
+- Automated tests use a simulated API and fake documents.
 - jsdom tests do not prove that a PDF is drawn.
 - Mobile browsers may not show PDFs inline, or only the first page, without
   reporting it (not verified).
 - Leaving the page does not stop the server run.
 - A `429` answer gets the general server message.
 - A future Content Security Policy would need `frame-src blob:`.
-- Still open in `design.md`: a notice that the PDF goes to the model provider,
-  and reading the PDF on phones. Recording the choice is not closed, and the
-  seller portfolio rule waits for confirmation. Task 1.2 is not ticked.
+- Still open in `design.md`: a notice that the PDF goes to the model provider
+  (question 4), and reading the PDF on phones (question 5). Task 1.2 is not
+  ticked.
