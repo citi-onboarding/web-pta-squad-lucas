@@ -2,6 +2,7 @@ import type { ApiClient } from "@/shared/lib/api/create-client";
 
 import {
   createdDraftSchema,
+  creditCheckSchema,
   draftListSchema,
   draftSchema,
   productListSchema,
@@ -23,6 +24,14 @@ export function getDrafts(client: ApiClient, customerId: string) {
 
 export function getDraft(client: ApiClient, draftId: string) {
   return client.request(draftPath(draftId), { schema: draftSchema });
+}
+
+// Asks for the decision on the current ERP data, not on the synchronized copy.
+export function getCreditCheck(client: ApiClient, draftId: string) {
+  return client.request(`${draftPath(draftId)}/credit-check`, {
+    params: { source: "erp" },
+    schema: creditCheckSchema,
+  });
 }
 
 export function createDraft(

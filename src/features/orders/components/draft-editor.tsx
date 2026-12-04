@@ -6,7 +6,7 @@ import type { ApiClient } from "@/shared/lib/api/create-client";
 import { getFailureReason } from "@/shared/lib/get-failure-reason";
 
 import { getBlockedReason, getSaveRefusal, isTransient } from "../lib/failures";
-import { formatCents, shortId } from "../lib/format";
+import { shortId } from "../lib/format";
 import { useReportSessionRefusal } from "../lib/use-report-session-refusal";
 import { draftQueryOptions } from "../queries/order-queries";
 import { useAutosave } from "../queries/use-autosave";
@@ -17,6 +17,7 @@ import type {
   DraftActor,
   DraftLine,
 } from "../types/order";
+import { CreditStatus } from "./credit-status";
 import { DraftLineItem } from "./draft-line-item";
 import { ProductSearch } from "./product-search";
 import { button, failure, muted, title } from "./styles";
@@ -67,11 +68,12 @@ function EditableDraft({
 }) {
   const { pending, error, save, retry } = useAutosave(client, actor, draft.id);
   const [refusal, setRefusal] = useState<string | null>(null);
+  const [checkRefusal, setCheckRefusal] = useState<Error | null>(null);
   const lines = pending ?? toLines(draft);
-  const blockedReason = error ? getBlockedReason(error) : null;
-  const exceeded = draft.totalCents > draft.availableCreditCents;
+  const refused = error ?? checkRefusal;
+  const blockedReason = refused ? getBlockedReason(refused) : null;
 
-  useReportSessionRefusal(error, onSessionRefused);
+  useReportSessionRefusal(refused, onSessionRefused);
 
   if (blockedReason) {
     return <Unavailable reason={blockedReason} />;
@@ -135,23 +137,12 @@ function EditableDraft({
         Outros rascunhos deste cliente
       </Link>
 
-      <dl className="mt-4 grid grid-cols-2 gap-3">
-        <div>
-          <dt className={muted}>Total do pedido</dt>
-          <dd className="font-semibold">{formatCents(draft.totalCents)}</dd>
-        </div>
-        <div>
-          <dt className={muted}>Crédito disponível</dt>
-          <dd className="font-semibold">
-            {formatCents(draft.availableCreditCents)}
-          </dd>
-        </div>
-      </dl>
-      {exceeded ? (
-        <p className={`mt-2 font-medium ${failure}`}>
-          O total excede o crédito disponível.
-        </p>
-      ) : null}
+      <CreditStatus
+        client={client}
+        draft={draft}
+        onRefused={setCheckRefusal}
+        saved={!pending && !error}
+      />
 
       <p className={`mt-3 ${muted}`} role="status">
         {error
@@ -229,7 +220,7 @@ function EditableDraft({
         onAdd={add}
         onSessionRefused={onSessionRefused}
       />
-      {/* Reserved for the credit decision and submission actions. */}
+      {/* Reserved for the submission actions. */}
       <div id="order-actions" />
     </div>
   );

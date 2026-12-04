@@ -43,11 +43,35 @@ const draftItemSchema = z.object({
   subtotalCents: centsSchema,
 });
 
+const creditDecisionSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("allowed") }),
+  z.object({
+    kind: z.literal("customer-not-active"),
+    customerStatus: z.enum(["BLOCKED", "INACTIVE", "PROSPECT"]),
+  }),
+  z.object({
+    kind: z.literal("insufficient-credit"),
+    excessCents: centsSchema.positive(),
+  }),
+]);
+
+// The answer of an on-request credit check, with the amounts of a block.
+export const creditCheckSchema = z.discriminatedUnion("kind", [
+  creditDecisionSchema.options[0],
+  creditDecisionSchema.options[1],
+  creditDecisionSchema.options[2].extend({
+    totalCents: centsSchema,
+    availableCreditCents: centsSchema,
+  }),
+  z.object({ kind: z.literal("unavailable") }),
+]);
+
 export const draftSchema = draftSummarySchema.extend({
   sellerId: z.uuid().nullable(),
   createdAt: timestampSchema,
   customer: z.object({ id: z.uuid(), erpId: z.string(), name: z.string() }),
   availableCreditCents: centsSchema,
+  creditDecision: creditDecisionSchema,
   items: z.array(draftItemSchema),
 });
 
@@ -66,6 +90,8 @@ export const productListSchema = z.object({
 });
 
 export type Draft = z.output<typeof draftSchema>;
+export type CreditDecision = Draft["creditDecision"];
+export type CreditCheck = z.output<typeof creditCheckSchema>;
 export type DraftSummary = z.output<typeof draftSummarySchema>;
 export type CatalogProduct = z.output<typeof catalogProductSchema>;
 

@@ -11,6 +11,7 @@ import {
   sellerId,
   sponge,
   summarize,
+  withCredit,
 } from "../src/features/orders/__tests__/fixtures";
 
 const seller = {
@@ -210,12 +211,12 @@ async function mockManagerApi(page: Page) {
     if (pathname.endsWith("/orders") && method === "POST") {
       const body = request.postDataJSON() as { draftId: string };
       api.creations.push(body);
-      api.saved = {
+      api.saved = withCredit({
         ...firstDraft,
         id: body.draftId,
         totalCents: 0,
         items: [],
-      };
+      });
 
       return answer({ id: body.draftId }, 201);
     }
