@@ -4,6 +4,7 @@ import type { RouteObject } from "react-router-dom";
 import { pagePaths } from "./role-access";
 import { CreatePasswordRoute } from "./routes/create-password-route";
 import { NotFoundPage } from "./routes/not-found-page";
+import { OrderBuilderRoute } from "./routes/order-builder-route";
 import { RequireIdentity } from "./routes/require-identity";
 import { RootRoute } from "./routes/root-route";
 import { RolePage } from "./routes/role-page";
@@ -32,6 +33,15 @@ export const routes: RouteObject[] = [
       // The key remounts the guard on each page, which triggers a new check.
       <RequireIdentity key={path}>
         {(user) => <RolePage path={path} user={user} />}
+      </RequireIdentity>
+    ),
+    errorElement: <RouteErrorPage />,
+  })),
+  ...["/pedidos/novo", "/pedidos/:id/editar"].map((path) => ({
+    path,
+    element: (
+      <RequireIdentity key={path}>
+        {(user) => <OrderBuilderRoute user={user} />}
       </RequireIdentity>
     ),
     errorElement: <RouteErrorPage />,
