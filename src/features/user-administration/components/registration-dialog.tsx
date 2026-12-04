@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import type { ComponentProps } from "react";
 
+import { ModalDialog } from "@/shared/components/modal-dialog";
 import type { ApiClient } from "@/shared/lib/api/create-client";
 import { getFailureReason } from "@/shared/lib/get-failure-reason";
 
@@ -15,7 +16,6 @@ import {
   usersQueryKey,
 } from "../queries/users-query";
 import type { Invitation, Role } from "../types/user";
-import { ModalDialog } from "./modal-dialog";
 
 type RegistrationDialogProps = {
   apiClient: ApiClient;

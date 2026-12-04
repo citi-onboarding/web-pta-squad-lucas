@@ -1,7 +1,8 @@
 import { useState } from "react";
 
+import { ModalDialog } from "@/shared/components/modal-dialog";
+
 import { formatDateTime } from "../lib/format-date-time";
-import { ModalDialog } from "./modal-dialog";
 
 type InvitationLinkDialogProps = {
   name: string;

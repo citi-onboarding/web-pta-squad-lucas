@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
+import { ModalDialog } from "@/shared/components/modal-dialog";
 import type { ApiClient } from "@/shared/lib/api/create-client";
 import { getFailureReason } from "@/shared/lib/get-failure-reason";
 
@@ -7,7 +8,6 @@ import { useReportUnauthorized } from "../lib/use-report-unauthorized";
 import { createInvitationMutationOptions } from "../queries/user-mutations";
 import { usersQueryKey } from "../queries/users-query";
 import type { AdminUser, Invitation } from "../types/user";
-import { ModalDialog } from "./modal-dialog";
 
 type RenewInvitationDialogProps = {
   apiClient: ApiClient;

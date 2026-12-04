@@ -6,6 +6,7 @@ import type { ApiClient } from "@/shared/lib/api/create-client";
 import { replaceDraftItems } from "../api/order-endpoints";
 import type { DraftActor, DraftLine } from "../types/order";
 import { draftQueryOptions } from "./order-queries";
+import { submissionQueryKey } from "./submission-queries";
 
 // Sends one full replacement at a time, always with the newest item set.
 export function useAutosave(
@@ -34,6 +35,13 @@ export function useAutosave(
         draftQueryOptions(client, actor, draftId).queryKey,
         draft,
       ),
+    // A save changes the outcome and review that apply; a refused one may mean
+    // that the order left the draft state.
+    onSettled: () => {
+      void queryClient.invalidateQueries({
+        queryKey: submissionQueryKey(actor, draftId),
+      });
+    },
     networkMode: "always",
   });
   // Lines the server has not acknowledged yet.

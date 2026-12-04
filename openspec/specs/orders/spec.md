@@ -8,7 +8,7 @@ Let sellers and managers find products, create or resume a saved order draft, an
 
 ### Requirement: Choose or open a draft for a customer
 
-The order builder SHALL require a seller or manager session. Starting from a customer SHALL offer the actor the saved drafts the API authorizes, showing the order number, total and last update, and a way to create an independent empty draft. The actor SHALL be able to reopen a draft by its ID. Repeated attempts belonging to one creation action SHALL resolve to the same order. The builder SHALL open its editor when the order is still editable and explain why the editor is unavailable when access is lost or the order leaves `DRAFT`. The editor SHALL accept detail and save responses with an empty seller assignment.
+The order builder SHALL require a seller or manager session. Starting from a customer SHALL offer the actor the saved drafts the API authorizes, showing the order number, total and last update, and a way to create an independent empty draft. The actor SHALL be able to reopen a draft by its ID. Repeated attempts belonging to one creation action SHALL resolve to the same order. The builder SHALL open its editor when the order is editable, show current submission state for an authorized order whose submission is underway or finished, and explain when access is lost or the order is outside the builder flow. The editor SHALL accept detail and save responses with an empty seller assignment.
 
 #### Scenario: Resume the selected draft
 
@@ -27,8 +27,8 @@ The order builder SHALL require a seller or manager session. Starting from a cus
 
 #### Scenario: Retry a creation whose order is already being sent
 
-- **WHEN** retrying creation returns the original order ID and loading its editor returns 409 because the order left `DRAFT`
-- **THEN** the builder explains that the order is no longer editable and leaves its item controls unavailable
+- **WHEN** retrying creation returns the original order ID and the order has left `DRAFT` for submission
+- **THEN** the builder shows the current submission state and leaves its item controls unavailable
 
 #### Scenario: Deny access to the builder
 
@@ -43,7 +43,7 @@ The order builder SHALL require a seller or manager session. Starting from a cus
 #### Scenario: Manager resumes a seller's draft
 
 - **WHEN** a manager selects an authorized draft that was initiated by a seller
-- **THEN** the selected draft opens and its editable items can be saved
+- **THEN** the editor displays the saved items and quantities and continues accepting valid edits
 
 #### Scenario: Previously cached manager drafts are unavailable to a seller
 
@@ -125,55 +125,148 @@ The builder SHALL save valid changes automatically and show whether a change is 
 
 ### Requirement: Check the current credit before sending
 
-The builder SHALL offer “Enviar ao ERP” only while the draft has items, the saved decision is allowed and no change is pending or failed. Activating it SHALL check the draft's credit against the current ERP data. While checking, the builder SHALL say so and SHALL NOT start another check. The result SHALL be announced. A block SHALL replace the release and the send action with its reason. While an amount block from the ERP is shown, the builder SHALL NOT show the synchronized available credit. A confirmed credit SHALL show “Crédito confirmado no ERP. O envio do pedido ainda não está disponível.”. The builder SHALL NOT state that the order was sent. A result SHALL stop applying when the draft changes.
+The builder SHALL offer “Enviar ao ERP” only while the draft has items, its saved credit decision is allowed and no item change is pending or failed. Activating it SHALL request submission with the reviewed draft version. Submission SHALL announce its progress and result and prevent repeated activation while running. A current ERP credit block SHALL replace the credit release and send action with its reason. A current amount block SHALL hide the synchronized available credit. The block SHALL stop applying to a later edited draft. The editor SHALL remain available when a business conflict returns the order to `DRAFT`.
 
 #### Scenario: Credit confirmed
 
-- **WHEN** the current check allows the draft
-- **THEN** the builder SHALL show that the credit is confirmed and sending is not yet available
+- **WHEN** the ERP credit check allows the draft and the ERP accepts the submission
+- **THEN** the builder shows success with the ERP order number
 
 #### Scenario: Blocked by the current limit
 
-- **WHEN** the current check finds insufficient credit
-- **THEN** the builder SHALL show the available limit, the total and the excess in reais, SHALL NOT show the synchronized available credit and SHALL NOT offer the send action
-- **AND** the synchronized available credit SHALL be shown again when the draft changes
+- **WHEN** the submission finds insufficient current credit
+- **THEN** the builder shows the available limit, total and excess in reais, hides synchronized available credit and removes the send action
+- **AND** the synchronized available credit is shown again when the draft changes
 
 #### Scenario: Blocked by the current customer status
 
-- **WHEN** the current check finds a customer that is no longer active
-- **THEN** the builder SHALL show the status as the reason and SHALL NOT offer the send action
+- **WHEN** the submission finds that the customer is no longer active
+- **THEN** the builder explains the status as the reason and removes the send action
 
 #### Scenario: Verification unavailable
 
-- **WHEN** the check answers unavailable, fails or returns an invalid response
-- **THEN** the builder SHALL say the credit could not be verified, SHALL NOT confirm it and SHALL offer to try again
+- **WHEN** submission reports that it could not complete ERP verification before dispatch
+- **THEN** the builder reports the failure and offers “Tentar de novo”
 
 #### Scenario: Draft no longer accessible or editable
 
-- **WHEN** the check is refused because the draft is missing or no longer a draft
-- **THEN** the builder SHALL explain it as for a refused save
+- **WHEN** submission is refused because the order is unavailable to the actor or is outside the builder flow
+- **THEN** the builder explains why the editor is unavailable
 
 #### Scenario: Repeated activation
 
-- **WHEN** the actor activates the send action again while a check is running
-- **THEN** only one check SHALL be made
+- **WHEN** the actor activates the send action again while submission is running
+- **THEN** the builder sends only one submission request
 
 #### Scenario: Draft changes after or during a check
 
-- **WHEN** the actor changes the draft after a result, or before a running check answers
-- **THEN** the builder SHALL NOT show that result for the changed draft
+- **WHEN** a draft changes before a submission claim or is edited after a credit block
+- **THEN** the builder refreshes the saved draft and does not apply the old result to the changed content
 
 #### Scenario: No send action without a released and saved draft
 
 - **WHEN** the saved decision is a block, or a change is pending or failed
-- **THEN** the builder SHALL NOT offer the send action
+- **THEN** the builder does not offer the send action
 
 #### Scenario: Draft without items
 
 - **WHEN** the draft has no items, even with an allowed decision
-- **THEN** the builder SHALL NOT offer the send action
+- **THEN** the builder does not offer the send action
 
 #### Scenario: Use the check on a narrow screen
 
-- **WHEN** an actor checks the credit by keyboard at 390 px
-- **THEN** the action and its result SHALL be usable without horizontal page scrolling
+- **WHEN** an actor submits by keyboard at 390 px
+- **THEN** the action and its result are usable without horizontal page scrolling
+
+### Requirement: Review changed ERP prices before sending
+
+The builder SHALL present pending ERP price changes with the old and new prices by line, the new total and an explicit confirmation action. Confirmation SHALL submit the exact reviewed revision and price confirmation identifier. The actor SHALL be able to return to editing without approving the prices. Pending confirmation SHALL remain available after reopening an editable order. The builder SHALL show recognized item refusals in Portuguese without exposing raw ERP errors. When the ERP refuses the order, the builder SHALL return it to the editable draft and show “O ERP recusou o pedido.” followed by one reason per refusal reason, in Portuguese and without any raw ERP text. A customer reason SHALL read “o cliente deste pedido não foi aceito pelo ERP”. A product reason SHALL read “o produto {description} não foi aceito pelo ERP”. A quantity reason SHALL read “a quantidade de {description} não foi aceita pelo ERP”. An items reason SHALL read “os itens do pedido não foram aceitos pelo ERP”. An other reason SHALL add no specific reason. The description SHALL be that of the draft item identified by the reason, or “um dos itens” when none is identified. The notice SHALL end with “Ajuste o item e envie de novo.” when a reason names an item of the draft, and otherwise with “Ajuste o pedido e envie de novo.” The refusal SHALL remain visible after reopening the draft and SHALL clear when the draft changes.
+
+#### Scenario: Review and confirm the changed prices
+
+- **WHEN** submission returns new prices for one or more lines, including changes whose net total is zero
+- **THEN** the builder shows “Preços mudaram no ERP”, “Antes”, “Agora” and the new total, and sends the review only when the actor activates “Confirmar novos preços e enviar”
+
+#### Scenario: Return to the draft and reopen it
+
+- **WHEN** the actor chooses “Voltar ao pedido” and later reopens the draft
+- **THEN** the saved prices are visible and a further submission requires the pending confirmation
+
+#### Scenario: Revalidate a stale confirmation
+
+- **WHEN** the submitted confirmation no longer applies to the currently saved draft or ERP prices
+- **THEN** the builder asks the actor to review the current draft or presents the latest price differences
+
+#### Scenario: Explain an item or business refusal
+
+- **WHEN** submission returns a structured item refusal and the draft is editable
+- **THEN** the builder explains the refusal in Portuguese, guidance applies to the affected draft and no raw ERP message is shown
+
+#### Scenario: Explain an ERP refusal by quantity
+
+- **WHEN** the ERP refuses the order with a quantity reason for an item of the draft
+- **THEN** the draft is editable, the builder shows “O ERP recusou o pedido.”, “Motivo: a quantidade de” followed by the item description and “não foi aceita pelo ERP.”, and ends with “Ajuste o item e envie de novo.”
+
+#### Scenario: Explain every reason of an ERP refusal
+
+- **WHEN** the ERP refuses the order with customer, product, items or other reasons
+- **THEN** the builder shows one Portuguese reason for each customer, product and items reason, adds none for other, names the product from the draft where one is identified, and ends with the guidance that fits whether an item was named
+
+#### Scenario: Refusal without an identifiable item
+
+- **WHEN** the refusal has a product or quantity reason without a product of the draft
+- **THEN** the builder uses “um dos itens” as the description and ends with “Ajuste o pedido e envie de novo.”
+
+#### Scenario: Keep an ERP refusal after reloading
+
+- **WHEN** the actor reloads or reopens a draft whose latest submission was refused by the ERP
+- **THEN** the builder shows the same refusal reasons, and removes them after the actor changes the draft
+
+### Requirement: Recover and display submission state
+
+The builder SHALL read the current status after a submission timeout or reload and while submission is in progress. Status reads SHALL never start a submission. The order screen SHALL show a status as visible text: “Enviando” while submission is in progress, “Enviado ao ERP” for an order recorded as sent, and “Erro de envio” for every submission error, including an uncertain result. An order recorded as sent SHALL display the ERP number and the ERP total as the final amount and keep item editing unavailable. If an accepted ERP price or total differs from what the actor reviewed, the builder SHALL disclose the discrepancy with the reviewed total and the signed difference for comparison. On every submission error it SHALL offer “Tentar de novo”. When the backend reports that the order was not created and a retry is available, the builder SHALL also show “O pedido não foi criado no ERP. Tentar de novo usa a mesma chave de envio: não duplica.” An uncertain result SHALL show “Não foi possível confirmar o envio ao ERP” and SHALL NOT state that the order was not created. The retry action SHALL consult the ERP through the backend without implying that a new order will be sent, and its result SHALL be shown as a sent order, a submission error, or an editable draft with a price review, credit block or ERP refusal. Access failures SHALL clear the visible submission state.
+
+#### Scenario: Reopen an in-progress or sent order
+
+- **WHEN** the actor reloads while submission is in progress and the backend later reports success
+- **THEN** the builder shows “Enviando” and progress and then “Enviado ao ERP” with the ERP number and final ERP amount without issuing a new submission request
+
+#### Scenario: Show the sent status
+
+- **WHEN** an order is recorded as sent
+- **THEN** the builder shows the text “Enviado ao ERP” with the ERP number and final amount, and the state is not conveyed by color alone
+
+#### Scenario: Read the outcome after a browser timeout
+
+- **WHEN** the send request times out in the browser
+- **THEN** the builder looks up the persisted status, shows the resulting state and does not automatically issue a new send request
+
+#### Scenario: Retry a pre-dispatch failure
+
+- **WHEN** the backend reports that the order was not created and a retry is available, and the actor selects “Tentar de novo”
+- **THEN** the builder shows “Erro de envio”, “O pedido não foi criado no ERP. Tentar de novo usa a mesma chave de envio: não duplica.” and “Tentar de novo”, requests recovery once and presents the new result
+
+#### Scenario: Consult an uncertain or stale attempt
+
+- **WHEN** an uncertain attempt or stale dispatch can be consulted and the actor selects “Tentar de novo”
+- **THEN** the builder shows progress and then the ERP number if found or “Erro de envio” with the unresolved message and the same recovery action
+
+#### Scenario: Show an uncertain result as a send error
+
+- **WHEN** the backend reports an uncertain result
+- **THEN** the builder shows “Erro de envio”, “Não foi possível confirmar o envio ao ERP” and “Tentar de novo”, without the statement that the order was not created
+
+#### Scenario: Retry after an uncertain result ends in success, refusal or price review
+
+- **WHEN** the actor selects “Tentar de novo” after an uncertain result and the backend finds no order and resends it
+- **THEN** the builder shows “Enviado ao ERP” with the ERP number if the ERP accepts it, the refusal reasons on the editable draft if the ERP refuses it, or the price review if prices changed
+
+#### Scenario: Report different reviewed and ERP totals
+
+- **WHEN** acceptance reports an ERP price or total different from the review
+- **THEN** the builder shows the order as sent with the ERP number and displays the discrepancy, both totals and their difference in reais, including when the total difference is zero
+
+#### Scenario: Hide submission state after access is lost
+
+- **WHEN** the actor changes session or the status read reports lost access
+- **THEN** the builder does not show the previous order's ERP number, draft or recovery action

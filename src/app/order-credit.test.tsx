@@ -16,6 +16,7 @@ import {
   portfolio,
   summarize,
 } from "@/features/orders/__tests__/fixtures";
+import { snapshot } from "@/features/orders/__tests__/send-fixtures";
 import { env } from "@/shared/lib/env/env";
 import { server } from "@/shared/testing/msw/server";
 
@@ -68,6 +69,7 @@ function handleDraft(
         : problem(404);
     }),
     http.get(draftUrl, () => HttpResponse.json(api.current)),
+    http.get(`${draftUrl}/send`, () => HttpResponse.json(snapshot())),
     http.put(`${draftUrl}/items`, async ({ request }) => {
       api.replacements.push(await request.json());
       await api.saveGate;
