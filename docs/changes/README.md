@@ -30,6 +30,7 @@ to date as the change evolves.
 
 | Change ID                                                               | Title                                                     | Status      | Related ADRs                 |
 | ----------------------------------------------------------------------- | --------------------------------------------------------- | ----------- | ---------------------------- |
+| [s2-06-fix-order-send-outcomes](s2-06-fix-order-send-outcomes.md)       | Follow ERP order recovery after reload                    | in-progress | —                            |
 | [s2-03-web-document-triage](s2-03-web-document-triage.md)               | Document triage screen on /triagem                        | in-progress | —                            |
 | [s2-06-erp-outcomes](s2-06-erp-outcomes.md)                             | Show ERP send outcomes on the order screen                | in-progress | ADR-0013 (backend)           |
 | [s2-06-order-send](s2-06-order-send.md)                                 | Send order drafts to the ERP                              | in-progress | ADR-0013 (backend)           |

@@ -66,6 +66,11 @@ function Outcome({ submission }: { submission: Submission }) {
     return <p>Enviando ao ERP…</p>;
   }
 
+  // A recovery of a send error is running.
+  if (nextAction === "wait") {
+    return <p>Consultando o ERP…</p>;
+  }
+
   return nextAction === "retry-send" ? (
     <p className={failure}>{retryNote}</p>
   ) : null;

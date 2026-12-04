@@ -320,3 +320,28 @@ test("explains an ERP refusal and sends again at 390 px", async ({ page }) => {
   await expect(announced(page, String(erpOrderNumber)).first()).toBeVisible();
   expect(posts).toHaveLength(2);
 });
+
+test("follows a recovery after a reload at 390 px", async ({ page }) => {
+  const state: State = {
+    draft: sendDraft,
+    snapshot: { ...uncertain, nextAction: "wait" },
+  };
+  const posts = await mockApi(page, state, []);
+  const main = page.getByRole("main");
+  const progress = main.getByText("Enviando", { exact: true });
+  const retry = page.getByRole("button", { name: "Tentar de novo" });
+  await page.goto(`/pedidos/${firstDraft.id}/editar`);
+  await page.reload();
+
+  await expect(progress).toBeVisible();
+  await expect(retry).toBeHidden();
+  await expectUsableAtViewport(page);
+
+  state.snapshot = sent;
+
+  await expect(main.getByText("Enviado ao ERP", { exact: true })).toBeVisible();
+  await expect(main).toContainText(String(erpOrderNumber));
+  await expect(progress).toBeHidden();
+  expect(posts).toEqual([]);
+  await expectUsableAtViewport(page);
+});

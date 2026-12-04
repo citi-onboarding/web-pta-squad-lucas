@@ -226,6 +226,8 @@ The builder SHALL present pending ERP price changes with the old and new prices 
 
 The builder SHALL read the current status after a submission timeout or reload and while submission is in progress. Status reads SHALL never start a submission. The order screen SHALL show a status as visible text: “Enviando” while submission is in progress, “Enviado ao ERP” for an order recorded as sent, and “Erro de envio” for every submission error, including an uncertain result. An order recorded as sent SHALL display the ERP number and the ERP total as the final amount and keep item editing unavailable. If an accepted ERP price or total differs from what the actor reviewed, the builder SHALL disclose the discrepancy with the reviewed total and the signed difference for comparison. On every submission error it SHALL offer “Tentar de novo”. When the backend reports that the order was not created and a retry is available, the builder SHALL also show “O pedido não foi criado no ERP. Tentar de novo usa a mesma chave de envio: não duplica.” An uncertain result SHALL show “Não foi possível confirmar o envio ao ERP” and SHALL NOT state that the order was not created. The retry action SHALL consult the ERP through the backend without implying that a new order will be sent, and its result SHALL be shown as a sent order, a submission error, or an editable draft with a price review, credit block or ERP refusal. Access failures SHALL clear the visible submission state.
 
+The progress display SHALL also follow an active recovery after a reload while the status reports a wait action.
+
 #### Scenario: Reopen an in-progress or sent order
 
 - **WHEN** the actor reloads while submission is in progress and the backend later reports success
@@ -270,3 +272,8 @@ The builder SHALL read the current status after a submission timeout or reload a
 
 - **WHEN** the actor changes session or the status read reports lost access
 - **THEN** the builder does not show the previous order's ERP number, draft or recovery action
+
+#### Scenario: Reload while the ERP is being consulted
+
+- **WHEN** the actor reloads during recovery and the API reports `SEND_ERROR` with `nextAction: "wait"`
+- **THEN** the screen shows “Enviando”, continues reading status until the recovery resolves, and shows the final result or the available retry action without issuing a new submission request

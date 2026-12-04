@@ -8,7 +8,11 @@ const chipTones = {
 } as const;
 
 function chipLabel(submission: Submission, pending: boolean) {
-  if (pending || submission.status === "SENDING") {
+  if (
+    pending ||
+    submission.status === "SENDING" ||
+    submission.nextAction === "wait"
+  ) {
     return "Enviando";
   }
 

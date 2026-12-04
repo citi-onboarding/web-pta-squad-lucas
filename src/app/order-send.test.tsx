@@ -44,7 +44,7 @@ import {
   buildUser,
   handleIdentity,
   problem,
-  renderAt,
+  renderAt as renderRoute,
 } from "./testing/router-harness";
 
 const apiUrl = (path: string) => new URL(path, env.VITE_API_URL).toString();
@@ -180,8 +180,20 @@ beforeEach(() => {
   handleIdentity(() => HttpResponse.json(buildUser("SELLER")));
 });
 
+const queryClients = new Set<ReturnType<typeof createQueryClient>>();
+
+function renderAt(path: string, queryClient = createQueryClient()) {
+  queryClients.add(queryClient);
+
+  return renderRoute(path, queryClient);
+}
+
 afterEach(() => {
   vi.useRealTimers();
+  // A held POST times out after its test; with an empty cache it reads nothing.
+  cleanup();
+  queryClients.forEach((queryClient) => queryClient.clear());
+  queryClients.clear();
 });
 
 describe("submitting a saved draft", () => {
@@ -966,6 +978,59 @@ describe("reading the submission state", () => {
     await findAnnounced(sendingText);
     expect(api.posts).toHaveLength(1);
   });
+});
+
+describe("reload during a recovery from a send error", () => {
+  const recovering: Snapshot = { ...uncertain, nextAction: "wait" };
+
+  it.each<[string, Snapshot, () => void]>([
+    [
+      "the accepted order",
+      sent,
+      () => {
+        expect(chip("Enviado ao ERP")).toBeInTheDocument();
+        expect(screen.getByRole("main")).toHaveTextContent(erpNumber);
+        expect(queryRetry()).not.toBeInTheDocument();
+      },
+    ],
+    [
+      "the available retry",
+      uncertain,
+      () => {
+        expect(chip("Erro de envio")).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: retryName })).toBeEnabled();
+      },
+    ],
+  ])(
+    "follows the recovery until %s without posting",
+    async (_case, outcome, expectOutcome) => {
+      const api = handleOrder({ snapshot: recovering });
+      renderAt(editorPath);
+      await screen.findByRole("heading", { name: /^Pedido / });
+
+      // Soft, so one run reports both the missing progress and the polling.
+      expect.soft(queryChip("Enviando")).toBeInTheDocument();
+      expect.soft(queryChip("Erro de envio")).not.toBeInTheDocument();
+      expect.soft(queryRetry()).not.toBeInTheDocument();
+      const initialReads = api.statusReads;
+      await act(() => delay(2500));
+      expect.soft(api.statusReads).toBeGreaterThan(initialReads);
+
+      api.snapshot = outcome;
+
+      await waitFor(
+        () => {
+          expect(queryChip("Enviando")).not.toBeInTheDocument();
+          expectOutcome();
+        },
+        { timeout: 5000 },
+      );
+      const finalReads = api.statusReads;
+      await act(() => delay(2500));
+      expect(api.statusReads).toBe(finalReads);
+      expect(api.posts).toEqual([]);
+    },
+  );
 });
 
 describe("unconfirmed outcome", () => {

@@ -25,9 +25,7 @@ export function submissionQueryOptions(
     refetchOnMount: "always",
     // A transient failure keeps polling; lost access ends it.
     refetchInterval: ({ state }) =>
-      state.data?.status === "SENDING" &&
-      state.data.nextAction === "wait" &&
-      !getAccessReason(state.error)
+      state.data?.nextAction === "wait" && !getAccessReason(state.error)
         ? POLL_INTERVAL_MS
         : false,
   });
