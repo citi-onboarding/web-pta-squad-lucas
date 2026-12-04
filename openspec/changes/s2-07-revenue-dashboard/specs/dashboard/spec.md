@@ -11,12 +11,12 @@ The system SHALL display on `/painel` the selected week's total revenue formatte
 #### Scenario: Positive or negative variation against previous week
 
 - **WHEN** an authenticated `MANAGER` or `FINANCE` user opens `/painel` and the weekly revenue response has non-zero previous-week revenue
-- **THEN** the page displays the selected week's BRL total, the formatted percentage variation relative to the previous week, and both week intervals (`dd/MM a dd/MM`)
+- **THEN** the page displays both weeks' totals formatted in BRL, the formatted percentage variation relative to the previous week, and both week intervals (`dd/MM a dd/MM`)
 
 #### Scenario: Zero revenue in previous week
 
 - **WHEN** the selected week has `previousWeekCents` equal to `0` and `changePct` equal to `null`
-- **THEN** the page displays the selected week's BRL total and informs the user that there is no previous-week revenue to compare against (`"Sem semana anterior para comparar"`)
+- **THEN** the page displays both weeks' totals formatted in BRL, including zero for the previous week, shows both week intervals, and informs the user that there is no previous-week revenue to compare against (`"Sem semana anterior para comparar"`)
 
 ### Requirement: Weekly revenue breakdowns by seller and by state
 
