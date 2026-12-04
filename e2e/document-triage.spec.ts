@@ -158,11 +158,48 @@ async function expectNoHorizontalScroll(page: Page) {
   ).toBeLessThanOrEqual(0);
 }
 
-async function reasonAndDocumentBoxes(page: Page) {
-  const reason = await page.getByText(REASON).boundingBox();
-  const shown = await documentRegion(page).boundingBox();
+// Every part of the result column, from the document type to the last step.
+function resultParts(page: Page) {
+  const heading = (name: string) =>
+    page.getByRole("heading", { level: 2, name, exact: true });
+  const item = (text: string) =>
+    page.getByRole("listitem").filter({ hasText: text });
 
-  return { reason: reason!, shown: shown! };
+  return {
+    "type heading": heading("Tipo de documento"),
+    type: page.getByText("Pedido", { exact: true }),
+    reason: page.getByText(REASON),
+    "customer heading": heading("Cliente"),
+    "customer options": page.getByRole("group", { name: "Escolha o cliente" }),
+    "chosen customer": chosen(page),
+    "notes heading": heading("Observações"),
+    note: item(result.notes[0]!),
+    "steps heading": heading("Passo a passo"),
+    ...Object.fromEntries(
+      result.steps.map((step) => [`${step.kind} step`, item(step.description)]),
+    ),
+  };
+}
+
+// The area a part really takes, including text that overflows its element.
+async function drawnArea(part: Locator) {
+  await expect(part).toBeVisible();
+
+  return part.evaluate((node) => {
+    const contents = document.createRange();
+    contents.selectNodeContents(node);
+    const rects = [
+      node.getBoundingClientRect(),
+      contents.getBoundingClientRect(),
+    ];
+
+    return {
+      left: Math.min(...rects.map((rect) => rect.left)),
+      right: Math.max(...rects.map((rect) => rect.right)),
+      top: Math.min(...rects.map((rect) => rect.top)),
+      bottom: Math.max(...rects.map((rect) => rect.bottom)),
+    };
+  });
 }
 
 test("shows a successful triage beside the document", async ({ page }) => {
@@ -273,11 +310,20 @@ test("puts the result and the document side by side on a wide window", async ({
   await openTriage(page);
   await chooseAndSend(page);
   await expect(page.getByText(REASON)).toBeVisible();
+  await options(page).first().check();
 
-  const { reason, shown } = await reasonAndDocumentBoxes(page);
+  const shown = (await documentRegion(page).boundingBox())!;
 
-  expect(shown.x).toBeGreaterThanOrEqual(reason.x + reason.width);
-  expect(shown.y).toBeLessThan(reason.y + reason.height);
+  for (const [name, part] of Object.entries(resultParts(page))) {
+    const area = await drawnArea(part);
+
+    expect(area.right, `${name} ends before the document`).toBeLessThanOrEqual(
+      shown.x,
+    );
+    expect(area.bottom, `${name} is beside the document`).toBeGreaterThan(
+      shown.y,
+    );
+  }
   await expectNoHorizontalScroll(page);
 });
 
@@ -294,9 +340,17 @@ test("stacks the document below the result at 390 px without horizontal scroll",
   await options(page).first().check();
   await expect(chosen(page)).toContainText(customers[0]!.name);
 
-  const { reason, shown } = await reasonAndDocumentBoxes(page);
+  const shown = (await documentRegion(page).boundingBox())!;
 
-  expect(shown.y).toBeGreaterThan(reason.y + reason.height);
+  for (const [name, part] of Object.entries(resultParts(page))) {
+    const area = await drawnArea(part);
+
+    expect(area.bottom, `${name} is above the document`).toBeLessThanOrEqual(
+      shown.y,
+    );
+    expect(area.left, `${name} starts on screen`).toBeGreaterThanOrEqual(0);
+    expect(area.right, `${name} ends on screen`).toBeLessThanOrEqual(390);
+  }
   await expectNoHorizontalScroll(page);
 });
 

@@ -8,7 +8,7 @@ Contract consumed, from the backend `openapi.json` and its change `add-document-
 - `200`: `{ classification: "order"|"contract"|"other", reason, customer: { outcome: "confirmed"|"needs_choice"|"not_found", match: Customer|null, options: Customer[] (max 10) }, notes: string[], steps: { kind: "read"|"query"|"conclusion", description }[] }`, with `Customer = { id, erpId, name, cnpj }`. All fields are required.
 - Failures `400, 401, 403, 413, 422, 502, 503, 504` as Problem Details. The server ends a triage within 60 seconds.
 
-The backend triage was seen on its branch `S2-03-model-adr`; it was not found on its `origin/develop` at the last fetch.
+The backend triage is in its PR #20. On 2026-12-04 that work was not yet in the backend `develop`.
 
 ## Goals / Non-Goals
 
@@ -54,7 +54,7 @@ Native file input and the light visual style of the internal frame. Text from th
 
 ### D9. ADR
 
-No ADR 0006. Per `docs/adr/README.md`: the transport change is additive, local, and reversible, adds no dependency or provider, and keeps every existing boundary; the privacy handling (D4) follows the pattern already recorded for invitations. The rationale goes in `docs/changes/s2-03-web-document-triage.md`. Revisit if the access question below leads to a web-side access decision.
+No ADR 0006. Per `docs/adr/README.md`: the transport change is additive, local, and reversible, adds no dependency or provider, and keeps every existing boundary; the privacy handling (D4) follows the pattern already recorded for invitations. The rationale goes in `docs/changes/s2-03-web-document-triage.md`. The role decision (open question 1) needs no web-side access change.
 
 ### D10. Showing the PDF
 
@@ -80,7 +80,7 @@ Local screen state holding the chosen option's `id`, cleared together with the m
 - [The browser's viewer takes focus and may have accessibility problems of its own] → It comes last in order; axe excludes the frame's content; check by keyboard by hand that focus can leave it.
 - [The person may think the choice was recorded] → Fixed notice beside the chosen customer.
 - [A future Content Security Policy would need `frame-src blob:`] → None is set in `nginx.conf` today.
-- [Backend allows only `ADMIN`] → `SELLER` and `MANAGER` get the `403` message; no end-to-end use until resolved.
+- [The backend access rules are in PR #20, not yet in its `develop`] → A backend without that work cannot be assumed to serve this screen; deploy after it is published (Migration Plan).
 - [In jsdom tests, jsdom's `FormData` and `File` do not survive Node's `fetch`: MSW receives a multipart part named `blob` with no content] → Observed on Node 24 in the Red phase of the transport. The wire test runs in the Vitest `node` environment, where name, type, and content arrive. Screen tests (jsdom) assert the `FormData` handed to an injected `fetch`, not what MSW parses; Playwright covers the browser's real request. Not checked on Node 22.
 - [Simulated API only] → MSW and Playwright cannot prove cookies, CORS, or the real multipart handling; label such evidence as simulated until checked against a running backend.
 - [Leaving the page does not stop the server run] → Accepted; nothing is saved by it.
@@ -93,12 +93,12 @@ Deploy after the backend triage is published. Rollback is reverting the change; 
 
 ## Open Questions
 
-Decided since the first version: the person chooses among the options, on screen only (former question 3), and the PDF is shown beside the result (former question 4). The numbers below were reassigned.
+Decided since the first version: the person chooses among the options, on screen only (former question 3), and the PDF is shown beside the result (former question 4). The numbers below were reassigned. Each item states its status.
 
-1. **Who may use triage?** The PRD (§4.2, US-018) and the prototype give it to the seller and the sales manager; the backend specification allows only `ADMIN`. Under discussion with the squad lead. This change keeps `SELLER` and `MANAGER` and does not edit `role-access.ts`. If the answer is `ADMIN` only, the role requirement of this change and the `auth` menu must be revised before release.
-2. **Seller portfolio.** For the squad lead. If sellers are allowed, may a result, including its options, show customers of other sellers? The PRD says a seller does not see them; the answer is a backend rule.
-3. **Recording the choice.** For the squad lead. Must the chosen customer be recorded in the backend? There is no route for it; this change assumes recording belongs to US-019 and US-020.
-4. **Real documents.** The backend records that the PDF is sent to the model provider and that this is not yet assessed. Should the screen carry a notice?
-5. **PDF library.** Must the document be readable inside the page on phones? The browser's viewer needs no dependency but may be unavailable or partial there. Meeting that requirement would likely need a library such as PDF.js (added bundle weight, a worker, upkeep of a parser for untrusted files). Not chosen.
+1. **Who may use triage?** Decided. Triage is for `SELLER` and `MANAGER`; `ADMIN` and `FINANCE` are refused. This follows PRD §4.2 and §10.1, confirmed verbally by the squad lead, and the backend in its PR #20 already works this way. `role-access.ts` stays unchanged.
+2. **Seller portfolio.** Implemented in the backend, waiting for the squad lead to confirm. The backend limits a seller to the customers of their own portfolio and answers "not found" for anyone else's. The screen only shows what the backend returns.
+3. **Recording the choice.** Not closed: decision taken by the author, waiting for the squad lead to confirm. The choice lives only on screen and nothing is saved; saving belongs to US-019 and US-020. There is no backend route for it.
+4. **Real documents.** Open. The backend records that the PDF is sent to the model provider and that this is not yet assessed. Should the screen carry a notice?
+5. **PDF library.** Open. Must the document be readable inside the page on phones? The browser's viewer needs no dependency but may be unavailable or partial there. Meeting that requirement would likely need a library such as PDF.js (added bundle weight, a worker, upkeep of a parser for untrusted files). Not chosen.
 
-Questions 1, 4, and 5 may change the specification; they should be answered before the Red phase of the screen. The transport and the feature rules do not depend on them.
+The screen was built with these defaults: the page for `SELLER` and `MANAGER`, the backend's answer shown as received, the choice on screen only, no notice about the model provider, and the browser's own PDF viewer. A different answer to questions 2 to 5 may change the specification.
