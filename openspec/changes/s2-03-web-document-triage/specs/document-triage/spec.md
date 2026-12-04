@@ -290,3 +290,36 @@ The page SHALL have no horizontal page scroll at 390 px and no automatically det
 
 - **WHEN** a result with long names, options, notes, steps, and a long file name is viewed at 390 px
 - **THEN** there is no horizontal page scroll and no detected violation
+
+### Requirement: File choice states and accessibility
+
+The file choice SHALL keep the visible label "Arquivo PDF" and SHALL remain one native file control with that name, reachable with Tab and opened with Enter or Space, with a visible focus indication on the area drawn for it. Dropping a file on that area SHALL choose it.
+
+With no file chosen, a dashed area SHALL show "Escolher arquivo", "Nenhum arquivo escolhido." and "Envie um PDF de até 10 MB.", where the number follows the size limit used by the file check. With an accepted file, a card SHALL replace the area and show the file name (shortened with an ellipsis when it does not fit, in full on hover), its size, and "Trocar", which opens the file chooser again. With a file that fails the file check, the system SHALL show no card: the dashed area SHALL show the file name in place of "Nenhum arquivo escolhido.". The refusal message and when it appears are unchanged.
+
+Sizes SHALL be written in pt-BR: below 1 048 576 bytes in KB of 1 024 bytes, rounded up to a whole number; otherwise in MB of 1 048 576 bytes, with at most one decimal.
+
+#### Scenario: Nothing chosen yet
+
+- **WHEN** the page opens
+- **THEN** the area shows "Escolher arquivo", "Nenhum arquivo escolhido." and "Envie um PDF de até 10 MB."
+
+#### Scenario: Accepted file card
+
+- **WHEN** the user chooses an accepted PDF of 1 536 bytes
+- **THEN** a card shows its name, "2 KB" and "Trocar", and the empty area texts are gone
+
+#### Scenario: Size in megabytes
+
+- **WHEN** the user chooses an accepted PDF of 2 621 440 bytes
+- **THEN** the card shows "2,5 MB"
+
+#### Scenario: Refused file has no card
+
+- **WHEN** the user chooses a file that is not a PDF or is over the limit, and asks to send it
+- **THEN** the area shows its name, no card or "Trocar" appears, and the existing refusal message is shown
+
+#### Scenario: Keyboard and label
+
+- **WHEN** the user tabs through the page
+- **THEN** the control named "Arquivo PDF" receives focus, and no other control is added for choosing the file

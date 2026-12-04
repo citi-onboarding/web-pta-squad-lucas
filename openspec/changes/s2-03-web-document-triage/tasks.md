@@ -57,3 +57,12 @@ Each Red, Green, and Refactor step stops for explicit confirmation before the ne
 - [ ] 8.3 Check by hand in a desktop browser that the PDF is drawn and that keyboard focus can leave the viewer; record the browser used
 - [ ] 8.4 Write `docs/changes/s2-03-web-document-triage.md` from the template, including the ADR evaluation (none, design D9), and add its row to `docs/changes/README.md`
 - [ ] 8.5 Obtain explicit confirmation immediately before archiving
+
+## 9. File choice appearance
+
+- [x] 9.1 Red: write Testing Library tests for the scenarios of "File choice states and accessibility" (empty area, card with name, size and "Trocar", refused files without a card, label and keyboard); run them and record the failures
+  - Red (Node 24): `vitest run triage-file-picker` → 6 failed on the missing texts, card and area; 1 passed (label and keyboard, behavior that must be preserved).
+- [x] 9.2 Green: restyle the file choice (design D14) without changing the file check, messages, or state ownership
+  - Green (Node 24): `vitest run document-triage triage-page` → 148 passed; typecheck and lint pass; `document-triage.spec.ts` passes unchanged (13). The first e2e run failed 2 axe tests: fading the whole area while pending broke text contrast; the drawn button is grayed instead.
+- [x] 9.3 Refactor with the tests green; run `pnpm typecheck`, `pnpm verify`, `openspec validate s2-03-web-document-triage --strict`, and the triage e2e spec, and add the change to the change document
+  - Run (Node 24, Windows): `verify` (633 tests), `build`, and strict validation pass; `document-triage.spec.ts` 13 passed, unchanged. `test:e2e` 107 passed, 1 failed (Escape test of `e2e/review-fixes.spec.ts`, line 87). `test:coverage` passed 3 of 4 runs; in the first, a 60 s answer test of `triage-screen.test.tsx` timed out and 31 later tests of the file failed.

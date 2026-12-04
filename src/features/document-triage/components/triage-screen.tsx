@@ -9,6 +9,7 @@ import { checkFile } from "../lib/check-file";
 import { getFailureMessage } from "../lib/failure-message";
 import { triageMutationOptions } from "../queries/triage-mutation";
 import { TriageDocument } from "./triage-document";
+import { TriageFilePicker } from "./triage-file-picker";
 import { TriageProposal } from "./triage-proposal";
 
 type TriageScreenProps = {
@@ -68,17 +69,13 @@ export function TriageScreen({ apiClient, onUnauthorized }: TriageScreenProps) {
       <div className="mt-6 grid items-start gap-8 lg:grid-cols-2">
         <div className="min-w-0">
           <form className="flex flex-col items-start gap-3" onSubmit={send}>
-            <label className="flex max-w-full flex-col gap-1 font-medium">
-              Arquivo PDF
-              <input
-                accept="application/pdf,.pdf"
-                className="max-w-full font-normal"
-                // Another file must not start a second request meanwhile.
-                disabled={isPending}
-                onChange={(event) => chooseFile(event.target.files?.[0])}
-                type="file"
-              />
-            </label>
+            <TriageFilePicker
+              // Another file must not start a second request meanwhile.
+              disabled={isPending}
+              file={file}
+              isAccepted={Boolean(shownFile)}
+              onChoose={chooseFile}
+            />
             <button
               className="bg-foreground text-background rounded-md px-4 py-2 font-medium disabled:opacity-50"
               disabled={!file || isPending}

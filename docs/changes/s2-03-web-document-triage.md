@@ -29,6 +29,9 @@ automatic triage and check the proposal beside the document.
   - The browser's own PDF viewer shows the selected file beside the result. No
     PDF library was added.
   - `role-access.ts` is unchanged: the page stays with `SELLER` and `MANAGER`.
+- The file choice is restyled (visual only): a dashed area or a file card with
+  name, size and "Trocar", drawn under the transparent native file input
+  (design D14). The hint says "10 MB"; the refusal message says "10 MiB".
 - ADR evaluation: no ADR (design D9).
 
 ## Resulting behavior
@@ -68,26 +71,33 @@ automatic triage and check the proposal beside the document.
 Run on 2026-12-04, Windows, Node 24.22.1 (the repository asks for Node 22; not
 checked there).
 
-| Command                                                     | Result                                                                                 |
-| ----------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `pnpm verify` (typecheck, lint, tests, specs, skills check) | Passed. 626 tests in 73 files; 9 OpenSpec items passed                                 |
-| `pnpm test`                                                 | Passed. 626 tests in 73 files                                                          |
-| `vitest run document-triage triage-page create-client`      | Passed. 153 tests in 12 files (includes earlier shared client tests)                   |
-| `pnpm test:coverage`                                        | Passed. 626 tests; whole project: 71.94% statements, 87.24% branches, 83.23% functions |
-| `pnpm build`                                                | Passed                                                                                 |
-| `openspec validate s2-03-web-document-triage --strict`      | Passed                                                                                 |
-| `playwright test document-triage.spec.ts`                   | Passed. 13 tests                                                                       |
-| `pnpm test:e2e`                                             | **Failed.** 107 passed, 1 failed (see below)                                           |
-| `pnpm format:check`                                         | **Failed** on 309 files                                                                |
-| `prettier --check . --end-of-line auto`                     | Passed, so the differences above are line endings only                                 |
+| Command                                                     | Result                                                                                             |
+| ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `pnpm verify` (typecheck, lint, tests, specs, skills check) | Passed. 633 tests in 74 files; 9 OpenSpec items passed                                             |
+| `pnpm test`                                                 | Passed. 633 tests in 74 files                                                                      |
+| `vitest run document-triage triage-page create-client`      | Passed. 160 tests in 13 files (includes earlier shared client tests)                               |
+| `pnpm test:coverage`                                        | Passed on 3 of 4 runs (see below). 633 tests; 72.06% statements, 87.38% branches, 83.35% functions |
+| `pnpm build`                                                | Passed                                                                                             |
+| `openspec validate s2-03-web-document-triage --strict`      | Passed                                                                                             |
+| `playwright test document-triage.spec.ts`                   | Passed. 13 tests                                                                                   |
+| `pnpm test:e2e`                                             | **Failed.** 107 passed, 1 failed (see below)                                                       |
+| `pnpm format:check`                                         | **Failed** on 309 files                                                                            |
+| `prettier --check . --end-of-line auto`                     | Passed, so the differences above are line endings only                                             |
 
-- The e2e failure is "Escape does not close the dialog while a new invitation is
-  pending" (`e2e/review-fixes.spec.ts`), on the invitation dialog and outside
-  this change. `tasks.md` records an Escape test of that file as intermittent.
+- The e2e failure is "Escape does not close the dialog while a registration is
+  pending" (`e2e/review-fixes.spec.ts`), on a user administration dialog and
+  outside this change. `tasks.md` records an Escape test of that file as intermittent.
   Not checked on `develop`.
+- In the first coverage run, "shows an answer that arrives after 60 seconds"
+  (`triage-screen.test.tsx`) timed out at 15 s and 31 later tests of that file
+  failed. The next 3 coverage runs passed. Cause not investigated.
 - The two layout e2e tests check every part of the result column. With the
   steps list deliberately displaced, both failed; the earlier versions passed.
   With the code restored, they pass.
+- Screenshots at 390 px and 1280 px showed the file choice, its focus ring and
+  the shortened name.
+- Dropping a file on the file choice and the full name on hover, by hand:
+  **pending**.
 - Run against a running backend: **pending** (task 8.2).
 - Manual desktop browser check that the PDF is drawn and that keyboard focus
   leaves the viewer: **pending** (task 8.3). Browser used: **pending**.

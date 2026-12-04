@@ -72,6 +72,10 @@ Result and steps first, document second, both in DOM and visual order: two colum
 
 Local screen state holding the chosen option's `id`, cleared together with the mutation. Native radio buttons in a `fieldset` with a `legend` give the keyboard behavior without custom code; a `status` region present before any choice announces it. Selecting with an arrow key chooses at once, which is acceptable because the choice is reversible and sends nothing. Rejected: a button per option (no single-selection semantics); a `select` (name, code, and CNPJ are hard to compare); a separate "confirm" button (suggests the choice is recorded).
 
+### D14. File choice appearance
+
+The native input stays and covers the dashed area or the card, fully transparent, so label, keyboard, screen reader, click and drop behavior remain the browser's own and no drop code is added. "Escolher arquivo" and "Trocar" are drawn text styled as buttons, not further controls. Rejected: hiding the input off screen (loses dropping onto it); a separate button that clicks the input (a second tab stop for one action). Icons are inline SVG, as elsewhere in the portal. Colors use the `foreground` token for navy and Tailwind's amber scale; the shell's `--amber` variable belongs to the application layer. The size limit shown is derived from the constant of the file check; the existing refusal message keeps "10 MiB".
+
 ## Risks / Trade-offs
 
 - [jsdom cannot render PDFs and has no object URLs] → Tests stub `URL.createObjectURL`, `URL.revokeObjectURL`, and `navigator.pdfViewerEnabled`, and check the blob's type and size, the frame's `src` and `title`, and revocation. They do not prove that anything is drawn.
