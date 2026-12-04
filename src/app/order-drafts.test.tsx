@@ -17,6 +17,7 @@ import {
   soap,
   sponge,
   summarize,
+  withCredit,
 } from "@/features/orders/__tests__/fixtures";
 import { env } from "@/shared/lib/env/env";
 import { createQueryClient } from "@/shared/lib/query/create-query-client";
@@ -133,12 +134,15 @@ function handleOrders() {
       const status = drafts.has(body.draftId) ? 200 : 201;
 
       if (status === 201) {
-        drafts.set(body.draftId, {
-          ...firstDraft,
-          id: body.draftId,
-          totalCents: 0,
-          items: [],
-        });
+        drafts.set(
+          body.draftId,
+          withCredit({
+            ...firstDraft,
+            id: body.draftId,
+            totalCents: 0,
+            items: [],
+          }),
+        );
 
         if (api.createsUnassigned) {
           api.unassignedIds.add(body.draftId);
@@ -202,10 +206,10 @@ function handleOrders() {
         );
       }
 
-      const saved = {
+      const saved = withCredit({
         ...replaceItems(draft, body.items),
         availableCreditCents: api.creditAfterSave ?? draft.availableCreditCents,
-      };
+      });
       drafts.set(saved.id, saved);
 
       return answerDraft(saved);

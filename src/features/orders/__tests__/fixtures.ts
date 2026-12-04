@@ -55,6 +55,28 @@ export const bulkProducts: CatalogProduct[] = Array.from(
 
 export const catalog = [soap, detergent, sponge, ...bulkProducts];
 
+export type CreditDecision =
+  | { kind: "allowed" }
+  | {
+      kind: "customer-not-active";
+      customerStatus: "BLOCKED" | "INACTIVE" | "PROSPECT";
+    }
+  | { kind: "insufficient-credit"; excessCents: number };
+
+// Plays the server's part for an active customer.
+export function withCredit<
+  T extends { totalCents: number; availableCreditCents: number },
+>(draft: T) {
+  const excessCents = draft.totalCents - draft.availableCreditCents;
+  const creditDecision: CreditDecision =
+    excessCents > 0
+      ? { kind: "insufficient-credit", excessCents }
+      : { kind: "allowed" };
+
+  // Widened so that a simulated draft accepts any decision of the contract.
+  return { ...draft, creditDecision: creditDecision as CreditDecision };
+}
+
 export function buildItem(
   product: CatalogProduct,
   quantity: number,
@@ -80,7 +102,7 @@ export function buildDraft(
   items: ReturnType<typeof buildItem>[],
   availableCreditCents = 1200,
 ) {
-  return {
+  return withCredit({
     id,
     customerId,
     sellerId,
@@ -91,7 +113,7 @@ export function buildDraft(
     availableCreditCents,
     totalCents: items.reduce((sum, item) => sum + item.subtotalCents, 0),
     items,
-  };
+  });
 }
 
 export const firstDraft = buildDraft("10000000-0000-4000-8000-000000000001", [
@@ -125,9 +147,9 @@ export function replaceItems(
     return buildItem(product, quantity, saved?.unitPriceCents);
   });
 
-  return {
+  return withCredit({
     ...draft,
     items: lines,
     totalCents: lines.reduce((sum, item) => sum + item.subtotalCents, 0),
-  };
+  });
 }

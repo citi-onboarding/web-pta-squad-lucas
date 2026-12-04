@@ -30,6 +30,8 @@ to date as the change evolves.
 
 | Change ID                                                               | Title                                                     | Status      | Related ADRs                 |
 | ----------------------------------------------------------------------- | --------------------------------------------------------- | ----------- | ---------------------------- |
+| [s2-04-credit-check-on-send](s2-04-credit-check-on-send.md)             | Check the credit before sending a draft                   | in-progress | ADR-0011 (backend)           |
+| [s2-04-order-credit-block](s2-04-order-credit-block.md)                 | Credit decision on order drafts                           | in-progress | ADR-0011 (backend)           |
 | [flag-inactive-draft-products](flag-inactive-draft-products.md)         | Flag inactive products in order drafts                    | in-progress | —                            |
 | [allow-manager-order-drafts](allow-manager-order-drafts.md)             | Allow managers to build order drafts                      | in-progress | ADR-0001, ADR-0010 (backend) |
 | [s2-08-overdue-customers](s2-08-overdue-customers.md)                   | Overdue customers tab on the commercial dashboard         | in-progress | ADR-0001, ADR-0003           |
