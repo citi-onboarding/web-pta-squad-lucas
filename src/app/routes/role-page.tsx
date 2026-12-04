@@ -8,6 +8,7 @@ import { ContractsRoute } from "./contracts-route";
 import { OverdueCustomersRoute } from "./overdue-customers-route";
 import { PlaceholderPage } from "./placeholder-page";
 import { SyncRunsRoute } from "./sync-runs-route";
+import { TriageRoute } from "./triage-route";
 import { UsersRoute } from "./users-route";
 
 // The pages that have a feature. The others are under construction.
@@ -15,6 +16,7 @@ const featurePages: Partial<Record<string, () => React.JSX.Element>> = {
   "/contratos": ContractsRoute,
   "/usuarios": UsersRoute,
   "/sincronizacao": SyncRunsRoute,
+  "/triagem": TriageRoute,
 };
 
 export function RolePage({ path, user }: { path: string; user: User }) {

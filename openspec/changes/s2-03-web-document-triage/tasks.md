@@ -21,27 +21,33 @@ Each Red, Green, and Refactor step stops for explicit confirmation before the ne
 
 ## 4. Screen and route
 
-- [ ] 4.1 Red: write Testing Library and MSW tests, one or more per scenario of the specification: roles, file refusals without a request, pending state and single request, slow answer and timeout, the three classifications and outcomes, notes and steps, markup as text, every failure message with server text hidden, `401`, retry, and result removal (document viewer and customer choice are covered by sections 5 and 6); assert the uploaded `FormData` at an injected `fetch` (design, Risks)
-- [ ] 4.2 Green: implement the components, `src/app/routes/triage-route.tsx`, and the `/triagem` entry in `role-page.tsx`, without editing `role-access.ts`
-- [ ] 4.3 Refactor with the tests green
+- [x] 4.1 Red: write Testing Library and MSW tests, one or more per scenario of the specification: roles, file refusals without a request, pending state and single request, slow answer and timeout, the three classifications and outcomes, notes and steps, markup as text, every failure message with server text hidden, `401`, retry, and result removal (document viewer and customer choice are covered by sections 5 and 6); assert the uploaded `FormData` at an injected `fetch` (design, Risks)
+  - Red (Node 24): the screen test file failed on the unresolved import of the component; of 7 route tests, 5 failed and 2 (refused roles) passed.
+- [x] 4.2 Green: implement the components, `src/app/routes/triage-route.tsx`, and the `/triagem` entry in `role-page.tsx`, without editing `role-access.ts`
+- [x] 4.3 Refactor with the tests green
 
 ## 5. Document beside the result
 
-- [ ] 5.1 Red: write tests, with object URLs and `navigator.pdfViewerEnabled` stubbed, for: the blob passed to create the URL (type `application/pdf` also for a `text/html` `.pdf`, same size), the frame `src` and `title`, the region name and file name, presence before sending, while pending, with a result and after a failure, no frame for a refused file, the fallback message, release on replacement and on leaving, and no extra request
-- [ ] 5.2 Green: implement the document region and the two-column layout (design D10 to D12)
-- [ ] 5.3 Refactor with the tests green
+- [x] 5.1 Red: write tests, with object URLs and `navigator.pdfViewerEnabled` stubbed, for: the blob passed to create the URL (type `application/pdf` also for a `text/html` `.pdf`, same size), the frame `src` and `title`, the region name and file name, presence before sending, while pending, with a result and after a failure, no frame for a refused file, the fallback message, release on replacement and on leaving, and no extra request
+  - Red (Node 24): `vitest run` on `triage-document-viewer.test.tsx` → 14 failed, 3 passed (cases that expect no viewer).
+- [x] 5.2 Green: implement the document region and the two-column layout (design D10 to D12)
+- [x] 5.3 Refactor with the tests green
 
 ## 6. Customer choice
 
-- [ ] 6.1 Red: write tests for: nothing chosen in advance (also with one option), choosing and changing, the notice, no "confirmed" wording, no request, no choice for the other outcomes, the group and control names (including equal customer names), keyboard use, the announcement, and removal on another file, sending again, and remounting
-- [ ] 6.2 Green: implement the choice (design D13)
-- [ ] 6.3 Refactor with the tests green
+- [x] 6.1 Red: write tests for: nothing chosen in advance (also with one option), choosing and changing, the notice, no "confirmed" wording, no request, no choice for the other outcomes, the group and control names (including equal customer names), keyboard use, the announcement, and removal on another file, sending again, and remounting
+  - Red (Node 24): `vitest run` on `triage-customer-choice.test.tsx` → 13 failed (no group "Escolha o cliente"), 2 passed (cases that expect no choice).
+- [x] 6.2 Green: implement the choice (design D13)
+- [x] 6.3 Refactor with the tests green
 
 ## 7. End-to-end
 
-- [ ] 7.1 Red: write `e2e/document-triage.spec.ts` (API stubbed) for a successful triage, a failure, keyboard use including the choice and leaving the viewer, side by side and 390 px layouts, both viewer states, reload after a choice, and axe (frame content excluded)
-- [ ] 7.2 Green: adjust the screen until it passes
+- [x] 7.1 Red: write `e2e/document-triage.spec.ts` (API stubbed) for a successful triage, a failure, keyboard use including the choice and leaving the viewer, side by side and 390 px layouts, both viewer states, reload after a choice, and axe (frame content excluded)
+  - Red (Node 24): did not fail. The screen already existed, and the 13 tests passed on the first run.
+- [x] 7.2 Green: adjust the screen until it passes
+  - Nothing to build. The tests were checked by breaking the screen on purpose in temporary copies of the spec, and each break made its test fail: (1) a placeholder page instead of `/triagem`; (2) one column on a wide window; (3) two columns at 390 px; (4) no word wrapping; (5) no focus outline; (6) a nearly invisible heading; (7) no viewer title; (8) the headless browser without PDF support.
 - [ ] 7.3 Refactor with all tests green
+  - Open (Node 24): the spec was reviewed (renames only). The full suite is not green: an Escape test of `e2e/review-fixes.spec.ts` (invitation dialogs, user administration) fails intermittently, also without `document-triage.spec.ts`. Not checked on `develop`.
 
 ## 8. Consolidation
 
