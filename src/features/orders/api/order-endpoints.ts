@@ -2,14 +2,17 @@ import type { ApiClient } from "@/shared/lib/api/create-client";
 
 import {
   createdDraftSchema,
-  creditCheckSchema,
   draftListSchema,
   draftSchema,
   productListSchema,
 } from "../types/order";
+import { submissionSchema } from "../types/submission";
+import type { SubmitBody } from "../types/submission";
 
 const ORDERS_PATH = "api/v1/orders";
 const PRODUCTS_PATH = "api/v1/products";
+// The submission waits for the ERP, beyond the default request timeout.
+const SUBMIT_TIMEOUT_MS = 30_000;
 
 function draftPath(draftId: string) {
   return `${ORDERS_PATH}/${encodeURIComponent(draftId)}`;
@@ -26,11 +29,23 @@ export function getDraft(client: ApiClient, draftId: string) {
   return client.request(draftPath(draftId), { schema: draftSchema });
 }
 
-// Asks for the decision on the current ERP data, not on the synchronized copy.
-export function getCreditCheck(client: ApiClient, draftId: string) {
-  return client.request(`${draftPath(draftId)}/credit-check`, {
-    params: { source: "erp" },
-    schema: creditCheckSchema,
+// Reading the state never starts a submission.
+export function getSubmission(client: ApiClient, orderId: string) {
+  return client.request(`${draftPath(orderId)}/send`, {
+    schema: submissionSchema,
+  });
+}
+
+export function submitOrder(
+  client: ApiClient,
+  orderId: string,
+  body: SubmitBody,
+) {
+  return client.request(`${draftPath(orderId)}/send`, {
+    method: "POST",
+    body,
+    schema: submissionSchema,
+    timeoutMs: SUBMIT_TIMEOUT_MS,
   });
 }
 

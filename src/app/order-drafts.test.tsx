@@ -19,6 +19,7 @@ import {
   summarize,
   withCredit,
 } from "@/features/orders/__tests__/fixtures";
+import { snapshot } from "@/features/orders/__tests__/send-fixtures";
 import { env } from "@/shared/lib/env/env";
 import { createQueryClient } from "@/shared/lib/query/create-query-client";
 import { server } from "@/shared/testing/msw/server";
@@ -179,6 +180,16 @@ function handleOrders() {
 
       return draft ? answerDraft(draft) : problem(404);
     }),
+    // An order that left DRAFT here is outside the send flow.
+    http.get(`${ordersUrl}/:id/send`, ({ params }) => {
+      const orderId = String(params.id);
+
+      return HttpResponse.json(
+        api.notEditableIds.has(orderId)
+          ? snapshot({ orderId, status: "REJECTED", draftRevision: null })
+          : snapshot({ orderId }),
+      );
+    }),
     http.put(`${ordersUrl}/:id/items`, async ({ params, request }) => {
       const body = (await request.json()) as {
         items: { productId: string; quantity: number }[];
@@ -248,8 +259,10 @@ function queryEntries(description: string, action: RegExp) {
     .flatMap((role) => screen.queryAllByRole(role))
     .filter(
       (element) =>
+        // A fieldset only disables controls; it is never a product entry.
+        element.tagName !== "FIELDSET" &&
         element.textContent?.includes(description) &&
-        within(element).queryByRole("button", { name: action }),
+        within(element).queryAllByRole("button", { name: action }).length > 0,
     );
 
   return matches.filter(

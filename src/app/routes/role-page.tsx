@@ -6,7 +6,7 @@ import { AppShell } from "../layout/app-shell";
 import { rolePages } from "../role-access";
 import { ContractsRoute } from "./contracts-route";
 import { CustomersRoute } from "./customers-route";
-import { OverdueCustomersRoute } from "./overdue-customers-route";
+import { DashboardPage } from "./dashboard-page";
 import { PlaceholderPage } from "./placeholder-page";
 import { SyncRunsRoute } from "./sync-runs-route";
 import { TriageRoute } from "./triage-route";
@@ -40,7 +40,7 @@ export function RolePage({ path, user }: { path: string; user: User }) {
           </h1>
         </main>
       ) : isDashboard ? (
-        <OverdueCustomersRoute userName={user.name} />
+        <DashboardPage userName={user.name} />
       ) : Feature ? (
         <Feature user={user} />
       ) : (

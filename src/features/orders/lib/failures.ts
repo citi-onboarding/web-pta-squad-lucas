@@ -1,8 +1,12 @@
 import { ApiError } from "@/shared/lib/api/errors";
 
-const notEditableType = "urn:distrilux:problem:order-not-editable";
-const inactiveCustomerType = "urn:distrilux:problem:customer-not-active";
-const invalidProductType = "urn:distrilux:problem:invalid-draft-product";
+import { refusalSchema } from "../types/submission";
+import type { Refusal } from "../types/submission";
+
+const problemPrefix = "urn:distrilux:problem:";
+const notEditableType = `${problemPrefix}order-not-editable`;
+const inactiveCustomerType = `${problemPrefix}customer-not-active`;
+const invalidProductType = `${problemPrefix}invalid-draft-product`;
 
 function problemType(error: Error) {
   if (!(error instanceof ApiError)) {
@@ -26,6 +30,11 @@ export function isTransient(error: Error) {
   );
 }
 
+// The backend refused the request for its rate; it started nothing.
+export function isRateLimited(error: Error | null) {
+  return error instanceof ApiError && error.status === 429;
+}
+
 // Why the server refused the items of a save. Server text is never displayed.
 export function getSaveRefusal(error: Error) {
   if (problemType(error) === invalidProductType) {
@@ -41,11 +50,41 @@ export function isSessionRefusal(error: Error | null) {
   );
 }
 
+// The submission refusal of a problem response, when it is a known one.
+export function getRefusal(error: Error | null): Refusal | null {
+  const type = error ? problemType(error) : undefined;
+
+  if (typeof type !== "string" || !type.startsWith(problemPrefix)) {
+    return null;
+  }
+
+  const parsed = refusalSchema.safeParse({
+    ...((error as ApiError).body as object),
+    code: type.slice(problemPrefix.length),
+  });
+
+  return parsed.data ?? null;
+}
+
+// Why the actor lost access to the order, or null when access remains.
+export function getAccessReason(error: Error | null) {
+  return error && problemType(error) !== notEditableType
+    ? getBlockedReason(error)
+    : null;
+}
+
+export const notEditableReason =
+  "Este pedido não é mais um rascunho e não pode ser editado.";
+
+export function isNotEditable(error: Error | null) {
+  return error !== null && problemType(error) === notEditableType;
+}
+
 // Why the draft can no longer be edited, or null when it still can.
 // Server text is never displayed.
 export function getBlockedReason(error: Error) {
   if (problemType(error) === notEditableType) {
-    return "Este pedido não é mais um rascunho e não pode ser editado.";
+    return notEditableReason;
   }
 
   if (problemType(error) === inactiveCustomerType) {

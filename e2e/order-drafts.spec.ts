@@ -13,6 +13,7 @@ import {
   summarize,
   withCredit,
 } from "../src/features/orders/__tests__/fixtures";
+import { snapshot } from "../src/features/orders/__tests__/send-fixtures";
 
 const seller = {
   id: sellerId,
@@ -70,6 +71,11 @@ async function mockApi(page: Page) {
       return answer({
         orders: [summarize(firstDraft), summarize(api.saved)],
       });
+    }
+
+    // Every draft here still waits for its first submission.
+    if (pathname.endsWith("/send")) {
+      return answer(snapshot({ orderId: pathname.split("/").at(-2) }));
     }
 
     if (pathname.endsWith(`/orders/${secondDraft.id}/items`)) {
