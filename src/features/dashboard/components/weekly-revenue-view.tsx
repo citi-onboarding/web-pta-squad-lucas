@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import type { ApiClient } from "@/shared/lib/api/create-client";
 import { getFailureReason } from "@/shared/lib/get-failure-reason";
 
-import { stepWeek } from "../lib/revenue-format";
+import { mondayOf, stepWeek, todayInRecife } from "../lib/revenue-format";
 import { useWeeklyRevenue } from "../queries/use-weekly-revenue";
 import { RevenueCards } from "./revenue-cards";
 import { RevenueTables } from "./revenue-tables";
@@ -42,10 +42,12 @@ export function WeeklyRevenueView({
           <input
             className={controlClass}
             type="date"
+            max={todayInRecife(new Date())}
             value={weekStart ?? referenceDay ?? ""}
-            onChange={(event) =>
-              onWeekChange(event.currentTarget.value || undefined)
-            }
+            onChange={(event) => {
+              const day = event.currentTarget.value;
+              onWeekChange(day ? mondayOf(day) : undefined);
+            }}
           />
         </label>
         <button
@@ -58,7 +60,7 @@ export function WeeklyRevenueView({
         </button>
         <button
           className={controlClass}
-          disabled={!referenceDay}
+          disabled={!referenceDay || data.isCurrentWeek}
           onClick={() => move(1)}
           type="button"
         >

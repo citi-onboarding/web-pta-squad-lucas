@@ -76,12 +76,6 @@ function RevenueTable({
   );
 }
 
-const wholeReais = new Intl.NumberFormat("pt-BR", {
-  style: "currency",
-  currency: "BRL",
-  maximumFractionDigits: 0,
-});
-
 // Cards as in the approved prototype: the top seller of the week is amber and
 // every bar is proportional to that seller.
 function SellerRevenue({ revenue }: { revenue: WeeklyRevenue }) {
@@ -125,7 +119,10 @@ function SellerRevenue({ revenue }: { revenue: WeeklyRevenue }) {
                 {seller.sellerName}
               </p>
               <p className="mt-1.5 text-xl font-bold text-[#0E1B3D] tabular-nums dark:text-zinc-50">
-                {wholeReais.format(seller.revenueCents / 100)}
+                {formatCents(seller.revenueCents)}
+              </p>
+              <p className="text-sm text-[#4A5672] tabular-nums dark:text-zinc-300">
+                {formatPercent(seller.sharePct)}
               </p>
               <div
                 aria-hidden="true"

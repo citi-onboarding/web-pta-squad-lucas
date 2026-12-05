@@ -341,3 +341,77 @@ describe("weekly dashboard visual refinement", () => {
     expect(screen.getByText(brl(125050))).toBeVisible();
   });
 });
+
+describe("weekly dashboard greeting", () => {
+  it.each([
+    ["Fernanda Cavalcanti", "Olá, Fernanda"],
+    ["Lucas Moura", "Olá, Lucas"],
+    ["Andrea Costa", "Olá, Andrea"],
+  ])("greets %s without a gendered form", async (name, greeting) => {
+    mockDashboard();
+    handleIdentity(() => HttpResponse.json({ ...buildUser("MANAGER"), name }));
+    renderDashboard();
+
+    expect(await screen.findByText(greeting)).toBeInTheDocument();
+    expect(screen.queryByText(/Bem-vind/)).not.toBeInTheDocument();
+  });
+});
+
+describe("weekly dashboard review fixes", () => {
+  const sellerCard = (name: string) => {
+    const card = screen.getByText(name).closest("li");
+    expect(card, `card of ${name}`).not.toBeNull();
+    return within(card as HTMLElement);
+  };
+
+  it("shows each seller's revenue with cents and its share", async () => {
+    mockDashboard();
+    openDashboard();
+    await screen.findByText(brl(125050));
+
+    expect(sellerCard("Ana Lima").getByText(brl(75030))).toBeVisible();
+    expect(
+      sellerCard("Ana Lima").getByText(/^60(?:[,.]0+)?\s*%$/),
+    ).toBeVisible();
+    expect(sellerCard("Sem carteira").getByText(brl(50020))).toBeVisible();
+    expect(
+      sellerCard("Sem carteira").getByText(/^40(?:[,.]0+)?\s*%$/),
+    ).toBeVisible();
+  });
+
+  it("requests the Monday of a chosen date", async () => {
+    const requestedWeeks = mockDashboard((week) =>
+      HttpResponse.json(week ? cutoffRevenue : weeklyRevenue),
+    );
+    openDashboard();
+    await screen.findByText(brl(125050));
+
+    fireEvent.change(screen.getByLabelText("Semana de referência"), {
+      target: { value: "2026-09-30" },
+    });
+
+    expect(await screen.findByText("Bia Dias")).toBeVisible();
+    expect(requestedWeeks).toEqual([null, "2026-09-28"]);
+  });
+
+  it("offers no week after the current week", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-10-09T02:30:00.000Z"));
+    try {
+      mockDashboard();
+      openDashboard();
+      await screen.findByText(brl(125050));
+
+      expect(
+        screen.getByRole("button", { name: "Próxima semana" }),
+      ).toBeDisabled();
+      // 02:30 UTC is still 08/10 in America/Recife.
+      expect(screen.getByLabelText("Semana de referência")).toHaveAttribute(
+        "max",
+        "2026-10-08",
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

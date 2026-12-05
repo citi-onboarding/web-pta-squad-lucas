@@ -80,3 +80,25 @@
 - `pnpm test:coverage --coverage.reportsDirectory=test-results/s2-07-final-coverage`: 595 tests passed, with 73.95% line coverage.
 - `pnpm test:e2e --reporter=line --output test-results/s2-07-final-e2e`: dashboard and overdue-customer scenarios passed. The overall run reported two sign-in timeouts and an invitation-dialog failure. It reached test 111/111 but did not emit a final summary before it was stopped.
 - The authenticated dashboard displayed local data in 1.88 s and matched the independent SQL cutoff total of BRL 435,148.64. Browser screenshots are supplied separately for the pull request. Automatic refresh is covered with simulated API responses. Live ERP synchronization remains unverified.
+
+## 11. Review fixes SDD
+
+- [x] 11.1 Specify cent-precision seller revenue with its share, the Monday request for a chosen date, and the limit at the current week.
+- [x] 11.2 Validate the revised specification strictly before production edits.
+
+## 12. Review fixes Red
+
+- [x] 12.1 Write the tests before production code in `src/app/weekly-revenue.test.tsx`: seller cents and share, a chosen date requested as its Monday, and no week after the current week. Extend `e2e/dashboard.spec.ts` with the unavailable next-week action.
+- [x] 12.2 Run the focused tests and capture the failures.
+
+## 13. Review fixes Green
+
+- [x] 13.1 Implement the minimal changes in the dashboard components and week helpers, and rerun the focused tests.
+
+## 14. Review fixes Refactor
+
+- [x] 14.1 Remove the unused standalone variant of the overdue customers page and its tests, and rerun the focused tests.
+
+## 15. Review fixes Consolidation
+
+- [x] 15.1 Run formatting, verify, coverage, build, the dashboard and overdue E2E scenarios, and strict specification validation, and update the change summary.

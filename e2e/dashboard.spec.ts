@@ -66,6 +66,9 @@ for (const width of [1280, 390]) {
 
       await expect(page.getByText(/R\$\s*1\.250,50/)).toBeVisible();
       await expect(page.getByText(/R\$\s*1\.000,40/)).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: "Próxima semana" }),
+      ).toBeDisabled();
       const a11y = await new AxeBuilder({ page })
         .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
         .analyze();

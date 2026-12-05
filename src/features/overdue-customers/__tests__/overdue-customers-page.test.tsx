@@ -18,10 +18,7 @@ const url = "http://localhost:3001/api/v1/overdue-customers";
 const serverReason =
   "O servidor não conseguiu responder corretamente. Tente novamente em instantes.";
 
-function renderPage(
-  onUnauthorized: () => void = () => undefined,
-  userName?: string,
-) {
+function renderPage(onUnauthorized: () => void = () => undefined) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -29,11 +26,7 @@ function renderPage(
 
   return render(
     <QueryClientProvider client={queryClient}>
-      <OverdueCustomersPage
-        client={client}
-        onUnauthorized={onUnauthorized}
-        userName={userName}
-      />
+      <OverdueCustomersPage client={client} onUnauthorized={onUnauthorized} />
     </QueryClientProvider>,
   );
 }
@@ -225,37 +218,5 @@ describe("overdue customers page", () => {
     expect(
       await screen.findByRole("table", { name: /Clientes em atraso/i }),
     ).toBeInTheDocument();
-  });
-
-  it.each([
-    ["Fernanda Cavalcanti", "Olá, Fernanda"],
-    ["Lucas Moura", "Olá, Lucas"],
-    ["Andrea Costa", "Olá, Andrea"],
-  ])("greets %s without a gendered form", async (userName, greeting) => {
-    serve();
-    renderPage(undefined, userName);
-
-    expect(await screen.findByText(greeting)).toBeInTheDocument();
-    expect(screen.queryByText(/Bem-vind/)).not.toBeInTheDocument();
-  });
-
-  it("marks the sections not delivered yet as unavailable", async () => {
-    serve();
-    renderPage();
-
-    const sections = await screen.findByRole("list", {
-      name: "Seções do painel",
-    });
-    const current = within(sections).getByText("Clientes em atraso");
-    expect(current.closest("[aria-current]")).toHaveAttribute(
-      "aria-current",
-      "true",
-    );
-    for (const name of ["Semana", "Evolução mensal"]) {
-      const section = within(sections).getByText(name).closest("li");
-      expect(section).toHaveAttribute("aria-disabled", "true");
-      expect(section).toHaveTextContent("Em breve");
-      expect(within(section as HTMLElement).queryByRole("button")).toBeNull();
-    }
   });
 });

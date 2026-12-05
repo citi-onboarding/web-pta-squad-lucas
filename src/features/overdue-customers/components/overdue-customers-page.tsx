@@ -1,6 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
 import { Fragment, useEffect, useState } from "react";
-import type { ReactNode } from "react";
 
 import type { ApiClient } from "@/shared/lib/api/create-client";
 import { ApiError } from "@/shared/lib/api/errors";
@@ -14,18 +13,7 @@ import type { OverdueCustomer } from "../types/overdue-customer";
 type OverdueCustomersPageProps = {
   client: ApiClient;
   onUnauthorized: () => void;
-  userName?: string;
-  headerAccessory?: ReactNode;
-  embedded?: boolean;
 };
-
-function formatWelcomeGreeting(userName?: string): string {
-  const firstName = userName?.trim().split(/\s+/)[0];
-  if (!firstName) {
-    return "Painel do comercial";
-  }
-  return `Olá, ${firstName}`;
-}
 
 function delayBadgeClass(daysLate: number): string {
   if (daysLate >= 25) {
@@ -65,9 +53,6 @@ function summarizeOverdueItems(items: OverdueCustomer[]) {
 export function OverdueCustomersPage({
   client,
   onUnauthorized,
-  userName,
-  headerAccessory,
-  embedded = false,
 }: OverdueCustomersPageProps) {
   const [selectedSellerId, setSelectedSellerId] = useState<string>("");
   const [searchTerm, setSearchTerm] = useState<string>("");
@@ -92,7 +77,6 @@ export function OverdueCustomersPage({
   );
   const { totalOverdueCents, distinctPortfolios, topOverdue } =
     summarizeOverdueItems(visibleItems);
-  const welcomeGreeting = formatWelcomeGreeting(userName);
 
   function toggleCustomer(customerId: string) {
     setExpandedCustomerIds((current) => {
@@ -108,53 +92,6 @@ export function OverdueCustomersPage({
 
   return (
     <div>
-      {!embedded ? (
-        <>
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <h1 className="sr-only">Painel do comercial</h1>
-              <p className="text-3xl font-bold tracking-tight text-[#0E1B3D] dark:text-zinc-50">
-                {welcomeGreeting}
-              </p>
-              <p className="mt-1 text-sm text-[#5B6782] dark:text-zinc-400">
-                Como está o comercial nesta semana.
-              </p>
-            </div>
-
-            {headerAccessory ? (
-              <div className="shrink-0 self-start sm:self-center">
-                {headerAccessory}
-              </div>
-            ) : null}
-          </div>
-
-          {/* Only "Clientes em atraso" is delivered; the others are later tasks. */}
-          <ul
-            aria-label="Seções do painel"
-            className="mt-5 inline-flex flex-wrap rounded-xl border border-slate-200 bg-white p-1 text-sm shadow-xs dark:border-zinc-700 dark:bg-zinc-900"
-          >
-            <li
-              aria-disabled="true"
-              className="px-3.5 py-1.5 text-[#5B6782] dark:text-zinc-300"
-            >
-              Semana <span className="text-xs">· Em breve</span>
-            </li>
-            <li
-              aria-current="true"
-              className="rounded-lg bg-[#0E1B3D] px-3.5 py-1.5 font-semibold text-white"
-            >
-              Clientes em atraso
-            </li>
-            <li
-              aria-disabled="true"
-              className="px-3.5 py-1.5 text-[#5B6782] dark:text-zinc-300"
-            >
-              Evolução mensal <span className="text-xs">· Em breve</span>
-            </li>
-          </ul>
-        </>
-      ) : null}
-
       <p className="mt-3 text-sm text-[#5B6782] dark:text-zinc-400">
         Clientes com títulos vencidos, do maior atraso para o menor.
       </p>

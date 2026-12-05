@@ -24,6 +24,8 @@ Added the weekly view to `/painel`, with a date selector, previous-week comparis
 - The revenue card shows both weekly totals, date ranges, and comparison bars. The state breakdown and seller cards follow the selected period.
 - The open weekly view rechecks revenue, ERP sync status, and overdue totals every 60 seconds while active. Overdue totals reflect current balances across all portfolios.
 - The overdue card appears below seller revenue. The desktop layout reserves space for future risk, contract, and finance-order cards.
+- Seller cards show revenue with cents, in the same `R$ 1.234,56` format as the totals, and each seller's share of the weekly total.
+- A date chosen in the selector requests the Monday of its week. The next-week action is unavailable on the current week, and the selector offers no day after today in `America/Recife`.
 
 ## Impact
 
@@ -36,6 +38,8 @@ The web app consumes the companion weekly revenue API. Existing session and ERP-
 - `pnpm test:coverage --coverage.reportsDirectory=test-results/s2-07-final-coverage` passed with 595 tests and 73.95% line coverage.
 - The focused Playwright dashboard and overdue suites passed nine tests, including desktop and mobile Axe checks. See the [task checklist](../../openspec/changes/s2-07-revenue-dashboard/tasks.md) for browser regression results and TDD evidence.
 - The automatic update test changes the revenue and ERP status API responses and advances the clock by 60 seconds. A fresh synchronization with the live ERP is pending.
+
+- Review fixes: `vitest run src/app/weekly-revenue.test.tsx` failed 3 tests on assertions (seller cents and share, Monday request, current-week limit) and the dashboard Playwright scenario failed at 1280 and 390 px before the change. After the change, 834 tests passed (`vitest run --coverage --maxWorkers=2`, 75.76% statements), the dashboard and overdue Playwright scenarios passed nine tests, and format, typecheck, lint, strict OpenSpec validation of 11 items, `skills:check` and `pnpm build` passed.
 
 - An authenticated Chromium smoke check against the local backend displayed dashboard data in 1.88 s. The cutoff week displayed BRL 435,148.64, matching the independent SQL total.
 
@@ -54,3 +58,5 @@ Open `/painel` as a manager or finance user. Select the week starting on 28 Sept
 ## Implementation notes
 
 Screenshots for the pull request are supplied separately by the author.
+
+The overdue customers page renders only the tab content. Its unused standalone variant was removed, and the greeting test moved to the dashboard.

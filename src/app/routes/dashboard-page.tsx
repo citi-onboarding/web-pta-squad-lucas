@@ -133,7 +133,6 @@ export function DashboardPage({ userName }: { userName: string }) {
               <OverdueCustomersPage
                 client={apiClient}
                 onUnauthorized={checkIdentity}
-                embedded
               />
             ))}
         </div>

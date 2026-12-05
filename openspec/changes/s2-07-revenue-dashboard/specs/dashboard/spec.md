@@ -53,12 +53,17 @@ The system SHALL display on `/painel` the selected week's total revenue formatte
 
 ### Requirement: Weekly revenue breakdowns by seller and by state
 
-The system SHALL display the selected week's revenue grouped by seller and by customer state (`UF`), ordered from highest revenue to lowest, showing each group's formatted BRL revenue and percentage share of the weekly total.
+The system SHALL display the selected week's revenue grouped by seller and by customer state (`UF`), ordered from highest revenue to lowest, showing each group's formatted BRL revenue and percentage share of the weekly total. Every revenue value, including each seller's, SHALL keep cent precision in the `R$ 1.234,56` format, and each seller SHALL show its percentage share of the weekly total as text.
 
 #### Scenario: Seller and state breakdowns populated
 
 - **WHEN** the selected week contains issued receivables across multiple sellers and states
 - **THEN** the page renders each seller's name, BRL revenue, and proportional share alongside the state table (`Estado`, `Faturamento da semana`, `Participação`) ordered from highest revenue to lowest
+
+#### Scenario: Seller revenue keeps cents and shows its share
+
+- **WHEN** a seller's weekly revenue is `75030` cents with a `60` percent share
+- **THEN** the seller shows `R$ 750,30` and `60%`, and the seller values add up to the weekly total shown
 
 #### Scenario: Selected week has no issued receivables
 
@@ -67,12 +72,22 @@ The system SHALL display the selected week's revenue grouped by seller and by cu
 
 ### Requirement: Week selection and automatic post-synchronization refresh
 
-The system SHALL allow users on `/painel` to choose another week (including stepping to adjacent weeks or picking a specific date such as a week crossing `01/10/2026`) and SHALL automatically refresh both the weekly revenue data and the ERP synchronization timestamp without requiring a manual page reload.
+The system SHALL allow users on `/painel` to choose another week (including stepping to adjacent weeks or picking a specific date such as a week crossing `01/10/2026`) and SHALL automatically refresh both the weekly revenue data and the ERP synchronization timestamp without requiring a manual page reload. A chosen date SHALL be requested as the Monday of its week. The user SHALL NOT be able to choose a week after the current week: the next-week action SHALL be unavailable on the current week and the date picker SHALL not offer days after today in `America/Recife`.
 
 #### Scenario: Choosing another week updates the figures
 
 - **WHEN** the user selects another week on `/painel` (such as `2026-09-28`, crossing `01/10/2026`, or steps to the previous week)
 - **THEN** the system requests weekly revenue for that `weekStart` and updates the total, comparison, seller breakdown, and state breakdown
+
+#### Scenario: A chosen date requests its week
+
+- **WHEN** the user picks Wednesday `2026-09-30`
+- **THEN** the system requests weekly revenue for `weekStart=2026-09-28`
+
+#### Scenario: No week after the current week
+
+- **WHEN** the dashboard shows the current week
+- **THEN** “Próxima semana” is unavailable and the date picker does not offer days after today
 
 #### Scenario: Automatic refresh updates numbers and synchronization time
 
