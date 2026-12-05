@@ -1,7 +1,15 @@
-import type { CustomerStatus } from "../types/customer";
+import type { CustomerCard, CustomerStatus } from "../types/customer";
 import { SEARCH_RULES } from "./search-rules";
 
 // The Portuguese texts of the feature.
+// Shared by the search and the card.
+export const commonTexts = {
+  noAccess: "Você não tem acesso a esta página",
+  refusedText: "Altere o texto e tente novamente.",
+  retry: "Tentar novamente",
+  noSeller: "Sem vendedor",
+} as const;
+
 export const searchTexts = {
   title: "Clientes",
   fieldLabel: "Buscar cliente por nome, código ou CNPJ",
@@ -10,14 +18,11 @@ export const searchTexts = {
   accentHint: "Digite os acentos como no cadastro.",
   limitReached: `Mostrando ${SEARCH_RULES.resultLimit} clientes. Refine a busca para ver outros.`,
   failed: "Não foi possível buscar os clientes.",
-  refusedText: "Altere o texto e tente novamente.",
-  noAccess: "Você não tem acesso a esta página",
-  retry: "Tentar novamente",
   resultsRegion: "Resultados da busca",
-  noSeller: "Sem vendedor",
 } as const;
 
-export const columnTitles = {
+// Column headers of the results and labels of the card.
+export const fieldLabels = {
   name: "Cliente",
   code: "Código",
   cnpj: "CNPJ",
@@ -39,7 +44,6 @@ export const cardTexts = {
   missing: "Cliente não encontrado.",
   failed: "Não foi possível carregar o cliente.",
   segment: "Segmento",
-  noSeller: searchTexts.noSeller,
   erpSeller: "Vendedor no ERP:",
   credit: "Crédito",
   limit: "Limite de crédito",
@@ -63,8 +67,9 @@ export const overdueColumnTitles = [
   "Atraso",
 ];
 
+// Why the new order is unavailable (RN-02).
 const inactiveReasons: Record<CustomerStatus, string> = {
-  // Not expected from the server: an active customer can receive orders.
+  // Fallback for an answer the server is not expected to send.
   ACTIVE: "Pedido indisponível: o cliente não está ativo.",
   BLOCKED: "Pedido indisponível: o cliente está bloqueado.",
   INACTIVE: "Pedido indisponível: o cliente está inativo.",
@@ -72,7 +77,7 @@ const inactiveReasons: Record<CustomerStatus, string> = {
 };
 
 export function unavailableReason(
-  reason: "customer-not-active" | "role-cannot-order",
+  reason: NonNullable<CustomerCard["newOrder"]["reason"]>,
   status: CustomerStatus,
 ) {
   return reason === "role-cannot-order"

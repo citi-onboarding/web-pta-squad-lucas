@@ -1,17 +1,17 @@
 import { useQuery } from "@tanstack/react-query";
-import { useEffect } from "react";
 
 import type { ApiClient } from "@/shared/lib/api/create-client";
-import { ApiError } from "@/shared/lib/api/errors";
 
 import { SEARCH_RULES } from "../lib/search-rules";
+import { seesSellers } from "../lib/sees-sellers";
 import { searchTexts } from "../lib/texts";
+import { useFailureStatus } from "../lib/use-failure-status";
 import { useSearchText } from "../lib/use-search-text";
 import { customerSearchQueryOptions } from "../queries/customer-search-query";
 import type { CustomerReader } from "../types/customer";
 import { CustomerResults } from "./customer-results";
 import { ResultCount } from "./result-count";
-import { SearchFailure } from "./search-failure";
+import { RequestFailure } from "./request-failure";
 import { SearchField } from "./search-field";
 
 type CustomerSearchPageProps = {
@@ -27,16 +27,7 @@ export function CustomerSearchPage({
 }: CustomerSearchPageProps) {
   const { typed, setTyped, searched, searchNow } = useSearchText();
   const search = useQuery(customerSearchQueryOptions(client, reader, searched));
-  const status =
-    search.error instanceof ApiError ? search.error.status : undefined;
-
-  useEffect(() => {
-    if (status === 401 || status === 403) {
-      onSessionRefused();
-    }
-    // Reported once per failure.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [search.error]);
+  const status = useFailureStatus(search.error, onSessionRefused);
 
   const isShort = searched.length < SEARCH_RULES.minLength;
   const isPending = !isShort && search.isFetching && !search.data;
@@ -62,7 +53,8 @@ export function CustomerSearchPage({
       ) : null}
 
       {failure ? (
-        <SearchFailure
+        <RequestFailure
+          title={searchTexts.failed}
           error={failure}
           onRetry={() => void search.refetch()}
           status={status}
@@ -75,7 +67,7 @@ export function CustomerSearchPage({
           {customers.length > 0 ? (
             <CustomerResults
               customers={customers}
-              showSeller={reader.role !== "SELLER"}
+              showSeller={seesSellers(reader)}
             />
           ) : null}
         </>

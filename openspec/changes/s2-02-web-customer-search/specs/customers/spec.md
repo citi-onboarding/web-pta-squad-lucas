@@ -175,7 +175,7 @@ The card SHALL list the overdue receivables in the order received with number, i
 
 ### Requirement: New order action
 
-When the server allows it, "Novo pedido" SHALL lead to `/pedidos/novo?clienteId=<id>`. Otherwise the action SHALL be a focusable control marked unavailable that does not navigate, described by a visible reason: "Pedido indisponível: o cliente está bloqueado.", "… o cliente está inativo.", "… o cliente ainda é um prospecto." or "Pedido indisponível: o financeiro não monta pedidos.".
+When the server allows it, "Novo pedido" SHALL lead to `/pedidos/novo?clienteId=<id>`. Otherwise the action SHALL be a focusable control marked unavailable that does not navigate, described by a visible reason: "Pedido indisponível: o cliente está bloqueado.", "… o cliente está inativo.", "… o cliente ainda é um prospecto." or "Pedido indisponível: o financeiro não monta pedidos.". As a fallback, for `customer-not-active` on a customer whose status is `ACTIVE`, which the server is not expected to send, the reason SHALL be the neutral "Pedido indisponível: o cliente não está ativo.".
 
 #### Scenario: Allowed
 
@@ -186,6 +186,11 @@ When the server allows it, "Novo pedido" SHALL lead to `/pedidos/novo?clienteId=
 
 - **WHEN** the reason is `customer-not-active`
 - **THEN** the action is unavailable, activating it does nothing and the reason for the status is shown
+
+#### Scenario: Inconsistent answer for an active customer
+
+- **WHEN** the reason is `customer-not-active` and the status is `ACTIVE`
+- **THEN** the action is unavailable and the neutral reason is shown
 
 #### Scenario: Finance
 

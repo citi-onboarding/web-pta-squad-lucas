@@ -1,15 +1,16 @@
 import { useQuery } from "@tanstack/react-query";
-import { useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
 
 import type { ApiClient } from "@/shared/lib/api/create-client";
-import { ApiError } from "@/shared/lib/api/errors";
 
+import type { SearchLinkState } from "../lib/search-link-state";
+import { seesSellers } from "../lib/sees-sellers";
 import { cardTexts } from "../lib/texts";
+import { useFailureStatus } from "../lib/use-failure-status";
 import { customerCardQueryOptions } from "../queries/customer-card-query";
 import type { CustomerReader } from "../types/customer";
 import { CustomerCardView } from "./customer-card-view";
-import { SearchFailure } from "./search-failure";
+import { RequestFailure } from "./request-failure";
 
 type CustomerDetailPageProps = {
   client: ApiClient;
@@ -24,19 +25,9 @@ export function CustomerDetailPage({
   reader,
   onSessionRefused,
 }: CustomerDetailPageProps) {
-  // The results hand over their address, so the way back keeps the search.
-  const location = useLocation();
-  const search = (location.state as { search?: string } | null)?.search ?? "";
+  const linkState = useLocation().state as SearchLinkState | null;
   const card = useQuery(customerCardQueryOptions(client, reader, customerId));
-  const status = card.error instanceof ApiError ? card.error.status : undefined;
-
-  useEffect(() => {
-    if (status === 401 || status === 403) {
-      onSessionRefused();
-    }
-    // Reported once per failure.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [card.error]);
+  const status = useFailureStatus(card.error, onSessionRefused);
 
   // An answer kept from an earlier opening is not shown while asking again.
   const isPending =
@@ -46,7 +37,7 @@ export function CustomerDetailPage({
 
   return (
     <main className="mx-auto w-full max-w-3xl px-4 py-8">
-      <Link className="underline" to={`/clientes${search}`}>
+      <Link className="underline" to={`/clientes${linkState?.search ?? ""}`}>
         {cardTexts.backToSearch}
       </Link>
 
@@ -56,12 +47,13 @@ export function CustomerDetailPage({
         </p>
       ) : null}
 
+      {/* A malformed ID (400) is, to the person, a customer that is not there. */}
       {failure && (status === 404 || status === 400) ? (
         <p className="mt-3" role="alert">
           {cardTexts.missing}
         </p>
       ) : failure ? (
-        <SearchFailure
+        <RequestFailure
           error={failure}
           onRetry={() => void card.refetch()}
           status={status}
@@ -72,7 +64,7 @@ export function CustomerDetailPage({
       {customer ? (
         <CustomerCardView
           customer={customer}
-          showSeller={reader.role !== "SELLER"}
+          showSeller={seesSellers(reader)}
         />
       ) : null}
     </main>

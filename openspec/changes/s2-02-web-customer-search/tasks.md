@@ -20,10 +20,12 @@ Each Red, Green and Refactor step stops for explicit confirmation before the nex
 
 - [x] 3.1 Red: the developer writes `src/app/customer-card.test.tsx` for the card requirements and `e2e/customers.spec.ts` (seller flow, manager flow, finance, keyboard, not found, 390 px with axe), with the API stubbed; run and record the failures. Commit, then STOP
   - Red (Node 24, Windows): `vitest run src/app/customer-card.test.tsx` → 29 failed, 0 passed, in `America/Los_Angeles` (offset 480) and in `Pacific/Kiritimati` (offset -840), set from PowerShell and read inside the test worker; `playwright test customers.spec` → 6 failed. Every failure is a missing card element or the missing sign-in redirect of the card. Committed as `f6e3e3c`
-- [ ] 3.2 Green: detail page, query, `customer-detail-route.tsx` and the `/clientes/:id` route; run the tests. Commit, then STOP
+- [x] 3.2 Green: detail page, query, `customer-detail-route.tsx` and the `/clientes/:id` route; run the tests. Commit, then STOP
   - Before the code, one test and one requirement were added for loading the card on every opening (D2); it failed for the missing card. After the code, removing `refetchOnMount` or the pending guard makes it fail.
-  - Green (Node 24, Windows): `customer-card.test.tsx` → 30 passed in `America/Los_Angeles` and in `Pacific/Kiritimati`; `pnpm test` → 790 passed in 80 files; `playwright test e2e/customers.spec.ts` → 6 passed; `pnpm test:e2e` → 124 passed; typecheck, lint, build and strict validation pass. The commit is pending
+  - Green (Node 24, Windows): `customer-card.test.tsx` → 30 passed in `America/Los_Angeles` and in `Pacific/Kiritimati`; `pnpm test` → 790 passed in 80 files; `playwright test e2e/customers.spec.ts` → 6 passed; `pnpm test:e2e` → 124 passed; typecheck, lint, build and strict validation pass. Committed as `c22cde4`
 - [ ] 3.3 Refactor with the tests green; `pnpm typecheck` and `pnpm lint`. Commit, then STOP
+  - Before the changes, one characterization test and a documented fallback were added for `customer-not-active` on an `ACTIVE` customer; it passed at once and is not Red evidence.
+  - Refactor (Node 24, Windows): `SearchFailure` became `RequestFailure`; the card and tables were split into named pieces; the refused-session handling is shared by both pages. Card tests 30 before and 31 after in both time zones, search 28, `customers.spec.ts` 6, `pnpm test` 791; typecheck, lint, build and strict validation pass. The commit is pending
 
 ## 4. Consolidation
 

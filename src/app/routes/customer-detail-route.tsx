@@ -4,6 +4,7 @@ import { useParams } from "react-router-dom";
 import { identityQueryOptions } from "@/features/auth/queries/identity-query";
 import type { User } from "@/features/auth/types/user";
 import { CustomerDetailPage } from "@/features/customers/components/customer-detail-page";
+import { commonTexts } from "@/features/customers/lib/texts";
 import { LastSyncBadge } from "@/features/erp-sync/components/last-sync-badge";
 
 import { getApiClient } from "../api-client";
@@ -35,9 +36,7 @@ export function CustomerDetailRoute({ user }: { user: User }) {
         />
       ) : (
         <main className="mx-auto max-w-5xl px-4 py-10">
-          <h1 className="text-2xl font-semibold">
-            Você não tem acesso a esta página
-          </h1>
+          <h1 className="text-2xl font-semibold">{commonTexts.noAccess}</h1>
         </main>
       )}
     </AppShell>

@@ -1,27 +1,28 @@
 import { getFailureReason } from "@/shared/lib/get-failure-reason";
 
-import { searchTexts } from "../lib/texts";
+import { commonTexts } from "../lib/texts";
 
-type SearchFailureProps = {
+type RequestFailureProps = {
+  // What could not be done.
+  title: string;
   error: Error;
   // The HTTP status, when the server answered with one.
   status: number | undefined;
   onRetry: () => void;
-  // What could not be done.
-  title?: string;
 };
 
-// Chosen from the kind of failure only. Server text is never displayed.
-export function SearchFailure({
+// A failed search or card. The reason is chosen from the kind of failure only:
+// server text is never displayed.
+export function RequestFailure({
+  title,
   error,
   status,
   onRetry,
-  title = searchTexts.failed,
-}: SearchFailureProps) {
+}: RequestFailureProps) {
   if (status === 403) {
     return (
       <p className="mt-3" role="alert">
-        {searchTexts.noAccess}
+        {commonTexts.noAccess}
       </p>
     );
   }
@@ -29,9 +30,9 @@ export function SearchFailure({
   return (
     <div className="mt-3 text-red-800" role="alert">
       <p>{title}</p>
-      {/* The same text would be refused again, so there is no retry. */}
+      {/* The same request would be refused again, so there is no retry. */}
       {status === 400 ? (
-        <p>{searchTexts.refusedText}</p>
+        <p>{commonTexts.refusedText}</p>
       ) : (
         <>
           <p>{getFailureReason(error)}</p>
@@ -40,7 +41,7 @@ export function SearchFailure({
             onClick={onRetry}
             type="button"
           >
-            {searchTexts.retry}
+            {commonTexts.retry}
           </button>
         </>
       )}

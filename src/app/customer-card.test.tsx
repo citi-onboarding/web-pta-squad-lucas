@@ -319,6 +319,20 @@ describe("new order action", () => {
     await expectUnavailable(router, reason);
   });
 
+  // Characterization of the documented fallback: it passed when written,
+  // because the code already existed.
+  it("characterization: gives a neutral reason for an ACTIVE customer refused as not active", async () => {
+    const { router } = await showCard({
+      status: "ACTIVE",
+      newOrder: { allowed: false, reason: "customer-not-active" },
+    });
+
+    await expectUnavailable(
+      router,
+      "Pedido indisponível: o cliente não está ativo.",
+    );
+  });
+
   it("is unavailable to finance", async () => {
     const { router } = await showCard(
       { newOrder: { allowed: false, reason: "role-cannot-order" } },
