@@ -36,7 +36,7 @@ Note: after the plan, the phases were confirmed in advance and the work followed
 - [x] 3a.3 Usage bar (U14), TDD: Red `customer-credit-usage.test.tsx` 5 failed, 1 guard passed (`28581b7`); Green with the card and search files 65 passed (`757c8dc`); Refactor 65 before and after (`9e25a1d`)
 - [x] 3a.4 Keep the credit amounts on one line, style only: 65 passed (`4b4ebc3`)
 - [x] 3a.5 Visible percentage (U15), TDD: Red 3 failed, 7 passed, one of them a guard (`059cee7`); Green with the card and search files 69 passed; no Refactor needed
-- [ ] 3a.6 Commit the visible percentage Green
+- [x] 3a.6 Commit the visible percentage Green
 - [x] 3a.7 `pnpm test` 810 in 82 files, typecheck, lint, Prettier with `--end-of-line auto`, strict validation and `e2e/customers.spec.ts` 6 passed
 
 ## 4. Consolidation
