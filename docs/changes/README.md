@@ -30,6 +30,7 @@ to date as the change evolves.
 
 | Change ID                                                               | Title                                                     | Status      | Related ADRs                 |
 | ----------------------------------------------------------------------- | --------------------------------------------------------- | ----------- | ---------------------------- |
+| [s2-02-web-customer-search](s2-02-web-customer-search.md)               | Customer search and customer card                         | in-progress | —                            |
 | [s2-03-web-document-triage](s2-03-web-document-triage.md)               | Document triage screen on /triagem                        | in-progress | —                            |
 | [s2-04-credit-check-on-send](s2-04-credit-check-on-send.md)             | Check the credit before sending a draft                   | in-progress | ADR-0011 (backend)           |
 | [s2-04-order-credit-block](s2-04-order-credit-block.md)                 | Credit decision on order drafts                           | in-progress | ADR-0011 (backend)           |

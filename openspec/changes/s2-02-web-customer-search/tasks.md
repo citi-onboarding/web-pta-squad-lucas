@@ -1,5 +1,7 @@
 Each Red, Green and Refactor step stops for explicit confirmation before the next phase, preceded by an explanation in Portuguese (`AGENTS.md`). The developer commits each Red, Green and Refactor step separately, so that the three stay visible in the history; record the command and its output under each task.
 
+Note: after the plan, the phases were confirmed in advance and the work followed each explanation without waiting, so the STOP of the tasks of the cycles was not done as described here.
+
 ## 1. SDD — Specification and Planning
 
 - [x] 1.1 Create `proposal.md`, `specs/customers/spec.md`, `design.md` and `tasks.md`, and run `openspec validate s2-02-web-customer-search --strict`
@@ -23,15 +25,16 @@ Each Red, Green and Refactor step stops for explicit confirmation before the nex
 - [x] 3.2 Green: detail page, query, `customer-detail-route.tsx` and the `/clientes/:id` route; run the tests. Commit, then STOP
   - Before the code, one test and one requirement were added for loading the card on every opening (D2); it failed for the missing card. After the code, removing `refetchOnMount` or the pending guard makes it fail.
   - Green (Node 24, Windows): `customer-card.test.tsx` → 30 passed in `America/Los_Angeles` and in `Pacific/Kiritimati`; `pnpm test` → 790 passed in 80 files; `playwright test e2e/customers.spec.ts` → 6 passed; `pnpm test:e2e` → 124 passed; typecheck, lint, build and strict validation pass. Committed as `c22cde4`
-- [ ] 3.3 Refactor with the tests green; `pnpm typecheck` and `pnpm lint`. Commit, then STOP
+- [x] 3.3 Refactor with the tests green; `pnpm typecheck` and `pnpm lint`. Commit, then STOP
   - Before the changes, one characterization test and a documented fallback were added for `customer-not-active` on an `ACTIVE` customer; it passed at once and is not Red evidence.
-  - Refactor (Node 24, Windows): `SearchFailure` became `RequestFailure`; the card and tables were split into named pieces; the refused-session handling is shared by both pages. Card tests 30 before and 31 after in both time zones, search 28, `customers.spec.ts` 6, `pnpm test` 791; typecheck, lint, build and strict validation pass. The commit is pending
+  - Refactor (Node 24, Windows): `SearchFailure` became `RequestFailure`; the card and tables were split into named pieces; the refused-session handling is shared by both pages. Card tests 30 before and 31 after in both time zones, search 28, `customers.spec.ts` 6, `pnpm test` 791; typecheck, lint, build and strict validation pass. Committed as `b84b8c4`
 
 ## 4. Consolidation
 
 - [ ] 4.1 Run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm test:e2e`, `pnpm build` and `openspec validate s2-02-web-customer-search --strict`
+  - Run (Node 24, Windows), left open: typecheck, lint, `pnpm test` 791, verify, coverage, build and strict validation pass. `format:check` fails by CRLF only. `pnpm test:e2e` 123 passed, 1 failed (intermittent triage keyboard test, outside this change)
 - [ ] 4.2 Check by hand against a running backend with a seller, a manager and a finance user, including how fast the search feels, or record that the evidence is simulated only
 - [ ] 4.3 Record the GIF of a seller search and a manager search, outside the repository, using fictitious data
-- [ ] 4.4 Write `docs/changes/s2-02-web-customer-search.md` from the template, with the ADR evaluation (none, D6), and add its row to `docs/changes/README.md` (a draft with the privacy note already exists)
+- [x] 4.4 Write `docs/changes/s2-02-web-customer-search.md` from the template, with the ADR evaluation (none, D6), and add its row to `docs/changes/README.md`
 - [ ] 4.5 Prepare the pull request, with the GIF and the open questions
 - [ ] 4.6 Obtain explicit confirmation immediately before archiving
