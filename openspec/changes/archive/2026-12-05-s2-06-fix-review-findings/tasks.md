@@ -21,4 +21,4 @@
 
 - [x] 5.1 Run format, verify, coverage, the build, the order send end-to-end scenarios and strict OpenSpec validation.
 - [x] 5.2 Write `docs/changes/s2-06-fix-review-findings.md`.
-- [ ] 5.3 Synchronize the specification and archive after explicit approval.
+- [x] 5.3 Synchronize the specification and archive after explicit approval.

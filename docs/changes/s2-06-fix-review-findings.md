@@ -5,7 +5,7 @@ status: in-progress
 owners: [Lucas]
 tags: [orders, erp]
 related_adrs: []
-openspec_change: openspec/changes/s2-06-fix-review-findings/
+openspec_change: openspec/changes/archive/2026-12-05-s2-06-fix-review-findings/
 ---
 
 # Truthful submission errors and recovery feedback
@@ -49,10 +49,10 @@ The web consumes the existing backend `429 order-send-rate-limited` problem. The
 
 ## Related artifacts
 
-- Proposal: `openspec/changes/s2-06-fix-review-findings/proposal.md`
-- Specification delta: `openspec/changes/s2-06-fix-review-findings/specs/orders/spec.md`
-- Design: `openspec/changes/s2-06-fix-review-findings/design.md`
-- Tasks: `openspec/changes/s2-06-fix-review-findings/tasks.md`
+- Proposal: `openspec/changes/archive/2026-12-05-s2-06-fix-review-findings/proposal.md`
+- Specification delta: `openspec/changes/archive/2026-12-05-s2-06-fix-review-findings/specs/orders/spec.md`
+- Design: `openspec/changes/archive/2026-12-05-s2-06-fix-review-findings/design.md`
+- Tasks: `openspec/changes/archive/2026-12-05-s2-06-fix-review-findings/tasks.md`
 - ADR: Not applicable. The durable decision is the backend ADR-0013.
 
 ## Usage
