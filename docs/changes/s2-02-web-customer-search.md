@@ -1,6 +1,6 @@
 ---
 change_id: s2-02-web-customer-search
-date: 2026-12-04
+date: 2026-12-05
 status: in-progress
 owners: [Benjamim Bahia]
 tags: [customers, clientes, f04, s2-02]
@@ -23,6 +23,9 @@ Let sellers, the sales manager and finance find a customer and see whether a new
 - New route `/clientes/:id` with the customer card (`customer-detail-route.tsx`, `router.tsx`).
 - Tests: `customers-search.test.tsx`, `customer-card.test.tsx`, `e2e/customers.spec.ts`; the placeholder case of `/clientes` in `internal-frame.test.tsx` moved to another page.
 - No new dependency. The formatters of money, CNPJ and dates are local copies.
+- Restyle of the customer card from the approved prototype (option A), with brand, surface and status colors added as theme tokens in `src/shared/styles/globals.css`.
+- Credit usage bar: pure function `creditUsage`, `credit-usage-bar.tsx`, texts `creditUsageMessage` and `creditUsageSummary`; tests `credit-usage.test.ts` and `customer-credit-usage.test.tsx`.
+- Credit amounts that never wrap, with one, two or four tiles to a row by the width of the card.
 
 ADR: none (design D6). The change is local and reversible, adds no dependency and changes no boundary.
 
@@ -35,10 +38,16 @@ ADR: none (design D6). The change is local and reversible, adds no dependency an
 - The card is requested again on every opening and shows identity, credit, overdue receivables and "Risco de perda" ("Ainda não disponível.").
 - "Novo pedido" opens `/pedidos/novo?clienteId=<id>` when the server allows it. Otherwise it is focusable, marked unavailable and described by one reason: the customer is blocked, inactive or a prospect, or finance does not build orders. For `customer-not-active` on an `ACTIVE` customer, which is not expected, the reason is neutral.
 - Failures show a text chosen by the client, never server text.
+- Layout (U13): navy header with the name, "Código" and "Situação" chips and "Novo pedido", with the disabled reason below; "Crédito" tiles and bar; CNPJ, Cidade/UF, Segmento and, when shown, Vendedor; overdue table; risk card. The search results table shares the new table style.
+- Usage bar (U14): shown under the credit tiles only for a limit above zero, empty when nothing is committed. Open and overdue parts with a legend and a spoken description "<N>% do limite de crédito está comprometido: <open> em aberto e <overdue> vencido". Above the limit the parts fill the bar in proportion and N stops at 100; negative amounts count as zero; a nonzero open part is at least 4 px.
+- Visible percentage (U15): "<N>% do limite comprometido" at the end of the legend row, wrapping under it when narrow, with the same N as the description and available to assistive technology.
+- No credit amount wraps, up to -R$ 99.999.999,99: one tile to a row below 480 px of card width, two from 480 px, four from 896 px, and the value size follows the tile (22 px at most, 24 px for "Crédito disponível").
 
 ### UI decisions
 
 U1 to U12 of the design were approved as proposed, plus the local copies of the formatters and the message at exactly 20 results: debounce and minimum (U1), states and their texts (U2), columns (U3), status labels (U4), negative credit with a text besides the color (U5), overdue table (U6), disabled reasons (U7), reserved risk space (U8), keyboard and screen readers (U9), 404, 401 and 403 (U10), `?q=` (U11) and seller on the card (U12). The details are in `design.md`.
+
+U13 (card layout), U14 (usage bar) and U15 (visible percentage) were added with the restyle.
 
 Added to the specification during the cycles: the result count text, the search answer outside the contract, the card labels and section headings, the card loaded on every opening, and the neutral reason for an `ACTIVE` customer.
 
@@ -78,9 +87,28 @@ None of A1 to A10 of the backend design is confirmed by the squad lead for this 
 - Receivables issued before 2026-10-01 are missing from the backend copy; the card does not warn.
 - Zero or negative receivable amounts are shown as received.
 - The card reflects the last ERP synchronization.
+- With four tiles to a row, the amounts are about 18.5 px, so "Crédito disponível" stands out by its tint and border, not by size.
+- The one-line amounts were measured on a scratch page with the same CSS and font, not on the running app; no automated test covers layout widths.
 - Exactly 20 matches also show the refine message.
 
 ## Validations executed
+
+### After the restyle and the usage bar
+
+Run on 2026-12-05, Windows, Node v24.22.1, with the visible percentage Green staged on top of commit `059cee7`.
+
+| Command                                                | Result                                    |
+| ------------------------------------------------------ | ----------------------------------------- |
+| `pnpm test`                                            | Passed. 810 tests in 82 files             |
+| `pnpm typecheck`                                       | Passed                                    |
+| `pnpm lint`                                            | Passed                                    |
+| `openspec validate s2-02-web-customer-search --strict` | Passed                                    |
+| `prettier --check --end-of-line auto .`                | Passed                                    |
+| `playwright test e2e/customers.spec.ts`                | Passed. 6 tests, including 390 px and axe |
+
+`pnpm verify`, `pnpm test:coverage` and the full e2e suite were not run again; the results below are from before the restyle.
+
+### Before the restyle
 
 Run on 2026-12-04, Windows, Node v24.22.1 (the repository asks for Node 22; not checked there), at commit `b84b8c4`.
 
@@ -126,3 +154,4 @@ Sign in as a seller, manager or finance user, open "Clientes", type a name, code
 - Two tests were added in Green commits, not in the Red: the search answer outside the contract (`e5d1ced`) and the card loaded on every opening (`c22cde4`). Both failed before the code only because the screen was missing. The second was then checked by removing `refetchOnMount` or the pending guard, which makes it fail.
 - Not Red evidence: the `ACTIVE` with `customer-not-active` test (`b84b8c4`) is a characterization test and passed at once; the `ADMIN` refusal on `/clientes` already passed in the first Red.
 - Commits: `0d17620` (specification), `ee51420`, `e5d1ced`, `9cc3908` (cycle 1), `f6e3e3c`, `c22cde4`, `b84b8c4` (cycle 2).
+- Restyle and usage bar commits: `9ddbf35` (restyle), `831499f`, `cb08739` (share), `28581b7`, `757c8dc` (bar), `9e25a1d` (refactor), `4b4ebc3` (one-line amounts), `059cee7` (visible percentage Red). The visible percentage Green was not committed when this was written.

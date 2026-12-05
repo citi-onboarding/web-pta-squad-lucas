@@ -29,6 +29,16 @@ Note: after the plan, the phases were confirmed in advance and the work followed
   - Before the changes, one characterization test and a documented fallback were added for `customer-not-active` on an `ACTIVE` customer; it passed at once and is not Red evidence.
   - Refactor (Node 24, Windows): `SearchFailure` became `RequestFailure`; the card and tables were split into named pieces; the refused-session handling is shared by both pages. Card tests 30 before and 31 after in both time zones, search 28, `customers.spec.ts` 6, `pnpm test` 791; typecheck, lint, build and strict validation pass. Committed as `b84b8c4`
 
+## 3a. Customer card style, usage bar and visible percentage
+
+- [x] 3a.1 Restyle the card (U13), no behavior change. Committed as `9ddbf35`
+- [x] 3a.2 Share of the limit, TDD: Red `credit-usage.test.ts` 9 failed on the stub (`831499f`); Green 9 passed (`cb08739`)
+- [x] 3a.3 Usage bar (U14), TDD: Red `customer-credit-usage.test.tsx` 5 failed, 1 guard passed (`28581b7`); Green with the card and search files 65 passed (`757c8dc`); Refactor 65 before and after (`9e25a1d`)
+- [x] 3a.4 Keep the credit amounts on one line, style only: 65 passed (`4b4ebc3`)
+- [x] 3a.5 Visible percentage (U15), TDD: Red 3 failed, 7 passed, one of them a guard (`059cee7`); Green with the card and search files 69 passed; no Refactor needed
+- [ ] 3a.6 Commit the visible percentage Green
+- [x] 3a.7 `pnpm test` 810 in 82 files, typecheck, lint, Prettier with `--end-of-line auto`, strict validation and `e2e/customers.spec.ts` 6 passed
+
 ## 4. Consolidation
 
 - [ ] 4.1 Run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm test:e2e`, `pnpm build` and `openspec validate s2-02-web-customer-search --strict`
