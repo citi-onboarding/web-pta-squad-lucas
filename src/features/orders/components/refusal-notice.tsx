@@ -48,9 +48,14 @@ function describeReason({ code, productId }: Reason, draft: Draft) {
 function ErpRefusal({ reasons, draft }: { reasons: Reason[]; draft: Draft }) {
   const names = (reason: Reason) =>
     draft.items.some((line) => line.productId === reason.productId);
-  const texts = reasons
-    .map((reason) => describeReason(reason, draft))
-    .filter((text) => text !== null);
+  // Distinct reasons can read the same, as two items outside the draft do.
+  const texts = [
+    ...new Set(
+      reasons
+        .map((reason) => describeReason(reason, draft))
+        .filter((text) => text !== null),
+    ),
+  ];
   const closing = reasons.some(names)
     ? "Ajuste o item e envie de novo."
     : "Ajuste o pedido e envie de novo.";

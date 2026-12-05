@@ -11,6 +11,7 @@ import {
   getRefusal,
   getSaveRefusal,
   isNotEditable,
+  isRateLimited,
   isTransient,
   notEditableReason,
 } from "../lib/failures";
@@ -33,6 +34,7 @@ import { DraftLineItem } from "./draft-line-item";
 import { PriceReview } from "./price-review";
 import { ProductSearch } from "./product-search";
 import { RefusalNotice, uncertainMessage } from "./refusal-notice";
+import { Chip } from "./status-chip";
 import { button, failure, muted, title } from "./styles";
 import { SubmissionStatus } from "./submission-status";
 
@@ -50,6 +52,39 @@ function Unavailable({ reason }: { reason: string }) {
       <p className={`mt-4 ${failure}`} role="alert">
         {reason}
       </p>
+      <Link className="mt-4 inline-block underline" to="/clientes">
+        Voltar aos clientes
+      </Link>
+    </div>
+  );
+}
+
+// Reads the submission status again; it never starts a submission.
+function ConsultButton({ onClick }: { onClick: () => void }) {
+  return (
+    <button className={`${button} mt-2`} onClick={onClick} type="button">
+      Consultar situação
+    </button>
+  );
+}
+
+// The order left the draft, but its submission status could not be read.
+function UnreadableStatus({
+  orderId,
+  onRefresh,
+}: {
+  orderId: string;
+  onRefresh: () => void;
+}) {
+  return (
+    <div>
+      <h1 className={title}>Pedido {shortId(orderId)}</h1>
+      <div className="mt-4" role="alert">
+        <p className={failure}>
+          Não foi possível consultar a situação do pedido.
+        </p>
+        <ConsultButton onClick={onRefresh} />
+      </div>
       <Link className="mt-4 inline-block underline" to="/clientes">
         Voltar aos clientes
       </Link>
@@ -115,24 +150,32 @@ function EditableDraft({
   const answered = getRefusal(sendError);
   // A result of this visit belongs to the content it was asked for.
   const current = send.variables?.draft === draft;
+  // A rate limit proves the backend started nothing.
+  const limited = isRateLimited(sendError);
+  const rateLimited = current && limited;
   // The request may or may not have reached the server.
-  const unknown = sendError !== null && isTransient(sendError);
+  const unknown = sendError !== null && isTransient(sendError) && !limited;
   const unresolved = unknown && statusFailed;
   const result =
     (current ? answered : null) ??
     persisted?.outcome ??
     (current && unknown ? ({ code: "order-send-unavailable" } as const) : null);
   // A refusal without a known code still gets a concise explanation.
-  const rejected = current && sendError !== null && !answered && !unknown;
+  const rejected =
+    current && sendError !== null && !answered && !unknown && !rateLimited;
   const block =
     result?.code === "order-credit-blocked" ? result.creditDecision : null;
   const uncertain = unresolved || result?.code === "order-send-uncertain";
   const review = persisted?.priceChange ?? null;
+  // New prices whose details could not be read cannot be confirmed yet. The
+  // repriced draft is a new content, so the answer itself is checked.
+  const reviewUnread = answered?.code === "order-price-changed" && !review;
+  const consult = uncertain || reviewUnread;
   const canSend =
     saved &&
     !sending &&
     !block &&
-    !uncertain &&
+    !consult &&
     draft.items.length > 0 &&
     draft.creditDecision.kind === "allowed";
 
@@ -203,7 +246,17 @@ function EditableDraft({
       </Link>
 
       <CreditStatus block={block} draft={draft}>
-        {sending ? <p>Enviando ao ERP…</p> : null}
+        {sending ? (
+          <>
+            <Chip label="Enviando" />
+            <p>Enviando ao ERP…</p>
+          </>
+        ) : null}
+        {rateLimited && sendError ? (
+          <p className={failure}>
+            Erro de envio. {getFailureReason(sendError)}
+          </p>
+        ) : null}
         {answered?.code === "order-draft-changed" ? (
           <p className={failure}>
             O rascunho mudou. Revise os itens antes de enviar.
@@ -213,22 +266,26 @@ function EditableDraft({
           <p className={failure}>Erro de envio. O servidor recusou o envio.</p>
         ) : null}
         {unresolved ? (
-          <p className={failure}>{uncertainMessage}</p>
+          <>
+            <Chip label="Erro de envio" />
+            <p className={failure}>{uncertainMessage}</p>
+          </>
+        ) : reviewUnread ? (
+          <p className={failure}>
+            Os preços mudaram no ERP. Consulte a situação para revisar os novos
+            preços.
+          </p>
         ) : result ? (
           <RefusalNotice draft={draft} refusal={result} />
         ) : null}
       </CreditStatus>
-      {uncertain ? (
-        <button
-          className={`${button} mt-2`}
+      {consult ? (
+        <ConsultButton
           onClick={() => {
             send.reset();
             onRefreshStatus();
           }}
-          type="button"
-        >
-          Consultar situação
-        </button>
+        />
       ) : null}
       {canSend ? (
         <button
@@ -376,6 +433,7 @@ export function DraftEditor({
       <SubmissionStatus
         onRecover={() => send.submit({ draft: null, body: {} })}
         onRefresh={() => void status.refetch()}
+        error={send.error && !getRefusal(send.error) ? send.error : null}
         pending={send.isPending}
         stale={status.isError}
         submission={submission}
@@ -384,8 +442,15 @@ export function DraftEditor({
   }
 
   if (isNotEditable(draft.error)) {
-    return status.isFetching && !submission ? (
-      <p role="status">Consultando o envio…</p>
+    if (status.isFetching && !submission) {
+      return <p role="status">Consultando o envio…</p>;
+    }
+
+    return status.isError ? (
+      <UnreadableStatus
+        onRefresh={() => void status.refetch()}
+        orderId={draftId}
+      />
     ) : (
       <Unavailable reason={notEditableReason} />
     );

@@ -345,3 +345,30 @@ test("follows a recovery after a reload at 390 px", async ({ page }) => {
   expect(posts).toEqual([]);
   await expectUsableAtViewport(page);
 });
+
+test("explains a rate-limited send by keyboard at 390 px", async ({ page }) => {
+  const posts = await mockApi(
+    page,
+    { draft: sendDraft, snapshot: snapshot() },
+    [
+      () => ({
+        json: problemBody("order-send-rate-limited", {}, 429),
+        status: 429,
+      }),
+    ],
+  );
+  const main = page.getByRole("main");
+  const send = page.getByRole("button", { name: /enviar ao erp/i });
+  await page.goto(`/pedidos/${firstDraft.id}/editar`);
+
+  await activateByKeyboard(page, send);
+
+  await expect(
+    announced(page, /Muitas tentativas em pouco tempo/),
+  ).toBeVisible();
+  await expect(main).toContainText("Erro de envio");
+  await expect(main.getByText(/concluir a verificação/)).toBeHidden();
+  await expect(send).toBeVisible();
+  expect(posts).toHaveLength(1);
+  await expectUsableAtViewport(page);
+});

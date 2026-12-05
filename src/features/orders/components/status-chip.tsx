@@ -7,12 +7,11 @@ const chipTones = {
   "Erro de envio": failure,
 } as const;
 
-function chipLabel(submission: Submission, pending: boolean) {
-  if (
-    pending ||
-    submission.status === "SENDING" ||
-    submission.nextAction === "wait"
-  ) {
+type ChipLabel = keyof typeof chipTones;
+
+// An in-progress order whose recovery is available has stopped sending.
+function chipLabel(submission: Submission, pending: boolean): ChipLabel | null {
+  if (pending || submission.nextAction === "wait") {
     return "Enviando";
   }
 
@@ -20,10 +19,24 @@ function chipLabel(submission: Submission, pending: boolean) {
     return "Enviado ao ERP";
   }
 
-  return submission.status === "SEND_ERROR" ? "Erro de envio" : null;
+  return submission.status === "SEND_ERROR" || submission.status === "SENDING"
+    ? "Erro de envio"
+    : null;
 }
 
 // The status is its text; the border and color only reinforce it.
+export function Chip({ label }: { label: ChipLabel }) {
+  return (
+    <p className="mb-2">
+      <span
+        className={`inline-block rounded-full border border-current px-3 py-0.5 text-sm font-medium ${chipTones[label]}`}
+      >
+        {label}
+      </span>
+    </p>
+  );
+}
+
 export function StatusChip({
   submission,
   pending,
@@ -33,13 +46,5 @@ export function StatusChip({
 }) {
   const label = chipLabel(submission, pending);
 
-  return label ? (
-    <p className="mb-2">
-      <span
-        className={`inline-block rounded-full border border-current px-3 py-0.5 text-sm font-medium ${chipTones[label]}`}
-      >
-        {label}
-      </span>
-    </p>
-  ) : null;
+  return label ? <Chip label={label} /> : null;
 }

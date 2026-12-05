@@ -17,7 +17,8 @@ export type ProblemCode =
   | "order-items-invalid"
   | "order-erp-refused"
   | "order-send-unavailable"
-  | "order-send-uncertain";
+  | "order-send-uncertain"
+  | "order-send-rate-limited";
 
 export type CreditBlock =
   | {

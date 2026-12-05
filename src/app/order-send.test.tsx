@@ -1052,6 +1052,7 @@ describe("unconfirmed outcome", () => {
       { timeout: 10_000 },
     );
     expect(querySubmit()).not.toBeInTheDocument();
+    expect(chip("Erro de envio")).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Consultar situação" }),
     ).toBeEnabled();
@@ -1128,5 +1129,157 @@ describe("lost access and session changes", () => {
     expect(await screen.findByText(unavailableDraft)).toBeInTheDocument();
     expect(screen.queryByText(erpNumber)).not.toBeInTheDocument();
     expect(queryRetry()).not.toBeInTheDocument();
+  });
+});
+
+const rateLimitedText = /Muitas tentativas em pouco tempo/;
+const verificationText = /concluir a verificação/;
+const consultName = "Consultar situação";
+const unreadable = { timeout: 10_000 };
+
+describe("rate-limited submission", () => {
+  it("explains a rate-limited send and keeps the draft and the send action", async () => {
+    const api = handleOrder();
+    api.postAnswers = [refusal("order-send-rate-limited", {}, 429)];
+    renderAt(editorPath);
+
+    await click(submitName);
+
+    const notice = await findAnnounced(rateLimitedText);
+    expect(notice).toHaveTextContent(errorText);
+    expect(screen.queryByText(verificationText)).not.toBeInTheDocument();
+    expect(await findSubmit()).toBeEnabled();
+    expect(queryEditor()).toBeInTheDocument();
+    expect(api.posts).toHaveLength(1);
+  });
+});
+
+describe("failed recovery", () => {
+  it.each<[string, Answer, RegExp]>([
+    [
+      "a rate limit",
+      refusal("order-send-rate-limited", {}, 429),
+      rateLimitedText,
+    ],
+    [
+      "a server error",
+      () => problem(500),
+      /O servidor não conseguiu responder/,
+    ],
+  ])(
+    "explains a recovery that fails with %s",
+    async (_name, answer, reason) => {
+      const api = handleOrder({ snapshot: retryable });
+      api.postAnswers = [answer];
+      renderAt(editorPath);
+      await findAnnounced(errorText);
+
+      await click(retryName);
+
+      const notice = await findAnnounced(/concluir a nova tentativa/);
+      expect(notice).toHaveTextContent(reason);
+      expect(screen.getByRole("button", { name: retryName })).toBeEnabled();
+      expect(api.posts).toEqual([{}]);
+    },
+  );
+});
+
+describe("status that contradicts progress", () => {
+  it("shows a send error for an in-progress order whose recovery is available", async () => {
+    handleOrder({ snapshot: { ...sending, nextAction: "retry-send" } });
+    renderAt(editorPath);
+
+    await findAnnounced(errorText);
+    expect(chip("Erro de envio")).toBeInTheDocument();
+    expect(queryChip("Enviando")).not.toBeInTheDocument();
+    expect(screen.queryByText(sendingText)).not.toBeInTheDocument();
+    expect(screen.getByText(retryNote)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: retryName })).toBeEnabled();
+  });
+
+  it("shows Enviando while a send from the draft is in progress", async () => {
+    const api = handleOrder();
+    api.postAnswers = [never];
+    renderAt(editorPath);
+
+    await click(submitName);
+
+    await findAnnounced(sendingText);
+    expect(chip("Enviando")).toBeInTheDocument();
+  });
+});
+
+describe("unreadable details", () => {
+  it("asks for a consultation when the changed prices cannot be read", async () => {
+    const api = handleOrder({ draft: beforePriceChange });
+    api.postAnswers = [
+      () => {
+        api.draft = afterPriceChange;
+        api.snapshot = pendingReview;
+        api.statusAnswer = () => problem(500);
+
+        return refusal("order-price-changed", { priceChange })();
+      },
+      never,
+    ];
+    renderAt(editorPath);
+
+    await click(submitName);
+
+    await waitFor(
+      () =>
+        expect(screen.getByRole("main")).toHaveTextContent(
+          "Os preços mudaram no ERP. Consulte a situação para revisar os novos preços.",
+        ),
+      unreadable,
+    );
+    expect(querySubmit()).not.toBeInTheDocument();
+    api.statusAnswer = null;
+
+    await click(consultName);
+
+    await findDialog();
+    expect(api.posts).toHaveLength(1);
+  });
+
+  it("offers a consultation when the status of a sent order cannot be read", async () => {
+    const api = handleOrder({ snapshot: sent });
+    api.statusAnswer = () => problem(500);
+    renderAt(editorPath);
+
+    await waitFor(
+      () =>
+        expect(screen.getByRole("main")).toHaveTextContent(
+          "Não foi possível consultar a situação do pedido.",
+        ),
+      unreadable,
+    );
+    api.statusAnswer = null;
+
+    await click(consultName);
+
+    await findAnnounced(erpNumber);
+    expect(api.posts).toEqual([]);
+  });
+});
+
+describe("repeated refusal reasons", () => {
+  it("shows a reason text once when several reasons produce it", async () => {
+    const api = handleOrder();
+    api.postAnswers = [
+      refuseWith(api, [
+        { code: "product", productId: "00000000-0000-4000-8000-0000000000a1" },
+        { code: "product", productId: "00000000-0000-4000-8000-0000000000a2" },
+      ]),
+    ];
+    renderAt(editorPath);
+
+    await click(submitName);
+
+    const notice = await findAnnounced(refusedText);
+    expect(notice.textContent?.match(/Motivo:/g)).toHaveLength(1);
+    expect(notice).toHaveTextContent(
+      "Motivo: o produto um dos itens não foi aceito pelo ERP.",
+    );
   });
 });

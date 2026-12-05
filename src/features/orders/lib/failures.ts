@@ -30,6 +30,11 @@ export function isTransient(error: Error) {
   );
 }
 
+// The backend refused the request for its rate; it started nothing.
+export function isRateLimited(error: Error | null) {
+  return error instanceof ApiError && error.status === 429;
+}
+
 // Why the server refused the items of a save. Server text is never displayed.
 export function getSaveRefusal(error: Error) {
   if (problemType(error) === invalidProductType) {

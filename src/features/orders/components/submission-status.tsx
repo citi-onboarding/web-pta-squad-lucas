@@ -1,5 +1,7 @@
 import { Link } from "react-router-dom";
 
+import { getFailureReason } from "@/shared/lib/get-failure-reason";
+
 import { notEditableReason } from "../lib/failures";
 import { formatCents, formatSignedCents, shortId } from "../lib/format";
 import type { Submission } from "../types/submission";
@@ -58,8 +60,13 @@ function Outcome({ submission }: { submission: Submission }) {
     );
   }
 
+  // An available recovery means the send stopped, whatever the status says.
   if (nextAction === "reconcile") {
     return <p className={failure}>{uncertainMessage}</p>;
+  }
+
+  if (nextAction === "retry-send") {
+    return <p className={failure}>{retryNote}</p>;
   }
 
   if (status === "SENDING") {
@@ -67,13 +74,7 @@ function Outcome({ submission }: { submission: Submission }) {
   }
 
   // A recovery of a send error is running.
-  if (nextAction === "wait") {
-    return <p>Consultando o ERP…</p>;
-  }
-
-  return nextAction === "retry-send" ? (
-    <p className={failure}>{retryNote}</p>
-  ) : null;
+  return nextAction === "wait" ? <p>Consultando o ERP…</p> : null;
 }
 
 type SubmissionStatusProps = {
@@ -82,6 +83,8 @@ type SubmissionStatusProps = {
   pending: boolean;
   // The latest status read failed.
   stale: boolean;
+  // The latest recovery failed before it reached a submission outcome.
+  error: Error | null;
   onRecover: () => void;
   onRefresh: () => void;
 };
@@ -90,6 +93,7 @@ export function SubmissionStatus({
   submission,
   pending,
   stale,
+  error,
   onRecover,
   onRefresh,
 }: SubmissionStatusProps) {
@@ -111,6 +115,12 @@ export function SubmissionStatus({
         ) : (
           <Outcome submission={submission} />
         )}
+        {!pending && error ? (
+          <div className={`mt-3 ${failure}`} role="alert">
+            <p>Não foi possível concluir a nova tentativa.</p>
+            <p>{getFailureReason(error)}</p>
+          </div>
+        ) : null}
       </div>
       {!pending && recoverable ? (
         <button className={`${button} mt-3`} onClick={onRecover} type="button">
