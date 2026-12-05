@@ -345,6 +345,22 @@ describe("search failures", () => {
     },
   );
 
+  it("shows the failure, not partial rows, for an answer off contract", async () => {
+    handleSearch(() =>
+      HttpResponse.json({
+        customers: [{ ...customer(1), status: "UNKNOWN" }],
+      }),
+    );
+    const { field } = await openSearch();
+
+    await typeText(field, "maracatu");
+
+    expect(await screen.findByText(failed)).toBeInTheDocument();
+    expect(screen.getByText(failureReasons.server)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: retry })).toBeInTheDocument();
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+  });
+
   it("asks to change a refused text, without a retry", async () => {
     const queries = handleSearch(() => problem(400));
     const { field } = await openSearch();

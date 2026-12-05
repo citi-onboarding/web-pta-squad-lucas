@@ -94,6 +94,11 @@ A failed search SHALL show "Não foi possível buscar os clientes." with a reaso
 - **WHEN** the answer is `403`
 - **THEN** "Você não tem acesso a esta página" is shown with no customer data, and the session is checked again
 
+#### Scenario: Answer outside the contract
+
+- **WHEN** the search answer does not match the published contract
+- **THEN** the failure message, a safe reason and "Tentar novamente" are shown, and no result is drawn
+
 ### Requirement: Search text in the address
 
 The trimmed search text SHALL be kept in `?q=`, replacing the current history entry. Opening an address with `?q=` SHALL fill the field and search; a longer text SHALL be cut to 100 characters.
