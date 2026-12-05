@@ -39,10 +39,21 @@ Note: after the plan, the phases were confirmed in advance and the work followed
 - [x] 3a.6 Commit the visible percentage Green
 - [x] 3a.7 `pnpm test` 810 in 82 files, typecheck, lint, Prettier with `--end-of-line auto`, strict validation and `e2e/customers.spec.ts` 6 passed
 
+## 3b. Review fixes (D7, D8)
+
+- [x] 3b.1 Red: 8 failed, 70 passed in the card, search and `sees-sellers` test files (4 roles outside the list, 4 retry in flight); reproduced on 2026-12-05 from the commit. The other new tests passed and are characterization or guards. Committed as `e472114`
+- [x] 3b.2 Green: allowlist and kept failure; customers files 101 passed, `pnpm test` 833; typecheck, lint, Prettier and strict validation pass. Committed as `b8fb1bc`
+  - Mutation checks: the search test of a second activation still passed without the guard; the card test added for it fails without the guard (3 requests instead of 1); the automatic refetch test fails without `kept.retrying`
+  - Four characterization tests were added in this commit; they are not Red evidence
+- [x] 3b.3 Refactor: skipped, no clear gain (the two `isTransient` copies differ)
+- [x] 3b.4 Record the known limits (finding E) in the change document
+- [ ] 3b.5 Explain or fix the e2e failure `review-fixes.spec.ts:114` (dialog closed by Escape while pending)
+
 ## 4. Consolidation
 
 - [ ] 4.1 Run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm test:e2e`, `pnpm build` and `openspec validate s2-02-web-customer-search --strict`
   - Run (Node 24, Windows), left open: typecheck, lint, `pnpm test` 791, verify, coverage, build and strict validation pass. `format:check` fails by CRLF only. `pnpm test:e2e` 123 passed, 1 failed (intermittent triage keyboard test, outside this change)
+  - Run again at `b8fb1bc` (Node 24, Windows), still open: `pnpm test` 833, typecheck, lint, verify, coverage, build, Prettier with `--end-of-line auto` and strict validation pass. `pnpm test:e2e` 123 passed, 1 failed (`review-fixes.spec.ts:114`, not rerun). `pnpm format:check` not run again
 - [ ] 4.2 Check by hand against a running backend with a seller, a manager and a finance user, including how fast the search feels, or record that the evidence is simulated only
 - [ ] 4.3 Record the GIF of a seller search and a manager search, outside the repository, using fictitious data
 - [x] 4.4 Write `docs/changes/s2-02-web-customer-search.md` from the template, with the ADR evaluation (none, D6), and add its row to `docs/changes/README.md`

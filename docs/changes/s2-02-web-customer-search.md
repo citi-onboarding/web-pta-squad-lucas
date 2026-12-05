@@ -26,6 +26,7 @@ Let sellers, the sales manager and finance find a customer and see whether a new
 - Restyle of the customer card from the approved prototype (option A), with brand, surface and status colors added as theme tokens in `src/shared/styles/globals.css`.
 - Credit usage bar: pure function `creditUsage`, `credit-usage-bar.tsx`, texts `creditUsageMessage` and `creditUsageSummary`; tests `credit-usage.test.ts` and `customer-credit-usage.test.tsx`.
 - Credit amounts that never wrap, with one, two or four tiles to a row by the width of the card.
+- Review fixes: an explicit list of the roles that see the seller (design D7) and the failure kept on screen during a retry (D8, `use-kept-failure.ts`).
 
 ADR: none (design D6). The change is local and reversible, adds no dependency and changes no boundary.
 
@@ -38,6 +39,7 @@ ADR: none (design D6). The change is local and reversible, adds no dependency an
 - The card is requested again on every opening and shows identity, credit, overdue receivables and "Risco de perda" ("Ainda não disponível.").
 - "Novo pedido" opens `/pedidos/novo?clienteId=<id>` when the server allows it. Otherwise it is focusable, marked unavailable and described by one reason: the customer is blocked, inactive or a prospect, or finance does not build orders. For `customer-not-active` on an `ACTIVE` customer, which is not expected, the reason is neutral.
 - Failures show a text chosen by the client, never server text.
+- While a retry is in flight, the failure, its reason and "Tentar novamente" stay on screen and the pending message is shown. The action keeps the focus, is `aria-disabled` and ignores activation (D8).
 - Layout (U13): navy header with the name, "Código" and "Situação" chips and "Novo pedido", with the disabled reason below; "Crédito" tiles and bar; CNPJ, Cidade/UF, Segmento and, when shown, Vendedor; overdue table; risk card. The search results table shares the new table style.
 - Usage bar (U14): shown under the credit tiles only for a limit above zero, empty when nothing is committed. Open and overdue parts with a legend and a spoken description "<N>% do limite de crédito está comprometido: <open> em aberto e <overdue> vencido". Above the limit the parts fill the bar in proportion and N stops at 100; negative amounts count as zero; a nonzero open part is at least 4 px.
 - Visible percentage (U15): "<N>% do limite comprometido" at the end of the legend row, wrapping under it when narrow, with the same N as the description and available to assistive technology.
@@ -91,8 +93,48 @@ None of A1 to A10 of the backend design is confirmed by the squad lead for this 
 - The one-line amounts were measured on a scratch page with the same CSS and font, not on the running app; no automated test covers layout widths.
 - Exactly 20 matches also show the refine message.
 - A `401` while the session still holds shows the failure message with the server-failure reason and "Tentar novamente"; the wording does not mention the session. No code change.
+- The `?q=` term is part of the page address, so it can reach other servers in the `Referer` header. The repository sets no `Referrer-Policy`. The usual browser default (`strict-origin-when-cross-origin`) sends other origins only the origin, but sends the full address to the same origin, and an older browser or another policy may send it further. Mitigation, not applied: set `Referrer-Policy` where the application is served (`nginx.conf`).
+- `isTransient` exists twice, in `customers` and in `orders`, and not resolved: features cannot import each other, and the two differ (only the `customers` one does not retry an answer off contract). Moving it to `src/shared` would have to decide that difference.
+- A search request is not cancelled when the term changes: the requests do not pass the abort signal. An older answer is not shown, but the request still runs.
+- The hint "Digite pelo menos 2 caracteres." follows the searched text, so it can lag the field by the 300 ms pause.
+- The result count and the other live regions were not verified with a real screen reader.
 
 ## Validations executed
+
+### After the review fixes
+
+Run on 2026-12-05, Windows, Node v24.22.1, at commit `b8fb1bc` with a clean tree.
+
+| Command                                                | Result                                                                                                   |
+| ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
+| `pnpm test`                                            | Passed. 833 tests in 83 files                                                                            |
+| `pnpm typecheck`                                       | Passed                                                                                                   |
+| `pnpm lint`                                            | Passed                                                                                                   |
+| `prettier --check --end-of-line auto .`                | Passed                                                                                                   |
+| `openspec validate s2-02-web-customer-search --strict` | Passed                                                                                                   |
+| `pnpm verify`                                          | Passed. 833 tests; `spec:validate` 11 of 11; skills check passed                                         |
+| `pnpm test:coverage`                                   | Passed. All files: 75.61% statements, 89.69% branches, 86.07% functions, 75.95% lines                    |
+| Coverage of `src/features/customers`                   | 214 of 218 lines, 193 of 198 branches, 80 of 82 functions; `customers/lib` 100% statements, 98% branches |
+| `pnpm build`                                           | Passed, with the chunk size warning                                                                      |
+| `pnpm test:e2e`                                        | **Failed.** 123 passed, 1 failed, no retries (see below)                                                 |
+
+- The failure is "Escape does not close the dialog while a new invitation is pending" (`e2e/review-fixes.spec.ts:114`): after three Escape presses the dialog was gone. It was run once and not rerun. It did not fail in the earlier full runs of this change. This branch does not change that spec, `src/features/user-administration` or `src/features/user-invitation`; it does change `router.tsx`, `role-page.tsx` and `globals.css`, which are on the path of `/usuarios`. Cause not investigated; not checked on `develop`.
+- The keyboard-only triage test that failed on 2026-12-04 passed in this run.
+- `pnpm format:check` without `--end-of-line auto` was not run again.
+
+#### Red, Green and mutation checks
+
+- Red (`e472114`): 8 failed, 70 passed in `customer-card.test.tsx`, `customers-search.test.tsx` and `sees-sellers.test.ts`. The 8 are 4 cases of roles outside the list and 4 of the retry in flight (1 card, 3 search). Reproduced on 2026-12-05 from an export of that commit.
+- Green (`b8fb1bc`): customers test files 101 passed; `pnpm test` 833.
+- Mutation, guard of the retry action removed: the search test "makes no second request when the action is activated again in flight" **still passed**. Without earlier data the request in flight is reused, so that test does not prove the guard.
+- Mutation, same guard, new card test with earlier data: failed, "requests made by activating the retry twice and pressing Enter: expected 3 to be 1".
+- Mutation, `kept.retrying` removed from the pending condition of the search: the automatic refetch test failed, "Unable to find an element with the text: Buscando clientes…".
+- The first wording of D8 said a second `refetch` would cancel the first. That holds only with earlier data; D8 and the code comment were corrected.
+
+#### Characterization tests (passed when written, not Red evidence)
+
+- In the Red commit: receivables in the order received when no column is sorted; no earlier value on a card opened again with `403`, and with `401`; Enter key in the search field; answers out of order; no earlier row after `403` for another text, after `403` for a text answered before, and after `401`. The stricter server-text assertions and the cases of the three listed roles also passed.
+- In the Green commit: retry failing again with a different failure (card and search); double activation on a card with data; pending message during an automatic refetch.
 
 ### After the restyle and the usage bar
 
@@ -150,10 +192,13 @@ Sign in as a seller, manager or finance user, open "Clientes", type a name, code
 ## Implementation notes
 
 - Node v24.22.1 was used; the repository requires 22.
-- The test for answers arriving out of order is a characterization test: it passed when written and is not Red evidence. So are the tests added after the Green: two of a retry that fails again with a different failure, one of a double activation on a card with data, and one of the pending message during an automatic refetch. The search test of a second activation has no earlier data, so it passes without the guard; the card test is the one that needs it.
+- The test for answers arriving out of order is a characterization test, not Red evidence. The others are listed under "Validations executed".
 - `format:check` fails on this CRLF checkout; the check with `--end-of-line auto` passes. CI has the final word.
 - STOP checkpoints were not done as the rules describe: after the plan, each phase was confirmed in advance and its explanation was followed by the work without waiting.
 - Two tests were added in Green commits, not in the Red: the search answer outside the contract (`e5d1ced`) and the card loaded on every opening (`c22cde4`). Both failed before the code only because the screen was missing. The second was then checked by removing `refetchOnMount` or the pending guard, which makes it fail.
 - Not Red evidence: the `ACTIVE` with `customer-not-active` test (`b84b8c4`) is a characterization test and passed at once; the `ADMIN` refusal on `/clientes` already passed in the first Red.
 - Commits: `0d17620` (specification), `ee51420`, `e5d1ced`, `9cc3908` (cycle 1), `f6e3e3c`, `c22cde4`, `b84b8c4` (cycle 2).
-- Restyle and usage bar commits: `9ddbf35` (restyle), `831499f`, `cb08739` (share), `28581b7`, `757c8dc` (bar), `9e25a1d` (refactor), `4b4ebc3` (one-line amounts), `059cee7` (visible percentage Red).
+- Restyle and usage bar commits: `9ddbf35` (restyle), `831499f`, `cb08739` (share), `28581b7`, `757c8dc` (bar), `9e25a1d` (refactor), `4b4ebc3` (one-line amounts), `059cee7` (visible percentage Red), `9592b4c` (visible percentage Green).
+- Review fix commits: `e472114` (Red), `b8fb1bc` (Green). No Refactor: the only duplication found, `isTransient`, differs between its two copies.
+- Four characterization tests were added in the review-fix Green commit, after the code.
+- The `creditUsageSummary` text entry went into the visible percentage Red commit, with its specification.
