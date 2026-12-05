@@ -1,4 +1,4 @@
-import type { OrderStatus } from "../types/tracked-order";
+import type { OrderStatus } from "../types/order";
 
 // In the order the status filter offers them.
 export const orderStatusLabels: Record<OrderStatus, string> = {

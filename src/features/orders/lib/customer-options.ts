@@ -8,13 +8,13 @@ export function customerOptions(
   customers: CustomerOption[],
   selectedId: string | undefined,
 ) {
-  const names = new Map(customers.map(({ id, name }) => [id, name]));
+  const namesById = new Map(customers.map(({ id, name }) => [id, name]));
 
-  if (selectedId && !names.has(selectedId)) {
-    names.set(selectedId, SELECTED_NAME);
+  if (selectedId && !namesById.has(selectedId)) {
+    namesById.set(selectedId, SELECTED_NAME);
   }
 
-  return [...names]
+  return [...namesById]
     .map(([id, name]) => ({ id, name }))
     .sort((first, second) => first.name.localeCompare(second.name, "pt-BR"));
 }

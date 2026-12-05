@@ -18,8 +18,8 @@ Every phase ends with an explicit stop. Before each stop, explain the next phase
 - [x] 2.2 Run the new tests and record that each fails on its assertion or a missing module of the feature, not on a typo or the test setup (`pnpm exec vitest run` on the eight cycle 1 files: 7 files fail to resolve their module, so their 57 cases do not run; the 3 tests of the simulated API pass as guards)
 - [x] 2.3 STOP: explain the Green phase in Portuguese and wait for confirmation
 - [x] 2.4 Green: add the schemas, endpoints, query options, labels, reason texts, date formatter and customer options rule of design D3, D5, D8 and D10; run the cycle 1 tests and the existing `orders` tests and record that they pass (cycle 1 files 60 of 60 with the Red tests unchanged, `src/features/orders` 86 of 86, `pnpm test` 894 of 894, typecheck, lint, 4 architecture tests and prettier on the touched files exit 0)
-- [ ] 2.5 STOP: explain the Refactor phase in Portuguese and wait for confirmation
-- [ ] 2.6 Refactor without changing behavior; rerun the cycle 1 and `orders` tests, `pnpm typecheck` and `pnpm lint`, and record that they stay green
+- [x] 2.5 STOP: explain the Refactor phase in Portuguese and wait for confirmation
+- [x] 2.6 Refactor without changing behavior; rerun the cycle 1 and `orders` tests, `pnpm typecheck` and `pnpm lint`, and record that they stay green (status, cents and customer schemas now in `types/order.ts`; cycle 1 60 of 60 with the Red tests unchanged, `src/features/orders` 86 of 86, `pnpm test` 894 of 894, 4 architecture tests, typecheck, lint and prettier on the touched files exit 0)
 - [ ] 2.7 STOP: explain cycle 2 Red in Portuguese and wait for confirmation
 
 ## 3. Cycle 2 — Access and the order list
