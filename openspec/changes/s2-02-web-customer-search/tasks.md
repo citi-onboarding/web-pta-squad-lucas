@@ -47,7 +47,7 @@ Note: after the plan, the phases were confirmed in advance and the work followed
   - Four characterization tests were added in this commit; they are not Red evidence
 - [x] 3b.3 Refactor: skipped, no clear gain (the two `isTransient` copies differ)
 - [x] 3b.4 Record the known limits (finding E) in the change document
-- [ ] 3b.5 Explain or fix the e2e failure `review-fixes.spec.ts:114` (dialog closed by Escape while pending)
+- [x] 3b.5 Check the e2e failure `review-fixes.spec.ts:114` (dialog closed by Escape while pending): not caused by this branch, cause not found, not fixed here. Measured by the developer (Windows, Node 24), run alone with `--repeat-each=5` together with the other Escape test: `develop` failed 9 of 10, this branch 10 of 10
 
 ## 4. Consolidation
 

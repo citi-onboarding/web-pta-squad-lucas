@@ -118,7 +118,7 @@ Run on 2026-12-05, Windows, Node v24.22.1, at commit `b8fb1bc` with a clean tree
 | `pnpm build`                                           | Passed, with the chunk size warning                                                                      |
 | `pnpm test:e2e`                                        | **Failed.** 123 passed, 1 failed, no retries (see below)                                                 |
 
-- The failure is "Escape does not close the dialog while a new invitation is pending" (`e2e/review-fixes.spec.ts:114`): after three Escape presses the dialog was gone. It was run once and not rerun. It did not fail in the earlier full runs of this change. This branch does not change that spec, `src/features/user-administration` or `src/features/user-invitation`; it does change `router.tsx`, `role-page.tsx` and `globals.css`, which are on the path of `/usuarios`. Cause not investigated; not checked on `develop`.
+- The failure is "Escape does not close the dialog while a new invitation is pending" (`e2e/review-fixes.spec.ts:114`): after three Escape presses the dialog was gone. It did not fail in the earlier full runs of this change. Measured afterwards by the developer (Windows, Node 24), run alone with `--repeat-each=5` together with the other Escape test: `develop` failed 9 of 10 and this branch 10 of 10. So the failure is not caused by this branch. Its cause was not found and it is not fixed here.
 - The keyboard-only triage test that failed on 2026-12-04 passed in this run.
 - `pnpm format:check` without `--end-of-line auto` was not run again.
 
