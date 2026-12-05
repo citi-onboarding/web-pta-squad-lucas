@@ -64,7 +64,13 @@ Current state that shapes the approach:
 ### D6: Pages and their states
 
 - **Choice:** "Carregar mais" calls `fetchNextPage` only when no page is loading, and is `disabled` while one is (the spec asks for a disabled button). A failed next page keeps the loaded pages (`isFetchNextPageError`), shows its own alert, and "Tentar novamente" calls `fetchNextPage` again with the same cursor. The count lives in a `role="status"` region.
-- **Note for tests:** the query client retries once, so MSW handlers that fail must fail twice, or the test client must set `retry: false`, as existing tests do.
+- **Note for tests:** screen tests use the application query client, and a transient failure is repeated once (D12), so a handler that must reach the failure state fails twice.
+
+### D12: Automatic retries and offline browser
+
+- **Choice:** the list and detail queries use the rule of the other order queries (`order-queries.ts`): `retry: (failures, error) => failures < 1 && isTransient(error)` and `networkMode: "always"`. `isTransient` counts a failure that is not an `ApiError` (connection, timeout or contract), and the statuses `408`, `429` and `500` and above. The rule is shared, not copied.
+- **Rationale:** the default client settings repeat every failure, a `404` included, and pause a query of an offline browser, which would leave "Carregando pedidos…" on screen.
+- **Alternatives rejected:** the client default (`retry: 1`, `networkMode: "online"`); no automatic retry (differs from the other order screens).
 
 ### D7: Failure block and retry rule
 

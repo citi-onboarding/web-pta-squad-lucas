@@ -112,7 +112,7 @@ The "Cliente" select SHALL list each customer of the orders loaded on the page, 
 
 ### Requirement: Order list pages
 
-The list SHALL show the orders of the first response and, while the last response had a next cursor, a "Carregar mais" button. Activating it SHALL request the next page with that cursor, unchanged, and SHALL append the returned orders after the ones shown, never replacing them. While the next page loads, the button SHALL be disabled and "Carregando mais pedidos…" SHALL be announced. A count SHALL be announced as "Mostrando 1 pedido" or "Mostrando N pedidos"; after the last page it SHALL read "Mostrando N pedidos. Não há mais pedidos." and the button SHALL NOT be shown. If the next page fails, the orders already shown SHALL stay, a failure SHALL be shown with "Não foi possível carregar mais pedidos.", its reason and "Tentar novamente", and retrying SHALL request the same page again.
+The list SHALL show the orders of the first response and, while the last response had a next cursor, a "Carregar mais" button. Activating it SHALL request the next page with that cursor, unchanged, and SHALL append the returned orders after the ones shown, never replacing them. While the next page loads, the button SHALL be disabled and "Carregando mais pedidos…" SHALL be announced. A count SHALL be announced as "Mostrando 1 pedido" or "Mostrando N pedidos"; after the last page the count SHALL be followed by ". Não há mais pedidos.", as in "Mostrando 1 pedido. Não há mais pedidos." or "Mostrando N pedidos. Não há mais pedidos.", and the button SHALL NOT be shown. If the next page fails, the orders already shown SHALL stay, a failure SHALL be shown with "Não foi possível carregar mais pedidos.", its reason and "Tentar novamente", and retrying SHALL request the same page again.
 
 #### Scenario: Walk through the pages
 
@@ -136,7 +136,7 @@ The list SHALL show the orders of the first response and, while the last respons
 
 ### Requirement: Order list states
 
-While the first page loads, the list SHALL announce "Carregando pedidos…". When the user has no order at all and no filter is active, it SHALL show "Você ainda não criou nenhum pedido.". When filters are active and no order matches, it SHALL show "Nenhum pedido encontrado com esses filtros." and a "Limpar filtros" button. When the first page fails, it SHALL show "Não foi possível carregar os pedidos.", the reason of the failure and "Tentar novamente"; while the retry is in flight the failure and the action SHALL stay on screen, the action SHALL stay focusable and activating it again SHALL send no second request. A refused request (`400`) SHALL show the failure without "Tentar novamente" and with "Limpar filtros". A `401` or `403` SHALL make the application check the session again and SHALL show no order. Server text SHALL never be displayed.
+While the first page loads, the list SHALL announce "Carregando pedidos…". When the user has no order at all and no filter is active, it SHALL show "Você ainda não criou nenhum pedido.". When filters are active and no order matches, it SHALL show "Nenhum pedido encontrado com esses filtros." and a "Limpar filtros" button. When the first page fails, it SHALL show "Não foi possível carregar os pedidos.", the reason of the failure and "Tentar novamente"; while the retry is in flight the failure and the action SHALL stay on screen, the action SHALL stay focusable and activating it again SHALL send no second request. A refused request (`400`) SHALL show the failure without "Tentar novamente" and with "Limpar filtros". A `401` or `403` SHALL make the application check the session again and SHALL show no order, also when it is a next page that is refused: the orders already shown SHALL be removed. Server text SHALL never be displayed.
 
 #### Scenario: First load
 
@@ -168,10 +168,39 @@ While the first page loads, the list SHALL announce "Carregando pedidos…". Whe
 - **WHEN** the server answers the list with `401` or `403`
 - **THEN** no order is shown and the application checks the session again
 
+#### Scenario: Next page refused for the session
+
+- **WHEN** loaded orders are shown and the next page answers `403`
+- **THEN** no order is shown any more and the application checks the session again
+
 #### Scenario: Unexpected response
 
 - **WHEN** the server answers the list with data that does not match the documented contract
 - **THEN** the page shows the load failure with "Tentar novamente" and renders none of that data
+
+### Requirement: Order tracking automatic retries
+
+The list, its next pages and the detail SHALL repeat a failed request on their own at most once, and only for a transient failure: no connection, an answer that does not match the contract, or the status `408`, `429` or `500` and above. Any other refusal, such as `400`, `401`, `403` or `404`, SHALL NOT be requested again on its own. A browser that reports being offline SHALL still attempt the request, and SHALL show the failure with the connection reason instead of leaving the loading message on screen.
+
+#### Scenario: Refusal is not repeated
+
+- **WHEN** the list answers `400`, `401`, `403` or `404`, or an order detail answers `404`
+- **THEN** that request is sent once
+
+#### Scenario: Transient failure is repeated once
+
+- **WHEN** the list or a detail fails with a server error on every attempt
+- **THEN** the request is sent twice and then the failure is shown
+
+#### Scenario: Transient failure that passes
+
+- **WHEN** the first attempt of the list fails with a server error and the second succeeds
+- **THEN** the orders are shown and no failure is displayed
+
+#### Scenario: Offline browser
+
+- **WHEN** the browser is offline and the user opens the list
+- **THEN** the page shows "Não foi possível carregar os pedidos." with the connection reason and "Tentar novamente", and "Carregando pedidos…" is gone
 
 ### Requirement: Order detail content
 
