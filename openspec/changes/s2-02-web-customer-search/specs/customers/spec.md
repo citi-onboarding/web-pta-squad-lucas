@@ -132,6 +132,8 @@ The trimmed search text SHALL be kept in `?q=`, replacing the current history en
 
 The card SHALL show the name as its main heading, and customer code, CNPJ, city and state, segment and status. `MANAGER` and `FINANCE` SHALL see the portfolio seller; when there is none they SHALL see "Sem vendedor" and, when stored, the ERP seller name. `SELLER` SHALL NOT see seller information.
 
+Identity fields SHALL be label and value pairs labelled "Código", "CNPJ", "Cidade/UF", "Segmento", "Situação" and, when shown, "Vendedor". The credit amounts SHALL be label and value pairs too, in a section headed "Crédito", and the overdue receivables SHALL be in a section headed "Títulos vencidos".
+
 #### Scenario: Identity
 
 - **WHEN** a card is opened

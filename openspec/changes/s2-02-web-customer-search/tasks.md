@@ -13,12 +13,13 @@ Each Red, Green and Refactor step stops for explicit confirmation before the nex
 - [x] 2.2 Green: the `customers` feature (types, api, query, search page), `customers-route.tsx` and the `featurePages` entry; run the tests. Commit, then STOP
   - Before the code, one test and one scenario were added for a search answer outside the contract; it failed with the same missing search field.
   - Green (Node 24, Windows): the two files → 41 passed; `pnpm test` → 760 passed in 79 files; typecheck, lint, build and strict validation pass; `playwright test internal-frame erp-sync-status auth` → 41 passed. Committed as `e5d1ced`
-- [ ] 2.3 Refactor with the tests green; `pnpm typecheck` and `pnpm lint`. Commit, then STOP
-  - Refactor (Node 24, Windows): the page was split (search field, failure, count, `?q=` hook) and the search limits and Portuguese texts moved to one place each. The two files → 41 passed before and after; `pnpm test` → 760 passed; typecheck, lint (after removing an unused function it reported), build, strict validation and the three e2e specs pass. The commit is pending
+- [x] 2.3 Refactor with the tests green; `pnpm typecheck` and `pnpm lint`. Commit, then STOP
+  - Refactor (Node 24, Windows): the page was split (search field, failure, count, `?q=` hook) and the search limits and Portuguese texts moved to one place each. The two files → 41 passed before and after; `pnpm test` → 760 passed; typecheck, lint (after removing an unused function it reported), build, strict validation and the three e2e specs pass. Committed as `9cc3908`
 
 ## 3. Cycle 2 — Customer card
 
 - [ ] 3.1 Red: the developer writes `src/app/customer-card.test.tsx` for the card requirements and `e2e/customers.spec.ts` (seller flow, manager flow, finance, keyboard, not found, 390 px with axe), with the API stubbed; run and record the failures. Commit, then STOP
+  - Red (Node 24, Windows): `vitest run src/app/customer-card.test.tsx` → 29 failed, 0 passed, in `America/Los_Angeles` (offset 480) and in `Pacific/Kiritimati` (offset -840), set from PowerShell and read inside the test worker; `playwright test customers.spec` → 6 failed. Every failure is a missing card element or the missing sign-in redirect of the card. The commit is pending
 - [ ] 3.2 Green: detail page, query, `customer-detail-route.tsx` and the `/clientes/:id` route; run the tests. Commit, then STOP
 - [ ] 3.3 Refactor with the tests green; `pnpm typecheck` and `pnpm lint`. Commit, then STOP
 
