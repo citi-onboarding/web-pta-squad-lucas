@@ -5,7 +5,7 @@ status: in-progress
 owners: [Benjamim Bahia]
 tags: [document-triage, triagem, f18, s2-03]
 related_adrs: []
-openspec_change: openspec/changes/s2-03-web-document-triage/
+openspec_change: openspec/changes/archive/2026-12-04-s2-03-web-document-triage/
 ---
 
 # Document triage screen on /triagem
@@ -127,10 +127,10 @@ sample data only: the 18 sample PDFs of the challenge. Browser: Chrome
 
 ## Related artifacts
 
-- [Proposal](../../openspec/changes/s2-03-web-document-triage/proposal.md)
-- [Specification](../../openspec/changes/s2-03-web-document-triage/specs/document-triage/spec.md)
-- [Design](../../openspec/changes/s2-03-web-document-triage/design.md)
-- [Tasks](../../openspec/changes/s2-03-web-document-triage/tasks.md)
+- [Proposal](../../openspec/changes/archive/2026-12-04-s2-03-web-document-triage/proposal.md)
+- [Specification](../../openspec/changes/archive/2026-12-04-s2-03-web-document-triage/specs/document-triage/spec.md)
+- [Design](../../openspec/changes/archive/2026-12-04-s2-03-web-document-triage/design.md)
+- [Tasks](../../openspec/changes/archive/2026-12-04-s2-03-web-document-triage/tasks.md)
 - ADR: Not applicable (design D9).
 
 ## Usage

@@ -47,8 +47,10 @@ Each Red, Green, and Refactor step stops for explicit confirmation before the ne
   - Red (Node 24): did not fail. The screen already existed, and the 13 tests passed on the first run.
 - [x] 7.2 Green: adjust the screen until it passes
   - Nothing to build. The tests were checked by breaking the screen on purpose in temporary copies of the spec, and each break made its test fail: (1) a placeholder page instead of `/triagem`; (2) one column on a wide window; (3) two columns at 390 px; (4) no word wrapping; (5) no focus outline; (6) a nearly invisible heading; (7) no viewer title; (8) the headless browser without PDF support.
-- [ ] 7.3 Refactor with all tests green
+- [x] 7.3 Refactor with all tests green
   - Open (Node 24): the spec was reviewed (renames only). The full suite is not green: an Escape test of `e2e/review-fixes.spec.ts` (invitation dialogs, user administration) fails intermittently, also without `document-triage.spec.ts`. Not checked on `develop`.
+
+  - Closed on 2026-12-04 at archive time (Chromium, Windows): `e2e/document-triage.spec.ts` passed 13 of 13 twice on `develop`. The Escape test of `e2e/review-fixes.spec.ts` (line 114, invitation dialogs) failed in both runs on `develop`; it belongs to user administration, not to this change.
 
 ## 8. Consolidation
 
@@ -61,7 +63,8 @@ Each Red, Green, and Refactor step stops for explicit confirmation before the ne
   - Chrome 158.0.8127.108 (64-bit, Stable): the PDF was drawn and keyboard focus could leave the viewer.
 - [x] 8.4 Write `docs/changes/s2-03-web-document-triage.md` from the template, including the ADR evaluation (none, design D9), and add its row to `docs/changes/README.md`
   - Done: the change document, its owners and the index row in `docs/changes/README.md`.
-- [ ] 8.5 Obtain explicit confirmation immediately before archiving
+- [x] 8.5 Obtain explicit confirmation immediately before archiving
+  - The squad lead confirmed the archive in chat on 2026-12-04, after approving web PR #18 with the defaults of questions 4 and 5 (no notice on the screen, the browser's own PDF viewer).
 
 ## 9. File choice appearance
 
