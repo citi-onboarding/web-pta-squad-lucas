@@ -9,6 +9,8 @@ type RequestFailureProps = {
   // The HTTP status, when the server answered with one.
   status: number | undefined;
   onRetry: () => void;
+  // A retry is in flight: the action stays, marked unavailable.
+  retrying: boolean;
 };
 
 // A failed search or card. The reason is chosen from the kind of failure only:
@@ -18,6 +20,7 @@ export function RequestFailure({
   error,
   status,
   onRetry,
+  retrying,
 }: RequestFailureProps) {
   if (status === 403) {
     return (
@@ -36,9 +39,13 @@ export function RequestFailure({
       ) : (
         <>
           <p>{getFailureReason(error)}</p>
+          {/* Not `disabled`, which would drop the focus. Activation is ignored
+              meanwhile: with earlier data, a second request would cancel the
+              first. */}
           <button
-            className="mt-2 rounded border border-current px-3 py-1 font-medium"
-            onClick={onRetry}
+            aria-disabled={retrying || undefined}
+            className="mt-2 rounded border border-current px-3 py-1 font-medium aria-disabled:cursor-not-allowed aria-disabled:opacity-60"
+            onClick={retrying ? undefined : onRetry}
             type="button"
           >
             {commonTexts.retry}

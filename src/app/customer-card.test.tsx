@@ -480,6 +480,41 @@ describe("card states and failures", () => {
     ).not.toBeInTheDocument();
   });
 
+  // Characterization, written after the Green: it passed when written. The
+  // retry fails differently, so the reason shows which failure is on screen.
+  it("characterization: shows the new failure and gives the action back, still focused, when the retry fails again", async () => {
+    const held = Promise.withResolvers<void>();
+    let isDown = false;
+    handleCard(async () => {
+      if (!isDown) {
+        return problem(500, serverMessage);
+      }
+
+      await held.promise;
+
+      return HttpResponse.error();
+    });
+    openCard();
+    const action = await screen.findByRole("button", { name: retry });
+    isDown = true;
+    const user = userEvent.setup();
+
+    action.focus();
+    await user.keyboard("{Enter}");
+    await screen.findByText(pending);
+    held.resolve();
+
+    expect(
+      await screen.findByText(failureReasons.connection),
+    ).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText(pending)).toBeNull());
+    expect(screen.queryByText(failureReasons.server)).not.toBeInTheDocument();
+    expect(screen.getByText(failed)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: retry })).toBe(action);
+    expect(action).toHaveFocus();
+    expect(action).not.toHaveAttribute("aria-disabled", "true");
+  });
+
   it("draws no partial card for an answer off contract", async () => {
     // Unavailable without a reason breaks the published rule.
     handleCard(() =>
@@ -568,6 +603,51 @@ describe("card refused after it was shown", () => {
     await waitFor(() =>
       expect(identityRequests.length).toBeGreaterThanOrEqual(checks + 2),
     );
+  });
+});
+
+describe("retry on a card that was shown before", () => {
+  // With an earlier answer cached, a second refetch would cancel the one in
+  // flight and send another request, so only the action's guard prevents it.
+  // Characterization, written after the Green: it passed when written.
+  it("characterization: makes one request when the retry is activated twice in flight", async () => {
+    const held = Promise.withResolvers<void>();
+    let phase: "up" | "down" | "held" = "up";
+    const requests = handleCard(async () => {
+      if (phase === "up") {
+        return answer();
+      }
+
+      if (phase === "held") {
+        await held.promise;
+
+        return answer();
+      }
+
+      return problem(500, serverMessage);
+    });
+    const { router } = openCard();
+    await findName();
+    await act(() => router.navigate("/clientes"));
+    phase = "down";
+    await act(() => router.navigate(cardPath));
+    const action = await screen.findByRole("button", { name: retry });
+    const before = requests.length;
+    phase = "held";
+    const user = userEvent.setup();
+
+    await user.click(action);
+    await waitFor(() => expect(requests).toHaveLength(before + 1));
+    await user.click(action);
+    await user.keyboard("{Enter}");
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+
+    expect(
+      requests.length - before,
+      "requests made by activating the retry twice and pressing Enter",
+    ).toBe(1);
+    held.resolve();
+    expect(await findName()).toBeInTheDocument();
   });
 });
 

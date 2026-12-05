@@ -7,6 +7,7 @@ import type { SearchLinkState } from "../lib/search-link-state";
 import { seesSellers } from "../lib/sees-sellers";
 import { cardTexts } from "../lib/texts";
 import { useFailureStatus } from "../lib/use-failure-status";
+import { useKeptFailure } from "../lib/use-kept-failure";
 import { customerCardQueryOptions } from "../queries/customer-card-query";
 import type { CustomerReader } from "../types/customer";
 import { CustomerCardView } from "./customer-card-view";
@@ -27,12 +28,18 @@ export function CustomerDetailPage({
 }: CustomerDetailPageProps) {
   const linkState = useLocation().state as SearchLinkState | null;
   const card = useQuery(customerCardQueryOptions(client, reader, customerId));
-  const status = useFailureStatus(card.error, onSessionRefused);
 
-  // An answer kept from an earlier opening is not shown while asking again.
+  // An answer or a failure kept from an earlier opening is not shown while
+  // asking again.
+  const isEarlier = card.isFetching && !card.isFetchedAfterMount;
+  const { failure, retrying } = useKeptFailure(customerId, {
+    error: isEarlier ? null : card.error,
+    isSuccess: card.isSuccess,
+    isFetching: card.isFetching,
+  });
+  const status = useFailureStatus(failure, onSessionRefused);
   const isPending =
-    card.isFetching && (!card.isFetchedAfterMount || !card.data);
-  const failure = isPending ? null : card.error;
+    card.isFetching && (!card.isFetchedAfterMount || !card.data || retrying);
   const customer = isPending || card.isError ? undefined : card.data;
 
   return (
@@ -54,6 +61,7 @@ export function CustomerDetailPage({
           error={failure}
           onRetry={() => void card.refetch()}
           status={status}
+          retrying={retrying}
           title={cardTexts.failed}
         />
       ) : null}

@@ -45,7 +45,7 @@ An explicit list of roles, `MANAGER` and `FINANCE`, decides it (`lib/sees-seller
 
 ### D8. A retry keeps the failure on screen
 
-A failed first request leaves the query without data, so a retry resets its error and the failure block would unmount, taking the keyboard focus with it. The page keeps the last failure of the current text (or card) while the retry is in flight and passes `retrying` to `RequestFailure`: the block stays, the action is marked `aria-disabled`, stays focusable and ignores activation (a second `refetch` would cancel the first). The failure is dropped when the answer succeeds, or replaced when it fails again. Rejected: moving the focus by script (against U9) and a `disabled` button (it loses the focus).
+A failed first request leaves the query without data, so a retry resets its error and the failure block would unmount, taking the keyboard focus with it. The page keeps the last failure of the current text (or card) while the retry is in flight and passes `retrying` to `RequestFailure`: the block stays, the action is marked `aria-disabled`, stays focusable and ignores activation (a second `refetch` cancels the first only when the query already has data, and would then send another request; without data the request in flight is reused). The failure is dropped when the answer succeeds, or replaced when it fails again. Rejected: moving the focus by script (against U9) and a `disabled` button (it loses the focus).
 
 ## UI decisions (proposed defaults, for approval)
 

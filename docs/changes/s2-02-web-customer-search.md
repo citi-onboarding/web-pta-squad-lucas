@@ -90,6 +90,7 @@ None of A1 to A10 of the backend design is confirmed by the squad lead for this 
 - With four tiles to a row, the amounts are about 18.5 px, so "Crédito disponível" stands out by its tint and border, not by size.
 - The one-line amounts were measured on a scratch page with the same CSS and font, not on the running app; no automated test covers layout widths.
 - Exactly 20 matches also show the refine message.
+- A `401` while the session still holds shows the failure message with the server-failure reason and "Tentar novamente"; the wording does not mention the session. No code change.
 
 ## Validations executed
 
@@ -149,6 +150,7 @@ Sign in as a seller, manager or finance user, open "Clientes", type a name, code
 ## Implementation notes
 
 - Node v24.22.1 was used; the repository requires 22.
+- The test for answers arriving out of order is a characterization test: it passed when written and is not Red evidence. So are the tests added after the Green: two of a retry that fails again with a different failure, one of a double activation on a card with data, and one of the pending message during an automatic refetch. The search test of a second activation has no earlier data, so it passes without the guard; the card test is the one that needs it.
 - `format:check` fails on this CRLF checkout; the check with `--end-of-line auto` passes. CI has the final word.
 - STOP checkpoints were not done as the rules describe: after the plan, each phase was confirmed in advance and its explanation was followed by the work without waiting.
 - Two tests were added in Green commits, not in the Red: the search answer outside the contract (`e5d1ced`) and the card loaded on every opening (`c22cde4`). Both failed before the code only because the screen was missing. The second was then checked by removing `refetchOnMount` or the pending guard, which makes it fail.

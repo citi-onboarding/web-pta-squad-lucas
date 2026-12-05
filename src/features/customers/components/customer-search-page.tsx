@@ -6,6 +6,7 @@ import { SEARCH_RULES } from "../lib/search-rules";
 import { seesSellers } from "../lib/sees-sellers";
 import { searchTexts } from "../lib/texts";
 import { useFailureStatus } from "../lib/use-failure-status";
+import { useKeptFailure } from "../lib/use-kept-failure";
 import { useSearchText } from "../lib/use-search-text";
 import { customerSearchQueryOptions } from "../queries/customer-search-query";
 import type { CustomerReader } from "../types/customer";
@@ -27,11 +28,13 @@ export function CustomerSearchPage({
 }: CustomerSearchPageProps) {
   const { typed, setTyped, searched, searchNow } = useSearchText();
   const search = useQuery(customerSearchQueryOptions(client, reader, searched));
-  const status = useFailureStatus(search.error, onSessionRefused);
+  const kept = useKeptFailure(searched, search);
+  const status = useFailureStatus(kept.failure, onSessionRefused);
 
   const isShort = searched.length < SEARCH_RULES.minLength;
-  const isPending = !isShort && search.isFetching && !search.data;
-  const failure = !isShort && !isPending ? search.error : null;
+  const isPending =
+    !isShort && search.isFetching && (!search.data || kept.retrying);
+  const failure = isShort ? null : kept.failure;
   // Only the answer to the text in the address is shown: rows of an earlier text
   // could be read as matches of the new one. A failed search shows no rows
   // either, so a refused session leaves no customer data on screen.
@@ -58,6 +61,7 @@ export function CustomerSearchPage({
           error={failure}
           onRetry={() => void search.refetch()}
           status={status}
+          retrying={kept.retrying}
         />
       ) : null}
 

@@ -551,6 +551,75 @@ describe("search failures", () => {
     });
   });
 
+  // Characterization, written after the Green: it passed when written. The
+  // retry fails differently, so the reason shows which failure is on screen.
+  it("characterization: replaces the reason when the retry fails differently", async () => {
+    let isOffline = false;
+    handleSearch(() =>
+      isOffline ? HttpResponse.error() : problem(500, serverMessage),
+    );
+    const { field } = await openSearch();
+    await typeText(field, "maracatu");
+    const action = await screen.findByRole("button", { name: retry });
+    isOffline = true;
+
+    await userEvent.setup().click(action);
+
+    expect(
+      await screen.findByText(failureReasons.connection),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(failureReasons.server)).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: retry })).toBe(action);
+    expect(action).toHaveFocus();
+  });
+
+  // Characterization, written after the Green: it passed when written. No one
+  // presses the retry: coming back to a text that had results and then failed
+  // asks again by itself.
+  it("characterization: says it is searching when a failed text is asked again by itself", async () => {
+    const held = Promise.withResolvers<void>();
+    let phase: "up" | "down" | "held" = "up";
+    handleSearch(async (q) => {
+      if (q !== "maracatu" || phase === "up") {
+        return found(customer(q.length));
+      }
+
+      if (phase === "held") {
+        await held.promise;
+
+        return found(customer(q.length));
+      }
+
+      return problem(500, serverMessage);
+    });
+    const queryClient = createQueryClient();
+    queryClient.setDefaultOptions({ queries: { staleTime: 0, retry: 1 } });
+    const { field } = await openSearch("/clientes", "SELLER", queryClient);
+    await typeText(field, "maracatu");
+    expect(await screen.findByText("Maracatu 8")).toBeInTheDocument();
+    change(field, "surubim");
+    expect(await screen.findByText("Maracatu 7")).toBeInTheDocument();
+    phase = "down";
+    change(field, "maracatu");
+    expect(await screen.findByText(failed)).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText(pending)).toBeNull());
+    change(field, "surubim");
+    expect(await screen.findByText("Maracatu 7")).toBeInTheDocument();
+    phase = "held";
+
+    change(field, "maracatu");
+
+    expect(await screen.findByText(failed)).toBeInTheDocument();
+    expect(screen.getByText(pending)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: retry })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
+    held.resolve();
+    expect(await screen.findByText("Maracatu 8")).toBeInTheDocument();
+    expect(screen.queryByText(failed)).not.toBeInTheDocument();
+  });
+
   describe("refused while results are shown", () => {
     // Every search asks the server again, so an answered text can fail later.
     function freshQueryClient() {
