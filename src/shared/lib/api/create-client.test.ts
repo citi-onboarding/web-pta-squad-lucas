@@ -115,6 +115,45 @@ describe("createApiClient", () => {
     expect(init?.body).toBe('{"name":"Ada"}');
   });
 
+  it("passes a FormData body to fetch unchanged", async () => {
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(Response.json({ id: "1", name: "Ada" }));
+    const client = createApiClient({
+      baseUrl: "https://api.example.com",
+      fetch: fetchMock,
+    });
+    const form = new FormData();
+    form.append("title", "Order");
+
+    await client.request("uploads", {
+      method: "POST",
+      body: form,
+      schema: userSchema,
+    });
+
+    expect(fetchMock.mock.calls[0][1]?.body).toBe(form);
+  });
+
+  it("sets no default Content-Type for a FormData body", async () => {
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(Response.json({ id: "1", name: "Ada" }));
+    const client = createApiClient({
+      baseUrl: "https://api.example.com",
+      fetch: fetchMock,
+    });
+
+    await client.request("uploads", {
+      method: "POST",
+      body: new FormData(),
+      schema: userSchema,
+    });
+
+    const headers = new Headers(fetchMock.mock.calls[0][1]?.headers);
+    expect(headers.get("Content-Type")).toBeNull();
+  });
+
   it("throws ApiContractError for an invalid success payload", async () => {
     const client = createApiClient({
       baseUrl: "https://api.example.com",
