@@ -12,6 +12,7 @@ import {
   portfolio,
   sellerId,
 } from "../src/features/orders/__tests__/fixtures";
+import { snapshot } from "../src/features/orders/__tests__/send-fixtures";
 
 const seller = {
   id: sellerId,
@@ -61,6 +62,10 @@ async function mockApi(
       api.current = saveResponses.shift() ?? api.current;
 
       return answer(api.current);
+    }
+
+    if (linked && pathname.endsWith(`/orders/${firstDraft.id}/send`)) {
+      return answer(snapshot());
     }
 
     if (linked && pathname.endsWith(`/orders/${firstDraft.id}`)) {

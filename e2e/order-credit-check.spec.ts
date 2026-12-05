@@ -3,13 +3,14 @@ import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
 import {
-  allowed,
-  creditDraft,
-} from "../src/features/orders/__tests__/credit-fixtures";
-import {
   firstDraft,
   sellerId,
 } from "../src/features/orders/__tests__/fixtures";
+import {
+  problemBody,
+  sendDraft,
+  snapshot,
+} from "../src/features/orders/__tests__/send-fixtures";
 
 const seller = {
   id: sellerId,
@@ -19,13 +20,13 @@ const seller = {
   erpSellerName: "TEST SELLER",
 };
 
-// Simulated API: each credit check answers with the next queued result.
-async function mockApi(page: Page, results: object[]) {
-  const checks: (string | null)[] = [];
+// Simulated API: the submission is refused by the current ERP credit.
+async function mockApi(page: Page, creditDecision: object) {
+  const posts: unknown[] = [];
 
   await page.route("**/api/v1/**", async (route) => {
     const request = route.request();
-    const { pathname, searchParams } = new URL(request.url());
+    const { pathname } = new URL(request.url());
     const headers = {
       "access-control-allow-origin": new URL(page.url()).origin,
       "access-control-allow-credentials": "true",
@@ -43,20 +44,27 @@ async function mockApi(page: Page, results: object[]) {
       return answer(seller);
     }
 
-    if (pathname.endsWith(`/orders/${firstDraft.id}/credit-check`)) {
-      checks.push(searchParams.get("source"));
+    if (pathname.endsWith(`/orders/${firstDraft.id}/send`)) {
+      if (request.method() === "POST") {
+        posts.push(request.postDataJSON());
 
-      return answer(results.shift() ?? { kind: "unavailable" });
+        return answer(
+          problemBody("order-credit-blocked", { creditDecision }),
+          409,
+        );
+      }
+
+      return answer(snapshot());
     }
 
     if (pathname.endsWith(`/orders/${firstDraft.id}`)) {
-      return answer(creditDraft(3, 2000, allowed));
+      return answer(sendDraft);
     }
 
     return answer({ status: 404 }, 404);
   });
 
-  return checks;
+  return posts;
 }
 
 async function expectUsableAtViewport(page: Page) {
@@ -91,13 +99,8 @@ test.use({ viewport: { width: 390, height: 800 } });
 
 const cases = [
   {
-    name: "confirms the credit",
-    result: { kind: "allowed" },
-    texts: [/Crédito confirmado no ERP/, /ainda não está disponível/],
-  },
-  {
     name: "blocks by the current limit",
-    result: {
+    creditDecision: {
       kind: "insufficient-credit",
       totalCents: 1500,
       availableCreditCents: 900,
@@ -107,14 +110,14 @@ const cases = [
   },
   {
     name: "blocks by the current customer status",
-    result: { kind: "customer-not-active", customerStatus: "BLOCKED" },
+    creditDecision: { kind: "customer-not-active", customerStatus: "BLOCKED" },
     texts: [/envio bloqueado/i, /cliente[^.]{0,40}bloquead/i],
   },
 ];
 
-for (const { name, result, texts } of cases) {
+for (const { name, creditDecision, texts } of cases) {
   test(`${name} by keyboard at 390 px`, async ({ page }) => {
-    const checks = await mockApi(page, [result]);
+    const posts = await mockApi(page, creditDecision);
     await page.goto(`/pedidos/${firstDraft.id}/editar`);
 
     await sendByKeyboard(page);
@@ -122,28 +125,7 @@ for (const { name, result, texts } of cases) {
     for (const text of texts) {
       await expect(announced(page, text).first()).toBeVisible();
     }
-    expect(checks).toEqual(["erp"]);
+    expect(posts).toHaveLength(1);
     await expectUsableAtViewport(page);
   });
 }
-
-test("recovers from an unavailable ERP at 390 px", async ({ page }) => {
-  const checks = await mockApi(page, [
-    { kind: "unavailable" },
-    { kind: "allowed" },
-  ]);
-  await page.goto(`/pedidos/${firstDraft.id}/editar`);
-
-  await sendByKeyboard(page);
-  await expect(
-    announced(page, /não foi possível conferir o crédito/i).first(),
-  ).toBeVisible();
-  await expectUsableAtViewport(page);
-
-  await page.getByRole("button", { name: "Tentar novamente" }).click();
-
-  await expect(
-    announced(page, /Crédito confirmado no ERP/).first(),
-  ).toBeVisible();
-  expect(checks).toEqual(["erp", "erp"]);
-});

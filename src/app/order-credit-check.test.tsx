@@ -14,6 +14,12 @@ import {
   portfolio,
   summarize,
 } from "@/features/orders/__tests__/fixtures";
+import {
+  problemBody,
+  sent,
+  snapshot,
+} from "@/features/orders/__tests__/send-fixtures";
+import type { CreditBlock } from "@/features/orders/__tests__/send-fixtures";
 import { env } from "@/shared/lib/env/env";
 import { server } from "@/shared/testing/msw/server";
 
@@ -31,34 +37,33 @@ const entryPath = `/pedidos/novo?clienteId=${customerId}`;
 
 const submitName = /enviar ao erp/i;
 const releaseText = /Crédito liberado/;
-const confirmedText =
-  /Crédito confirmado no ERP\. O envio do pedido ainda não está disponível\./;
 const blockedText = /envio bloqueado/i;
-const unavailableText = /não foi possível conferir o crédito no erp/i;
-const sentClaim = /pedido (foi )?enviado|enviado com sucesso/i;
+const sendingText = /Enviando ao ERP/;
 
-const amountBlock = {
+const amountBlock: CreditBlock = {
   kind: "insufficient-credit",
   totalCents: 1500,
   availableCreditCents: 900,
   excessCents: 600,
 };
 
-// A server answer to one credit check; `gate` holds it until released.
-type CheckAnswer = () => Response | Promise<Response>;
-const answer =
-  (body: object): CheckAnswer =>
+// A server answer to one submission; `gate` holds it until released.
+type SendAnswer = () => Response | Promise<Response>;
+const blocked =
+  (creditDecision: object): SendAnswer =>
   () =>
-    HttpResponse.json(body);
+    HttpResponse.json(problemBody("order-credit-blocked", { creditDecision }), {
+      status: 409,
+    });
 
-function gated(body: object) {
+function gated(answer: SendAnswer) {
   let release = () => {};
   const gate = new Promise<void>((resolve) => {
     release = resolve;
   });
-  const respond: CheckAnswer = async () => {
+  const respond: SendAnswer = async () => {
     await gate;
-    return HttpResponse.json(body);
+    return answer();
   };
 
   return { respond, release: () => release() };
@@ -69,8 +74,8 @@ function handleDraft(initial = creditDraft(3, 2000, allowed)) {
     current: initial,
     saveResponses: [] as ReturnType<typeof creditDraft>[],
     saveGate: Promise.resolve(),
-    checks: [] as (string | null)[],
-    checkAnswers: [] as CheckAnswer[],
+    posts: [] as unknown[],
+    sendAnswers: [] as SendAnswer[],
   };
 
   server.use(
@@ -81,10 +86,11 @@ function handleDraft(initial = creditDraft(3, 2000, allowed)) {
         : problem(404),
     ),
     http.get(draftUrl, () => HttpResponse.json(api.current)),
-    http.get(`${draftUrl}/credit-check`, ({ request }) => {
-      api.checks.push(new URL(request.url).searchParams.get("source"));
+    http.get(`${draftUrl}/send`, () => HttpResponse.json(snapshot())),
+    http.post(`${draftUrl}/send`, async ({ request }) => {
+      api.posts.push(await request.json());
 
-      return api.checkAnswers.shift()?.() ?? problem(500);
+      return api.sendAnswers.shift()?.() ?? problem(500);
     }),
     http.put(`${draftUrl}/items`, async () => {
       await api.saveGate;
@@ -135,19 +141,13 @@ async function findAnnounced(text: RegExp) {
   });
 }
 
-function expectNoResult() {
-  expect(screen.queryByText(confirmedText)).not.toBeInTheDocument();
-  expect(screen.queryByText(blockedText)).not.toBeInTheDocument();
-  expect(screen.queryByText(unavailableText)).not.toBeInTheDocument();
-}
-
 beforeEach(() => {
   handleIdentity(() => HttpResponse.json(buildUser("SELLER")));
 });
 
 describe("send action", () => {
   it.each(["SELLER", "MANAGER"] as const)(
-    "offers it to a %s for a released draft without checking the ERP yet",
+    "offers it to a %s for a released draft without submitting yet",
     async (role) => {
       handleIdentity(() => HttpResponse.json(buildUser(role)));
       const api = handleDraft();
@@ -155,7 +155,7 @@ describe("send action", () => {
 
       expect(await findSubmit()).toBeEnabled();
       expect(screen.getByText(releaseText)).toBeInTheDocument();
-      expect(api.checks).toEqual([]);
+      expect(api.posts).toEqual([]);
     },
   );
 
@@ -211,23 +211,10 @@ describe("send action", () => {
   });
 });
 
-describe("current ERP credit check", () => {
-  it("confirms the credit without claiming that the order was sent", async () => {
-    const api = handleDraft();
-    api.checkAnswers = [answer({ kind: "allowed" })];
-    renderAt(editorPath);
-
-    await send();
-
-    await findAnnounced(confirmedText);
-    expect(api.checks).toEqual(["erp"]);
-    expect(screen.queryByText(sentClaim)).not.toBeInTheDocument();
-    expect(screen.queryByText(blockedText)).not.toBeInTheDocument();
-  });
-
+describe("current ERP credit block", () => {
   it("shows the available limit, total and excess of an amount block", async () => {
     const api = handleDraft();
-    api.checkAnswers = [answer(amountBlock)];
+    api.sendAnswers = [blocked(amountBlock)];
     renderAt(editorPath);
 
     await send();
@@ -250,8 +237,8 @@ describe("current ERP credit check", () => {
     "shows the current %s status as the reason",
     async (customerStatus, reason) => {
       const api = handleDraft();
-      api.checkAnswers = [
-        answer({ kind: "customer-not-active", customerStatus }),
+      api.sendAnswers = [
+        blocked({ kind: "customer-not-active", customerStatus }),
       ];
       renderAt(editorPath);
 
@@ -263,73 +250,35 @@ describe("current ERP credit check", () => {
     },
   );
 
-  it.each<[string, CheckAnswer]>([
-    ["answers unavailable", answer({ kind: "unavailable" })],
-    ["fails", () => problem(503)],
-    ["cannot be reached", () => HttpResponse.error()],
-    ["is malformed", answer({ kind: "approved" })],
-    ["lacks the amounts", answer(insufficient(600))],
-  ])(
-    "does not confirm and allows another attempt when the check %s",
-    async (_case, first) => {
-      const api = handleDraft();
-      api.checkAnswers = [first, answer({ kind: "allowed" })];
-      renderAt(editorPath);
-
-      await send();
-
-      await findAnnounced(unavailableText);
-      expect(screen.queryByText(confirmedText)).not.toBeInTheDocument();
-
-      await userEvent
-        .setup()
-        .click(screen.getByRole("button", { name: "Tentar novamente" }));
-
-      await findAnnounced(confirmedText);
-      expect(screen.queryByText(unavailableText)).not.toBeInTheDocument();
-      expect(api.checks).toEqual(["erp", "erp"]);
-    },
-  );
-
   it.each([
     [409, /não é mais um rascunho/i],
     [404, /rascunho está indisponível/i],
-  ])("explains a check refused with %s", async (status, reason) => {
+  ])("explains a submission refused with %s", async (status, reason) => {
     const api = handleDraft();
-    api.checkAnswers = [
+    api.sendAnswers = [
       () =>
-        HttpResponse.json(
-          status === 409
-            ? { status, type: "urn:distrilux:problem:order-not-editable" }
-            : { status },
-          { status },
-        ),
+        status === 409
+          ? HttpResponse.json(problemBody("order-not-editable"), { status })
+          : problem(status),
     ];
+    // The status read finds nothing to show for a refused order.
     renderAt(editorPath);
+    await findSubmit();
+    server.use(
+      http.get(`${draftUrl}/send`, () =>
+        status === 409
+          ? HttpResponse.json(
+              snapshot({ status: "REJECTED", draftRevision: null }),
+            )
+          : problem(status),
+      ),
+    );
 
     await send();
 
     expect(await screen.findByText(reason)).toBeInTheDocument();
-    expect(screen.queryByText(confirmedText)).not.toBeInTheDocument();
-  });
-
-  it("makes a single check on repeated activation", async () => {
-    const api = handleDraft();
-    const check = gated({ kind: "allowed" });
-    api.checkAnswers = [check.respond];
-    renderAt(editorPath);
-    const user = userEvent.setup();
-
-    await user.dblClick(await findSubmit());
-
-    await findAnnounced(/conferindo/i);
-    const button = querySubmit();
-    if (button) {
-      expect(button).toBeDisabled();
-    }
-    check.release();
-    await findAnnounced(confirmedText);
-    expect(api.checks).toEqual(["erp"]);
+    expect(screen.queryByText(String(sent.erpOrderNumber))).toBeNull();
+    expect(screen.queryByRole("spinbutton")).not.toBeInTheDocument();
   });
 });
 
@@ -338,7 +287,7 @@ describe("synchronized available credit during an ERP block", () => {
 
   it("is hidden by an amount block and returns when the draft changes", async () => {
     const api = handleDraft();
-    api.checkAnswers = [answer(amountBlock)];
+    api.sendAnswers = [blocked(amountBlock)];
     api.saveResponses = [creditDraft(4, 2000, allowed)];
     renderAt(editorPath);
     await findSubmit();
@@ -357,8 +306,8 @@ describe("synchronized available credit during an ERP block", () => {
 
   it("stays during a status block, which gives no amounts", async () => {
     const api = handleDraft();
-    api.checkAnswers = [
-      answer({ kind: "customer-not-active", customerStatus: "BLOCKED" }),
+    api.sendAnswers = [
+      blocked({ kind: "customer-not-active", customerStatus: "BLOCKED" }),
     ];
     renderAt(editorPath);
 
@@ -370,12 +319,9 @@ describe("synchronized available credit during an ERP block", () => {
 });
 
 describe("result of a changed draft", () => {
-  it.each([
-    ["a confirmation", { kind: "allowed" }],
-    ["a block", amountBlock],
-  ])("drops %s as soon as the draft changes", async (_case, body) => {
+  it("drops a block as soon as the draft changes", async () => {
     const api = handleDraft();
-    api.checkAnswers = [answer(body)];
+    api.sendAnswers = [blocked(amountBlock)];
     api.saveResponses = [creditDraft(4, 2000, allowed)];
     let release = () => {};
     api.saveGate = new Promise((resolve) => {
@@ -383,41 +329,43 @@ describe("result of a changed draft", () => {
     });
     renderAt(editorPath);
     await send();
-    await findAnnounced(/crédito confirmado|envio bloqueado/i);
+    await findAnnounced(blockedText);
 
     await saveQuantity("4");
 
-    await waitFor(() => expectNoResult());
+    await waitFor(() =>
+      expect(screen.queryByText(blockedText)).not.toBeInTheDocument(),
+    );
     release();
     expect(await findSubmit()).toBeEnabled();
-    expectNoResult();
+    expect(screen.queryByText(blockedText)).not.toBeInTheDocument();
   });
 
-  it("ignores an answer that arrives after the draft changed", async () => {
+  it("does not submit twice while a submission is running", async () => {
     const api = handleDraft();
-    const check = gated({ kind: "allowed" });
-    api.checkAnswers = [check.respond];
-    api.saveResponses = [creditDraft(4, 2000, allowed)];
+    const submission = gated(blocked(amountBlock));
+    api.sendAnswers = [submission.respond];
     renderAt(editorPath);
-    await send();
-    await waitFor(() => expect(api.checks).toHaveLength(1));
+    const user = userEvent.setup();
 
-    await saveQuantity("4");
-    await screen.findByText("Alterações salvas");
-    check.release();
+    await user.dblClick(await findSubmit());
 
-    // Give the released answer time to be handled.
-    await new Promise((resolve) => setTimeout(resolve, 50));
-    expectNoResult();
-    expect(await findSubmit()).toBeEnabled();
+    await findAnnounced(sendingText);
+    const button = querySubmit();
+    if (button) {
+      expect(button).toBeDisabled();
+    }
+    submission.release();
+    await findAnnounced(blockedText);
+    expect(api.posts).toHaveLength(1);
   });
 
   it("does not keep a result after leaving the draft", async () => {
     const api = handleDraft();
-    api.checkAnswers = [answer({ kind: "allowed" })];
+    api.sendAnswers = [blocked(amountBlock)];
     const router = renderAt(editorPath);
     await send();
-    await findAnnounced(confirmedText);
+    await findAnnounced(blockedText);
 
     await router.navigate(entryPath);
     await waitFor(() =>
@@ -426,6 +374,6 @@ describe("result of a changed draft", () => {
     await router.navigate(editorPath);
 
     expect(await findSubmit()).toBeEnabled();
-    expectNoResult();
+    expect(screen.queryByText(blockedText)).not.toBeInTheDocument();
   });
 });

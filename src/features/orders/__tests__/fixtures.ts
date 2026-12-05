@@ -107,6 +107,8 @@ export function buildDraft(
     customerId,
     sellerId,
     status: "DRAFT",
+    // Opaque to the browser; submission sends it back unchanged.
+    draftRevision: "rev-a1f3",
     customer: { id: customerId, erpId: "C0031", name: "Sample Customer" },
     createdAt: "2026-12-01T17:03:00Z",
     updatedAt: "2026-12-01T17:05:00Z",
