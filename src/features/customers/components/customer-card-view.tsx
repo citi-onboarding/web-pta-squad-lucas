@@ -1,7 +1,8 @@
 import type { CustomerCard } from "../types/customer";
 import { CreditBlock } from "./credit-block";
+import { CustomerHeader } from "./customer-header";
 import { IdentityBlock } from "./identity-block";
-import { NewOrderAction } from "./new-order-action";
+import { NewOrderReason } from "./new-order-action";
 import { OverdueTable } from "./overdue-table";
 import { RiskBlock } from "./risk-block";
 
@@ -16,12 +17,10 @@ export function CustomerCardView({
 }: CustomerCardViewProps) {
   return (
     <>
-      <h1 className="mt-3 text-2xl font-semibold break-words">
-        {customer.name}
-      </h1>
-      <IdentityBlock customer={customer} showSeller={showSeller} />
-      <NewOrderAction customer={customer} />
+      <CustomerHeader customer={customer} />
+      <NewOrderReason customer={customer} />
       <CreditBlock credit={customer.credit} />
+      <IdentityBlock customer={customer} showSeller={showSeller} />
       <OverdueTable receivables={customer.overdueReceivables} />
       <RiskBlock />
     </>

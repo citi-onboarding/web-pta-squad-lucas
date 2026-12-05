@@ -36,22 +36,19 @@ export function CustomerDetailPage({
   const customer = isPending || card.isError ? undefined : card.data;
 
   return (
-    <main className="mx-auto w-full max-w-3xl px-4 py-8">
-      <Link className="underline" to={`/clientes${linkState?.search ?? ""}`}>
+    <main className="mx-auto flex w-full max-w-240 flex-col gap-5 px-4 py-8 sm:px-6">
+      <Link
+        className="focus-visible:outline-brand-navy self-start text-sm underline underline-offset-3 focus-visible:outline-2 focus-visible:outline-offset-2"
+        to={`/clientes${linkState?.search ?? ""}`}
+      >
         {cardTexts.backToSearch}
       </Link>
 
-      {isPending ? (
-        <p className="mt-3" role="status">
-          {cardTexts.pending}
-        </p>
-      ) : null}
+      {isPending ? <p role="status">{cardTexts.pending}</p> : null}
 
       {/* A malformed ID (400) is, to the person, a customer that is not there. */}
       {failure && (status === 404 || status === 400) ? (
-        <p className="mt-3" role="alert">
-          {cardTexts.missing}
-        </p>
+        <p role="alert">{cardTexts.missing}</p>
       ) : failure ? (
         <RequestFailure
           error={failure}

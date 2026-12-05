@@ -1,12 +1,14 @@
 import type { ReactNode } from "react";
 
-export const tableCell = "px-3 py-2";
-export const tableRow = "border-t border-[#d6dce7]";
+export const tableCell = "px-4 py-3";
+export const tableRow = "border-t border-line-soft";
 
 type ScrollableTableProps = {
   // Names the scrolling region for screen readers.
   label: string;
   headers: string[];
+  // Indexes of the columns aligned to the end, such as amounts.
+  endAligned?: readonly number[];
   // The body rows.
   children: ReactNode;
 };
@@ -14,6 +16,7 @@ type ScrollableTableProps = {
 export function ScrollableTable({
   label,
   headers,
+  endAligned = [],
   children,
 }: ScrollableTableProps) {
   return (
@@ -21,16 +24,16 @@ export function ScrollableTable({
     // The region takes focus so that the keyboard can scroll it.
     <div
       aria-label={label}
-      className="mt-3 overflow-x-auto rounded-xl border border-[#d6dce7] bg-white"
+      className="rounded-card border-line focus-visible:outline-brand-navy overflow-x-auto border bg-white focus-visible:outline-2 focus-visible:outline-offset-2"
       role="region"
       tabIndex={0}
     >
       <table className="w-full text-left text-sm">
         <thead>
-          <tr>
-            {headers.map((header) => (
+          <tr className="bg-table-head">
+            {headers.map((header, index) => (
               <th
-                className={`${tableCell} font-semibold`}
+                className={`${tableCell} text-muted text-[13px] font-semibold ${endAligned.includes(index) ? "text-right" : ""}`}
                 key={header}
                 scope="col"
               >

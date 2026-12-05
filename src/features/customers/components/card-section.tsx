@@ -1,11 +1,19 @@
 import type { ReactNode } from "react";
 
-type CardSectionProps = { title: string; children: ReactNode };
+type CardSectionProps = {
+  title: string;
+  children: ReactNode;
+  className?: string;
+};
 
-export function CardSection({ title, children }: CardSectionProps) {
+export function CardSection({
+  title,
+  children,
+  className = "flex flex-col gap-3",
+}: CardSectionProps) {
   return (
-    <section className="mt-6">
-      <h2 className="text-lg font-semibold">{title}</h2>
+    <section className={className}>
+      <h2 className="text-lg font-bold">{title}</h2>
       {children}
     </section>
   );
