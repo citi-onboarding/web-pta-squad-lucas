@@ -1,6 +1,10 @@
 import { creditUsage } from "../lib/credit-usage";
 import { formatCents } from "../lib/format-cents";
-import { cardTexts, creditUsageMessage } from "../lib/texts";
+import {
+  cardTexts,
+  creditUsageMessage,
+  creditUsageSummary,
+} from "../lib/texts";
 import type { CustomerCard } from "../types/customer";
 import { cardSurface } from "./card-surface";
 
@@ -66,6 +70,10 @@ export function CreditUsageBar({ credit }: CreditUsageBarProps) {
           color={`${partColor.available} border border-highlight-line`}
           label={cardTexts.available}
         />
+        {/* At the end of the row, or under the legend when it is narrow. */}
+        <span className="ml-auto font-semibold">
+          {creditUsageSummary(usage.committedPercent)}
+        </span>
       </p>
     </div>
   );
