@@ -13,8 +13,23 @@ export type CreditUsage = {
   committedPercent: number;
 };
 
-// Red stub: the rules arrive in the Green phase.
+// The share of the credit limit taken by open and overdue amounts.
 export function creditUsage(credit: CreditAmounts): CreditUsage {
-  void credit;
-  throw new Error("Not implemented.");
+  if (credit.limitCents <= 0) {
+    return { openPercent: 0, overduePercent: 0, committedPercent: 0 };
+  }
+
+  const open = Math.max(0, credit.openCents);
+  const overdue = Math.max(0, credit.overdueCents);
+  const total = open + overdue;
+  // Above the limit, the two parts fill the bar in proportion.
+  const base = Math.max(total, credit.limitCents);
+
+  return {
+    openPercent: (open * 100) / base,
+    overduePercent: (overdue * 100) / base,
+    committedPercent: Math.round(
+      Math.min(100, (total * 100) / credit.limitCents),
+    ),
+  };
 }
