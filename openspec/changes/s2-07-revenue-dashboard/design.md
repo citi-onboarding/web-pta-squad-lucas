@@ -50,3 +50,9 @@ Per `AGENTS.md`, dependencies flow strictly from `src/app` → `src/features` �
 
 - **[Risk] Existing `e2e/overdue-customers.spec.ts` assumed `/painel` opened directly on `"Clientes em atraso"`** → **Mitigation:** Update `e2e/overdue-customers.spec.ts` to click the `"Clientes em atraso"` tab after navigating to `/painel`, and add `e2e/dashboard.spec.ts` covering the default `"Semana"` view, week selection, tab switching, role denial, and axe WCAG 2.1 AA checks across viewports.
 - **[Risk] Color contrast in dark and light modes (WCAG 2.1 AA)** → **Mitigation:** Use high-contrast text tokens (`#0E1B3D`, `#4A5672`, `#93520A`, `#B42318`, `#067647` with explicit `dark:` counterparts) and verify with `@axe-core/playwright` in both `internal-frame.spec.ts` (dark mode) and `dashboard.spec.ts`.
+
+## Approved visual refinement
+
+Keep the existing revenue calculations, API validation, week selection, and query keys. Restyle the revenue card with a decorative trend arrow, amber and pale-blue comparison bars, signed comparison wording, and the previous-week total. Use responsive desktop grids with blank reserved cells hidden from assistive technology.
+
+Compose the overdue summary through the application route and pass it into the weekly layout as a React node. The overdue feature owns its summary and reuses its existing query and validated response. Sum item overdueCents and count items across all portfolios. Keep current debt independent of revenue week selection. Preserve the existing feature dependency direction and avoid additional endpoints or dependencies. This is a local composition following established patterns and requires no new ADR.

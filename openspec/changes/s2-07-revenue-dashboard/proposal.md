@@ -36,3 +36,9 @@ Commercial management (`Fernanda`) and finance (`Sérgio`) need to open `/painel
 - **API Contract:** Consumes `GET /api/v1/dashboard/weekly-revenue` (and optional `?weekStart=YYYY-MM-DD`) plus `GET /api/v1/sync/status` via relative paths, validating responses at the feature boundary.
 - **Security:** Preserves `/painel` access strictly for `MANAGER` and `FINANCE` (`SELLER` and `ADMIN` see `"Você não tem acesso a esta página"`); triggers identity re-check on `401` responses; embeds no secrets or tokens.
 - **Dependencies:** None — built with existing React 19, TanStack Query, Zod 4, Tailwind CSS 4, Vitest, MSW, and Playwright stack.
+
+## Approved visual refinement
+
+- Match the weekly revenue prototype with an upper-right trend arrow, compact comparison wording, date-range bars, and both weeks' totals. Reserve the right desktop half for the future risk card.
+- Include the current overdue-customer summary below seller revenue, reusing the existing overdue endpoint. Reserve two blank desktop columns for future contract and finance-order summaries. State revenue follows this row.
+- Existing role restrictions and API contracts apply. This refinement consumes the existing overdue endpoint across all portfolios.

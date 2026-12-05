@@ -4,6 +4,39 @@ Presents weekly commercial revenue, week-over-week comparison, seller and state 
 
 ## ADDED Requirements
 
+### Requirement: Prototype-aligned weekly summary layout
+
+The weekly view SHALL show the revenue card with an upward-trending arrow in its upper-right corner, a prominent selected-week total, the preceding week's BRL total, and two horizontal comparison bars with date ranges. The percentage message SHALL use the wording "<percentage> vs semana anterior", with negative variation in red. On desktop the card SHALL occupy the left half of a two-column row, leaving the right half blank for the future customer-risk card. On narrow screens the revenue card SHALL use the available width.
+
+#### Scenario: Negative weekly comparison follows the prototype
+
+- **WHEN** the selected week's variation is negative
+- **THEN** the revenue card displays the signed percentage followed by "vs semana anterior" in red, both BRL totals, both date ranges, an amber selected-week bar, a pale blue previous-week bar, and the upward-trending arrow
+
+#### Scenario: Desktop space is reserved for the customer-risk card
+
+- **WHEN** the weekly view is displayed on desktop or a narrow screen
+- **THEN** desktop leaves the right half of the revenue row blank and the narrow screen uses its full available width without horizontal overflow
+
+### Requirement: Overdue summary below seller revenue
+
+The weekly view SHALL show a pale red "Clientes em atraso" card immediately below seller revenue and before state revenue, displaying the current overdue customer count and BRL overdue balance from the existing overdue-customer data across all portfolios. On desktop this card SHALL occupy the first of three equal columns, reserving two blank positions for future contract and finance-order cards. Overdue figures SHALL represent current outstanding debt independently of the selected revenue week. Loading, errors with retry, and zero balances SHALL be represented explicitly.
+
+#### Scenario: Current overdue totals appear beneath sellers
+
+- **WHEN** overdue customer data loads successfully in the weekly view
+- **THEN** the card displays the customer count and summed overdue balance followed by "em títulos vencidos" below seller revenue, with two blank desktop positions beside it and state revenue below
+
+#### Scenario: No overdue customers
+
+- **WHEN** the overdue response contains no customers
+- **THEN** the card displays zero customers and a zero BRL overdue balance
+
+#### Scenario: Overdue request fails and recovers
+
+- **WHEN** overdue loading is pending or fails
+- **THEN** the card displays a loading status or an error with retry, and successful retry displays the real overdue totals
+
 ### Requirement: Weekly revenue total and previous-week comparison
 
 The system SHALL display on `/painel` the selected week's total revenue formatted in BRL alongside the comparison against the immediately preceding week in both value and percentage variation, including the calendar day intervals of both weeks.
