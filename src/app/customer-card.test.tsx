@@ -9,10 +9,12 @@ import { server } from "@/shared/testing/msw/server";
 import { apiUrl } from "@/shared/testing/test-api-client";
 
 import {
+  expectNoServerText,
   failureReasons,
   handleSession,
   problem,
   renderAt,
+  serverMessage,
   signInHeading,
   unauthorized,
 } from "./testing/router-harness";
@@ -235,6 +237,24 @@ describe("overdue receivables", () => {
     ]);
   });
 
+  // The server's order is the one on screen: no column below follows a sort,
+  // upwards or downwards, so a page that sorted would change the order.
+  it("lists them in the order received when no column is sorted", async () => {
+    await showCard({
+      overdueReceivables: [
+        receivable(5, "2026-11-20", 15, 30_000),
+        receivable(9, "2026-12-03", 2, 10_000),
+        receivable(2, "2026-11-04", 31, 20_000),
+      ],
+    });
+
+    expect(dataRows().map(cellsOf)).toEqual([
+      ["5", "1/3", "20/11/2026", "R$ 300,00", "15 dias"],
+      ["9", "1/3", "03/12/2026", "R$ 100,00", "2 dias"],
+      ["2", "1/3", "04/11/2026", "R$ 200,00", "31 dias"],
+    ]);
+  });
+
   // Run in time zones behind and ahead of UTC: the day must never move.
   it("shows due dates as DD/MM/YYYY without shifting a day", async () => {
     await showCard({
@@ -376,7 +396,7 @@ describe("card states and failures", () => {
   it.each([404, 400])(
     "says the customer was not found after a %i, without a retry",
     async (status) => {
-      const requests = handleCard(() => problem(status));
+      const requests = handleCard(() => problem(status, serverMessage));
       openCard();
 
       expect(await screen.findByText(missing)).toBeInTheDocument();
@@ -387,13 +407,17 @@ describe("card states and failures", () => {
       expect(
         screen.queryByRole("button", { name: retry }),
       ).not.toBeInTheDocument();
-      expect(screen.queryByText(/SERVER DETAIL/)).not.toBeInTheDocument();
+      expectNoServerText();
       expect(requests).toHaveLength(1);
     },
   );
 
   it.each([
-    ["a server error", () => problem(500), failureReasons.server],
+    [
+      "a server error",
+      () => problem(500, serverMessage),
+      failureReasons.server,
+    ],
     [
       "a connection error",
       () => HttpResponse.error(),
@@ -408,7 +432,7 @@ describe("card states and failures", () => {
 
       expect(await screen.findByText(failed)).toBeInTheDocument();
       expect(screen.getByText(reason)).toBeInTheDocument();
-      expect(screen.queryByText(/SERVER DETAIL/)).not.toBeInTheDocument();
+      expectNoServerText();
 
       isDown = false;
       await userEvent
@@ -419,6 +443,42 @@ describe("card states and failures", () => {
       expect(screen.queryByText(failed)).not.toBeInTheDocument();
     },
   );
+
+  it("keeps the failure and the focus on the action while the retry is in flight", async () => {
+    const held = Promise.withResolvers<void>();
+    let isDown = true;
+    handleCard(async () => {
+      if (isDown) {
+        return problem(500, serverMessage);
+      }
+
+      await held.promise;
+
+      return answer();
+    });
+    openCard();
+    const action = await screen.findByRole("button", { name: retry });
+    isDown = false;
+    const user = userEvent.setup();
+
+    action.focus();
+    await user.keyboard("{Enter}");
+
+    expect(await screen.findByText(pending)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: retry })).toBe(action);
+    expect(action).toHaveFocus();
+    expect(action).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByText(failed)).toBeInTheDocument();
+    expect(screen.getByText(failureReasons.server)).toBeInTheDocument();
+    expectNoServerText();
+
+    held.resolve();
+    expect(await findName()).toBeInTheDocument();
+    expect(screen.queryByText(failed)).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: retry }),
+    ).not.toBeInTheDocument();
+  });
 
   it("draws no partial card for an answer off contract", async () => {
     // Unavailable without a reason breaks the published rule.
@@ -449,11 +509,12 @@ describe("card states and failures", () => {
   });
 
   it("shows no customer data after a 403 and checks the session", async () => {
-    handleCard(() => problem(403));
+    handleCard(() => problem(403, serverMessage));
     const { identityRequests } = openCard();
 
     expect(await screen.findByText(noAccess)).toBeInTheDocument();
     expect(screen.queryByText(/Maracatu/)).not.toBeInTheDocument();
+    expectNoServerText();
     // The page guard asks once; the refusal asks again.
     await waitFor(() => expect(identityRequests.length).toBeGreaterThan(1));
   });
@@ -464,6 +525,49 @@ describe("card states and failures", () => {
 
     expect(await screen.findByText(noAccess)).toBeInTheDocument();
     expect(requests).toEqual([]);
+  });
+});
+
+describe("card refused after it was shown", () => {
+  // Opens a card, leaves it, then opens it again with the server refusing.
+  async function reopenRefused(refusal: () => Response) {
+    let isRefused = false;
+    handleCard(() => (isRefused ? refusal() : answer()));
+    const opened = openCard();
+    await findName();
+    await act(() => opened.router.navigate("/clientes"));
+    const checks = opened.identityRequests.length;
+
+    isRefused = true;
+    await act(() => opened.router.navigate(cardPath));
+
+    return { ...opened, checks };
+  }
+
+  it("shows none of the earlier values after a 403", async () => {
+    await reopenRefused(() => problem(403, serverMessage));
+
+    expect(await screen.findByText(noAccess)).toBeInTheDocument();
+    expect(screen.queryByText(/Maracatu/)).not.toBeInTheDocument();
+    expect(screen.queryByText("C0001")).not.toBeInTheDocument();
+    expectNoServerText();
+  });
+
+  // Characterization of a 401 while the session still holds (a stale cookie
+  // seen by one request): it passed when written. The screen shows none of the
+  // earlier values, asks the session again and offers a retry.
+  it("characterization: shows none of the earlier values after a 401 and checks the session", async () => {
+    const { identityRequests, checks } = await reopenRefused(unauthorized);
+
+    expect(await screen.findByText(failed)).toBeInTheDocument();
+    expect(screen.queryByText(/Maracatu/)).not.toBeInTheDocument();
+    expect(screen.queryByText("C0001")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: retry })).toBeInTheDocument();
+    // Opening the route asks the session once (the page guard); the refusal
+    // asks again.
+    await waitFor(() =>
+      expect(identityRequests.length).toBeGreaterThanOrEqual(checks + 2),
+    );
   });
 });
 

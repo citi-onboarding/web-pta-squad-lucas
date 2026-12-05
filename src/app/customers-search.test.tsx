@@ -1,6 +1,12 @@
 // Change s2-02-web-customer-search, cycle 1: the customer search on /clientes.
 // Real routes with a simulated API. Customers are invented.
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -9,11 +15,15 @@ import { server } from "@/shared/testing/msw/server";
 import { apiUrl } from "@/shared/testing/test-api-client";
 
 import { advance, freezeTime, settle } from "./testing/app-harness";
+import { createQueryClient } from "@/shared/lib/query/create-query-client";
+
 import {
+  expectNoServerText,
   failureReasons,
   handleSession,
   problem,
   renderAt,
+  serverMessage,
   signInHeading,
   unauthorized,
 } from "./testing/router-harness";
@@ -80,9 +90,13 @@ function handleSearch(
   return queries;
 }
 
-async function openSearch(path = "/clientes", role = "SELLER") {
+async function openSearch(
+  path = "/clientes",
+  role = "SELLER",
+  queryClient?: ReturnType<typeof createQueryClient>,
+) {
   const session = handleSession(role);
-  const router = renderAt(path);
+  const router = renderAt(path, queryClient);
   const field = await screen.findByRole<HTMLInputElement>("searchbox", {
     name: fieldName,
   });
@@ -166,6 +180,22 @@ describe("search as the person types", () => {
 
     await advance(1_000);
     await settle();
+    expect(queries).toEqual(["maracatu"]);
+  });
+  // Characterization: the Enter wiring existed before this test. The earlier
+  // Enter test submits the form with `fireEvent`; this one presses the key.
+  it("searches at once when the Enter key is pressed in the field", async () => {
+    const queries = handleSearch();
+    const { field, router } = await openSearch();
+    const user = userEvent.setup();
+
+    change(field, "maracatu");
+    field.focus();
+    await user.keyboard("{Enter}");
+
+    // Read without waiting: the 300 ms pause has not ended.
+    expect(router.state.location.search).toBe("?q=maracatu");
+    expect(await screen.findByText("Maracatu 1")).toBeInTheDocument();
     expect(queries).toEqual(["maracatu"]);
   });
 });
@@ -312,11 +342,40 @@ describe("search states", () => {
     ).toBeInTheDocument();
     expect(screen.queryByText(limitReached)).not.toBeInTheDocument();
   });
+  it("shows only the answer to the current text when an older answer arrives last", async () => {
+    const older = Promise.withResolvers<Response>();
+    const newer = Promise.withResolvers<Response>();
+    const queries = handleSearch((q) =>
+      q === "maracatu" ? older.promise : newer.promise,
+    );
+    const { field } = await openSearch();
+
+    change(field, "maracatu");
+    fireEvent.submit(field.closest("form")!);
+    await waitFor(() => expect(queries).toEqual(["maracatu"]));
+    change(field, "surubim");
+    fireEvent.submit(field.closest("form")!);
+    await waitFor(() => expect(queries).toEqual(["maracatu", "surubim"]));
+
+    newer.resolve(found(customer(2, { name: "Surubim 2" })));
+    expect(await screen.findByText("Surubim 2")).toBeInTheDocument();
+    older.resolve(found(customer(1, { name: "Maracatu 1" })));
+    // Gives the older answer time to land, if it were going to.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
+
+    expect(screen.queryByText("Maracatu 1")).not.toBeInTheDocument();
+    expect(screen.getByText("Surubim 2")).toBeInTheDocument();
+    expect(screen.getByText("1 cliente encontrado")).toBeInTheDocument();
+  });
 });
 
 describe("search failures", () => {
   it.each([
-    ["a server error", () => problem(500), failureReasons.server],
+    [
+      "a server error",
+      () => problem(500, serverMessage),
+      failureReasons.server,
+    ],
     [
       "a connection error",
       () => HttpResponse.error(),
@@ -333,7 +392,7 @@ describe("search failures", () => {
 
       expect(await screen.findByText(failed)).toBeInTheDocument();
       expect(screen.getByText(reason)).toBeInTheDocument();
-      expect(screen.queryByText(/SERVER DETAIL/)).not.toBeInTheDocument();
+      expectNoServerText();
 
       isDown = false;
       await userEvent
@@ -362,7 +421,7 @@ describe("search failures", () => {
   });
 
   it("asks to change a refused text, without a retry", async () => {
-    const queries = handleSearch(() => problem(400));
+    const queries = handleSearch(() => problem(400, serverMessage));
     const { field } = await openSearch();
 
     await typeText(field, "maracatu");
@@ -374,7 +433,7 @@ describe("search failures", () => {
     expect(
       screen.queryByRole("button", { name: retry }),
     ).not.toBeInTheDocument();
-    expect(screen.queryByText(/SERVER DETAIL/)).not.toBeInTheDocument();
+    expectNoServerText();
     expect(queries).toHaveLength(1);
   });
 
@@ -395,7 +454,7 @@ describe("search failures", () => {
   });
 
   it("shows no customer data after a 403 and checks the session", async () => {
-    handleSearch(() => problem(403));
+    handleSearch(() => problem(403, serverMessage));
     const { field, identityRequests } = await openSearch();
     const checks = identityRequests.length;
 
@@ -403,9 +462,175 @@ describe("search failures", () => {
 
     expect(await screen.findByText(noAccess)).toBeInTheDocument();
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    expectNoServerText();
     await waitFor(() =>
       expect(identityRequests.length).toBeGreaterThan(checks),
     );
+  });
+
+  describe("retry in flight", () => {
+    // The first request and its single automatic retry fail; later ones wait
+    // for the test to answer them.
+    async function failThenHold(failAgain = false) {
+      const held = Promise.withResolvers<void>();
+      let isDown = true;
+      const queries = handleSearch(async () => {
+        if (!isDown) {
+          await held.promise;
+
+          if (!failAgain) {
+            return found(customer(1));
+          }
+        }
+
+        return problem(500, serverMessage);
+      });
+      const { field } = await openSearch();
+
+      await typeText(field, "maracatu");
+      const action = await screen.findByRole("button", { name: retry });
+      isDown = false;
+
+      return { action, held, queries };
+    }
+
+    it("keeps the failure and the focus on the action until the answer comes", async () => {
+      const { action, held } = await failThenHold();
+      const user = userEvent.setup();
+
+      action.focus();
+      await user.keyboard("{Enter}");
+
+      expect(await screen.findByText(pending)).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: retry })).toBe(action);
+      expect(action).toHaveFocus();
+      expect(action).toHaveAttribute("aria-disabled", "true");
+      expect(screen.getByText(failed)).toBeInTheDocument();
+      expect(screen.getByText(failureReasons.server)).toBeInTheDocument();
+      expectNoServerText();
+
+      held.resolve();
+      expect(await findTable()).toBeInTheDocument();
+      expect(screen.queryByText(failed)).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: retry }),
+      ).not.toBeInTheDocument();
+    });
+
+    it("makes no second request when the action is activated again in flight", async () => {
+      const { action, held, queries } = await failThenHold();
+      const user = userEvent.setup();
+      await user.click(action);
+      await screen.findByText(pending);
+      await waitFor(() => expect(queries).toHaveLength(3));
+      // Still the action the person pressed, not one that was replaced.
+      expect(action).toBeInTheDocument();
+
+      await user.click(action);
+      await user.keyboard("{Enter}");
+      await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+
+      expect(queries).toHaveLength(3);
+      held.resolve();
+      expect(await findTable()).toBeInTheDocument();
+    });
+
+    it("gives the action back, still focused, when the retry fails again", async () => {
+      const { action, held } = await failThenHold(true);
+      const user = userEvent.setup();
+      await user.click(action);
+      await screen.findByText(pending);
+
+      held.resolve();
+
+      await waitFor(() => expect(screen.queryByText(pending)).toBeNull());
+      expect(screen.getByRole("button", { name: retry })).toBe(action);
+      expect(action).toHaveFocus();
+      expect(action).not.toHaveAttribute("aria-disabled", "true");
+      expect(screen.getByText(failed)).toBeInTheDocument();
+    });
+  });
+
+  describe("refused while results are shown", () => {
+    // Every search asks the server again, so an answered text can fail later.
+    function freshQueryClient() {
+      const queryClient = createQueryClient();
+      queryClient.setDefaultOptions({ queries: { staleTime: 0, retry: 1 } });
+
+      return queryClient;
+    }
+
+    it("shows no earlier row after a 403 for another text", async () => {
+      let isRefused = false;
+      handleSearch(() =>
+        isRefused ? problem(403, serverMessage) : found(customer(1)),
+      );
+      const { field } = await openSearch();
+      await typeText(field, "maracatu");
+      expect(await screen.findByText("Maracatu 1")).toBeInTheDocument();
+
+      isRefused = true;
+      change(field, "surubim");
+
+      expect(await screen.findByText(noAccess)).toBeInTheDocument();
+      expect(screen.queryByText("Maracatu 1")).not.toBeInTheDocument();
+      expect(screen.queryByRole("table")).not.toBeInTheDocument();
+      expectNoServerText();
+    });
+
+    it("shows no earlier row after a 403 for a text that was answered before", async () => {
+      let isRefused = false;
+      handleSearch((q) =>
+        isRefused ? problem(403, serverMessage) : found(customer(q.length)),
+      );
+      const { field } = await openSearch(
+        "/clientes",
+        "SELLER",
+        freshQueryClient(),
+      );
+      await typeText(field, "maracatu");
+      expect(await screen.findByText("Maracatu 8")).toBeInTheDocument();
+      change(field, "surubim");
+      expect(await screen.findByText("Maracatu 7")).toBeInTheDocument();
+
+      isRefused = true;
+      change(field, "maracatu");
+
+      expect(await screen.findByText(noAccess)).toBeInTheDocument();
+      expect(screen.queryByText("Maracatu 8")).not.toBeInTheDocument();
+      expect(screen.queryByRole("table")).not.toBeInTheDocument();
+      expectNoServerText();
+    });
+
+    // Characterization of a 401 while the session still holds (a stale cookie
+    // seen by one request): it passed when written. The screen shows no row,
+    // asks the session again and offers a retry.
+    it("characterization: shows no earlier row after a 401 and checks the session", async () => {
+      let isRefused = false;
+      handleSearch((q) =>
+        isRefused ? unauthorized() : found(customer(q.length)),
+      );
+      const { field, identityRequests } = await openSearch(
+        "/clientes",
+        "SELLER",
+        freshQueryClient(),
+      );
+      await typeText(field, "maracatu");
+      expect(await screen.findByText("Maracatu 8")).toBeInTheDocument();
+      change(field, "surubim");
+      expect(await screen.findByText("Maracatu 7")).toBeInTheDocument();
+      const checks = identityRequests.length;
+
+      isRefused = true;
+      change(field, "maracatu");
+
+      expect(await screen.findByText(failed)).toBeInTheDocument();
+      expect(screen.queryByText("Maracatu 8")).not.toBeInTheDocument();
+      expect(screen.queryByRole("table")).not.toBeInTheDocument();
+      await waitFor(() =>
+        expect(identityRequests.length).toBeGreaterThan(checks),
+      );
+    });
   });
 });
 

@@ -29,12 +29,12 @@ The page SHALL offer a search field named "Buscar cliente por nome, código ou C
 
 #### Scenario: Enter
 
-- **WHEN** the person presses Enter before the pause ends
+- **WHEN** the person presses the Enter key in the field before the pause ends
 - **THEN** the request is made at once
 
 ### Requirement: Search results
 
-Results SHALL be shown in the order received, with name (a link to the card), customer code, CNPJ as `00.000.000/0000-00`, city and state, and status. `MANAGER` and `FINANCE` SHALL also see the seller, or "Sem vendedor". `SELLER` SHALL NOT see a seller column. Statuses SHALL read "Ativo", "Bloqueado", "Inativo" and "Prospecto". The number of results SHALL be announced as "1 cliente encontrado" or "N clientes encontrados".
+Results SHALL be shown in the order received, with name (a link to the card), customer code, CNPJ as `00.000.000/0000-00`, city and state, and status. Only `MANAGER` and `FINANCE` SHALL also see the seller, or "Sem vendedor"; this is an explicit list of roles. `SELLER` and any other role, including one added later, SHALL NOT see a seller column. Statuses SHALL read "Ativo", "Bloqueado", "Inativo" and "Prospecto". The number of results SHALL be announced as "1 cliente encontrado" or "N clientes encontrados".
 
 #### Scenario: Results for a manager or finance
 
@@ -45,6 +45,11 @@ Results SHALL be shown in the order received, with name (a link to the card), cu
 
 - **WHEN** a seller searches
 - **THEN** no seller column is shown
+
+#### Scenario: Roles outside the list
+
+- **WHEN** the role is any other than `MANAGER` and `FINANCE`
+- **THEN** no seller information is shown, in the results or on the card
 
 #### Scenario: Status labels
 
@@ -70,14 +75,30 @@ While a search is pending the page SHALL show "Buscando clientes…" and SHALL N
 - **WHEN** the answer holds 20 customers
 - **THEN** the refine message is shown; with 19 it is not
 
+#### Scenario: Answers out of order
+
+- **WHEN** the answer to an earlier text arrives after the answer to the current one
+- **THEN** only the answer to the current text is shown
+
 ### Requirement: Search failures
 
-A failed search SHALL show "Não foi possível buscar os clientes." with a reason chosen from the kind of failure, and server text SHALL NOT be shown. Connection and server failures SHALL offer "Tentar novamente". A refused request (`400`) SHALL ask the person to change the text. On `401` the session SHALL be checked again; on `403` the page SHALL also show no customer data.
+A failed search SHALL show "Não foi possível buscar os clientes." with a reason chosen from the kind of failure, and server text SHALL NOT be shown. Connection and server failures SHALL offer "Tentar novamente". While a retry is in flight the failure message, its reason and the retry action SHALL stay on screen, with the action marked unavailable and not starting another request, so that keyboard focus stays where it was; the pending message SHALL be shown too. A refused request (`400`) SHALL ask the person to change the text. On `401` the session SHALL be checked again; on `403` the page SHALL also show no customer data.
 
 #### Scenario: Server or connection failure
 
 - **WHEN** the search fails with a server or connection error
 - **THEN** the message, a safe reason and "Tentar novamente" are shown, and retrying searches again
+
+#### Scenario: Retry in flight
+
+- **WHEN** the person activates "Tentar novamente" and the answer is not back
+- **THEN** the failure message, the reason and the action stay on screen, the action keeps the focus and is marked unavailable, and activating it again makes no request
+- **AND** when the answer is a success the failure is replaced by the results, and when it is a failure the action is available again and keeps the focus
+
+#### Scenario: Server text
+
+- **WHEN** a failed answer carries a title, a detail or a message
+- **THEN** none of them is shown, and the text on screen is the one chosen from the kind of failure
 
 #### Scenario: Refused text
 
@@ -93,6 +114,11 @@ A failed search SHALL show "Não foi possível buscar os clientes." with a reaso
 
 - **WHEN** the answer is `403`
 - **THEN** "Você não tem acesso a esta página" is shown with no customer data, and the session is checked again
+
+#### Scenario: Refused while results are shown
+
+- **WHEN** results were shown and a later search for any text, including one answered before, is answered with `401` or `403`
+- **THEN** no earlier row is shown
 
 #### Scenario: Answer outside the contract
 
@@ -130,7 +156,7 @@ The trimmed search text SHALL be kept in `?q=`, replacing the current history en
 
 ### Requirement: Card identity
 
-The card SHALL show the name as its main heading, and customer code, CNPJ, city and state, segment and status. `MANAGER` and `FINANCE` SHALL see the portfolio seller; when there is none they SHALL see "Sem vendedor" and, when stored, the ERP seller name. `SELLER` SHALL NOT see seller information.
+The card SHALL show the name as its main heading, and customer code, CNPJ, city and state, segment and status. Only `MANAGER` and `FINANCE` SHALL see the portfolio seller; when there is none they SHALL see "Sem vendedor" and, when stored, the ERP seller name. `SELLER` and any other role SHALL NOT see seller information.
 
 Identity fields SHALL be label and value pairs labelled "Código", "CNPJ", "Cidade/UF", "Segmento", "Situação" and, when shown, "Vendedor". The credit amounts SHALL be label and value pairs too, in a section headed "Crédito", and the overdue receivables SHALL be in a section headed "Títulos vencidos".
 
@@ -215,6 +241,11 @@ The card SHALL list the overdue receivables in the order received with number, i
 - **WHEN** receivables are overdue by 30 days and 1 day
 - **THEN** both are listed with their fields, "30 dias" and "1 dia"
 
+#### Scenario: Order as received
+
+- **WHEN** the server sends the receivables in an order that no column follows
+- **THEN** they are listed in that order, not sorted by the page
+
 #### Scenario: Nothing overdue
 
 - **WHEN** the list is empty
@@ -255,7 +286,7 @@ The card SHALL show a "Risco de perda" section saying "Ainda não disponível.",
 
 ### Requirement: Card states and failures
 
-While pending the card SHALL show "Carregando cliente…". A `404` or `400` SHALL show "Cliente não encontrado." and a link back to the search. Server or connection failures, and an answer outside the contract, SHALL show "Não foi possível carregar o cliente." with a safe reason and "Tentar novamente". `401` and `403` SHALL behave as in the search. Server text and customer data of a refused card SHALL NOT be shown.
+While pending the card SHALL show "Carregando cliente…". A `404` or `400` SHALL show "Cliente não encontrado." and a link back to the search. Server or connection failures, and an answer outside the contract, SHALL show "Não foi possível carregar o cliente." with a safe reason and "Tentar novamente"; while a retry is in flight the failure and the action SHALL stay on screen as in the search. `401` and `403` SHALL behave as in the search. Server text and customer data of a refused card SHALL NOT be shown.
 
 #### Scenario: Pending
 
@@ -272,6 +303,16 @@ While pending the card SHALL show "Carregando cliente…". A `404` or `400` SHAL
 - **WHEN** loading fails with a server or connection error
 - **THEN** the failure message and "Tentar novamente" are shown
 
+#### Scenario: Retry in flight
+
+- **WHEN** the person activates "Tentar novamente" and the answer is not back
+- **THEN** the failure message, the reason and the action stay on screen, the action keeps the focus and is marked unavailable, and the pending message is shown too
+
+#### Scenario: Server text
+
+- **WHEN** a failed answer carries a title, a detail or a message
+- **THEN** none of them is shown
+
 #### Scenario: Answer outside the contract
 
 - **WHEN** the answer does not match the published contract
@@ -281,6 +322,11 @@ While pending the card SHALL show "Carregando cliente…". A `404` or `400` SHAL
 
 - **WHEN** the answer is `401` or `403`
 - **THEN** no customer data is shown and the session is checked again
+
+#### Scenario: Refused on a card opened before
+
+- **WHEN** a card that was shown before is opened again and the answer is `401` or `403`
+- **THEN** the earlier values are not shown
 
 ### Requirement: Card is loaded on every opening
 
