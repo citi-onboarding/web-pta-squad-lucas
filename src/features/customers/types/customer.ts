@@ -23,6 +23,36 @@ export const customerSearchSchema = z.object({
   customers: z.array(customerSummarySchema),
 });
 
+export const customerCardSchema = customerSummarySchema.extend({
+  erpSellerName: z.string().nullable(),
+  credit: z.object({
+    limitCents: z.int(),
+    openCents: z.int(),
+    overdueCents: z.int(),
+    availableCents: z.int(),
+  }),
+  overdueReceivables: z.array(
+    z.object({
+      erpId: z.int(),
+      installment: z.string(),
+      amountCents: z.int(),
+      dueDate: z.iso.date(),
+      daysOverdue: z.int().positive(),
+    }),
+  ),
+  // Unavailable always comes with its reason.
+  newOrder: z.discriminatedUnion("allowed", [
+    z.object({ allowed: z.literal(true), reason: z.null() }),
+    z.object({
+      allowed: z.literal(false),
+      reason: z.enum(["customer-not-active", "role-cannot-order"]),
+    }),
+  ]),
+  // Not read yet, so that filling it later does not break the card (F27).
+  risk: z.unknown(),
+});
+
+export type CustomerCard = z.infer<typeof customerCardSchema>;
 export type CustomerStatus = z.infer<typeof customerStatusSchema>;
 export type CustomerSummary = z.infer<typeof customerSummarySchema>;
 

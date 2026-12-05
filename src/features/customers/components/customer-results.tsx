@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 
 import { formatCnpj } from "../lib/format-cnpj";
 import { columnTitles, searchTexts, statusLabels } from "../lib/texts";
@@ -15,6 +15,7 @@ export function CustomerResults({
   customers,
   showSeller,
 }: CustomerResultsProps) {
+  const location = useLocation();
   const { seller, ...sharedTitles } = columnTitles;
   const headers = [
     ...Object.values(sharedTitles),
@@ -45,6 +46,8 @@ export function CustomerResults({
               <td className={cell}>
                 <Link
                   className="font-medium underline"
+                  // Lets the card offer the way back to this search.
+                  state={{ search: location.search }}
                   to={`/clientes/${customer.id}`}
                 >
                   {customer.name}

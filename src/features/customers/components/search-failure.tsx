@@ -7,10 +7,17 @@ type SearchFailureProps = {
   // The HTTP status, when the server answered with one.
   status: number | undefined;
   onRetry: () => void;
+  // What could not be done.
+  title?: string;
 };
 
 // Chosen from the kind of failure only. Server text is never displayed.
-export function SearchFailure({ error, status, onRetry }: SearchFailureProps) {
+export function SearchFailure({
+  error,
+  status,
+  onRetry,
+  title = searchTexts.failed,
+}: SearchFailureProps) {
   if (status === 403) {
     return (
       <p className="mt-3" role="alert">
@@ -21,7 +28,7 @@ export function SearchFailure({ error, status, onRetry }: SearchFailureProps) {
 
   return (
     <div className="mt-3 text-red-800" role="alert">
-      <p>{searchTexts.failed}</p>
+      <p>{title}</p>
       {/* The same text would be refused again, so there is no retry. */}
       {status === 400 ? (
         <p>{searchTexts.refusedText}</p>

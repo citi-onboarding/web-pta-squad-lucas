@@ -230,6 +230,15 @@ While pending the card SHALL show "Carregando cliente…". A `404` or `400` SHAL
 - **WHEN** the answer is `401` or `403`
 - **THEN** no customer data is shown and the session is checked again
 
+### Requirement: Card is loaded on every opening
+
+Each opening of a card SHALL request it again. While that request is pending, an earlier answer for the same customer SHALL NOT be shown.
+
+#### Scenario: Open the same card again
+
+- **WHEN** a person leaves a card and opens it again
+- **THEN** a new request is made, the pending message is shown without the earlier values, and then the new values are shown
+
 ### Requirement: Keyboard, screen readers and narrow screens
 
 The search and the card SHALL be usable by keyboard alone, have no WCAG A or AA violation reported by axe, and not scroll the page horizontally at 390 pixels.

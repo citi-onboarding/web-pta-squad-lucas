@@ -453,6 +453,32 @@ describe("card states and failures", () => {
   });
 });
 
+describe("card loaded on every opening", () => {
+  it("asks again and never shows the earlier answer meanwhile", async () => {
+    const second = Promise.withResolvers<Response>();
+    let opening = 0;
+    const requests = handleCard(() =>
+      ++opening === 1 ? answer() : second.promise,
+    );
+    const { router } = openCard();
+    await findName();
+    await act(() => router.navigate("/clientes"));
+
+    await act(() => router.navigate(cardPath));
+
+    expect(await screen.findByText(pending)).toBeInTheDocument();
+    expect(screen.queryByText(/Maracatu/)).not.toBeInTheDocument();
+    second.resolve(answer(buildCard({ name: "Construtora Surubim Ltda" })));
+    expect(
+      await screen.findByRole("heading", {
+        level: 1,
+        name: "Construtora Surubim Ltda",
+      }),
+    ).toBeInTheDocument();
+    expect(requests).toHaveLength(2);
+  });
+});
+
 describe("back to the search", () => {
   async function openFromSearch() {
     handleSearch();

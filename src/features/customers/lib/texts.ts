@@ -33,6 +33,57 @@ export const statusLabels: Record<CustomerStatus, string> = {
   PROSPECT: "Prospecto",
 };
 
+export const cardTexts = {
+  backToSearch: "Voltar à busca",
+  pending: "Carregando cliente…",
+  missing: "Cliente não encontrado.",
+  failed: "Não foi possível carregar o cliente.",
+  segment: "Segmento",
+  noSeller: searchTexts.noSeller,
+  erpSeller: "Vendedor no ERP:",
+  credit: "Crédito",
+  limit: "Limite de crédito",
+  open: "Em aberto",
+  overdue: "Vencido",
+  available: "Crédito disponível",
+  exceededBy: "Limite excedido em",
+  overdueTitle: "Títulos vencidos",
+  overdueRegion: "Tabela de títulos vencidos",
+  nothingOverdue: "Nenhum título vencido.",
+  newOrder: "Novo pedido",
+  risk: "Risco de perda",
+  riskUnavailable: "Ainda não disponível.",
+} as const;
+
+export const overdueColumnTitles = [
+  "Título",
+  "Parcela",
+  "Vencimento",
+  "Valor",
+  "Atraso",
+];
+
+const inactiveReasons: Record<CustomerStatus, string> = {
+  // Not expected from the server: an active customer can receive orders.
+  ACTIVE: "Pedido indisponível: o cliente não está ativo.",
+  BLOCKED: "Pedido indisponível: o cliente está bloqueado.",
+  INACTIVE: "Pedido indisponível: o cliente está inativo.",
+  PROSPECT: "Pedido indisponível: o cliente ainda é um prospecto.",
+};
+
+export function unavailableReason(
+  reason: "customer-not-active" | "role-cannot-order",
+  status: CustomerStatus,
+) {
+  return reason === "role-cannot-order"
+    ? "Pedido indisponível: o financeiro não monta pedidos."
+    : inactiveReasons[status];
+}
+
+export function daysMessage(days: number) {
+  return days === 1 ? "1 dia" : `${days} dias`;
+}
+
 export function countMessage(count: number) {
   if (count === 0) {
     return "Nenhum cliente encontrado.";

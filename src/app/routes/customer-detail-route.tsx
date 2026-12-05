@@ -1,0 +1,45 @@
+import { useQueryClient } from "@tanstack/react-query";
+import { useParams } from "react-router-dom";
+
+import { identityQueryOptions } from "@/features/auth/queries/identity-query";
+import type { User } from "@/features/auth/types/user";
+import { CustomerDetailPage } from "@/features/customers/components/customer-detail-page";
+import { LastSyncBadge } from "@/features/erp-sync/components/last-sync-badge";
+
+import { getApiClient } from "../api-client";
+import { AppShell } from "../layout/app-shell";
+import { rolePages } from "../role-access";
+
+export function CustomerDetailRoute({ user }: { user: User }) {
+  const queryClient = useQueryClient();
+  const apiClient = getApiClient();
+  const { id = "" } = useParams();
+  // The card is open to whoever has the search in the menu.
+  const hasAccess = rolePages[user.role].some(
+    ({ path }) => path === "/clientes",
+  );
+
+  return (
+    <AppShell banner={<LastSyncBadge apiClient={apiClient} />} user={user}>
+      {hasAccess ? (
+        <CustomerDetailPage
+          client={apiClient}
+          customerId={id}
+          // The page guard redirects when the new check finds no session.
+          onSessionRefused={() =>
+            void queryClient.refetchQueries({
+              queryKey: identityQueryOptions(apiClient).queryKey,
+            })
+          }
+          reader={user}
+        />
+      ) : (
+        <main className="mx-auto max-w-5xl px-4 py-10">
+          <h1 className="text-2xl font-semibold">
+            Você não tem acesso a esta página
+          </h1>
+        </main>
+      )}
+    </AppShell>
+  );
+}
