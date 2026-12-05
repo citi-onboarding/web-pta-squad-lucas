@@ -1,0 +1,62 @@
+Every phase ends with an explicit stop. Before each stop, explain the next phase in Portuguese and wait for the user's confirmation (AGENTS.md, TDD flow). Record the command and its output for each Red, Green and Refactor step, for the pull request. Unit and screen tests run with `pnpm exec vitest run <files>`; the end-to-end flow with `pnpm exec playwright test e2e/my-orders.spec.ts`.
+
+## 1. SDD — Specification
+
+- [x] 1.1 Read AGENTS.md, `openspec/config.yaml`, the `orders` spec and feature, the router, `role-access.ts`, the failure and date helpers, and the backend change `s2-09-my-orders` with its `openapi.json` paths
+- [x] 1.2 Write `proposal.md`, `design.md`, `specs/orders/spec.md` and this task list, and run `pnpm exec openspec validate s2-09-web-my-orders --strict --no-interactive` (valid on 2026-12-05)
+- [ ] 1.3 Put assumptions W1 to W6 and conflicts K1 to K5 of `design.md` to the user and record the answers
+- [ ] 1.4 STOP: the developer commits the specification; explain cycle 1 Red in Portuguese and wait for confirmation
+
+## 2. Cycle 1 — Data layer
+
+- [ ] 2.1 Red: the developer writes the tests before any production code, in `src/features/orders/__tests__/`:
+  - schemas of the list and detail responses (valid bodies, each documented nullable field, an invalid status, UUID, timestamp and missing field)
+  - endpoints with MSW: list path and only the defined `customerId`, `status` and `cursor`, the cursor sent unchanged, the detail path encoded
+  - query keys that differ by actor, role, filters and order ID
+  - status labels (DEC1), history reason texts and an unknown code, date and time in `America/Sao_Paulo` under two browser zones, and the customer options rule (dedupe, name order, kept options, "Cliente selecionado")
+  - MSW handlers and fixtures for both routes in the tests' support files
+- [ ] 2.2 Run the new tests and record that each fails on its assertion or a missing module of the feature, not on a typo or the test setup
+- [ ] 2.3 STOP: explain the Green phase in Portuguese and wait for confirmation
+- [ ] 2.4 Green: add the schemas, endpoints, query options, labels, reason texts, date formatter and customer options rule of design D3, D5, D8 and D10; run the cycle 1 tests and the existing `orders` tests and record that they pass
+- [ ] 2.5 STOP: explain the Refactor phase in Portuguese and wait for confirmation
+- [ ] 2.6 Refactor without changing behavior; rerun the cycle 1 and `orders` tests, `pnpm typecheck` and `pnpm lint`, and record that they stay green
+- [ ] 2.7 STOP: explain cycle 2 Red in Portuguese and wait for confirmation
+
+## 3. Cycle 2 — Access and the order list
+
+- [ ] 3.1 Red: the developer writes the screen tests through the router with MSW and Testing Library (`src/app/my-orders.test.tsx`), one per scenario of "Order tracking access by role", "Order list content", "Order status labels", "Order list filters in the address", "Customer filter options", "Order list pages" and "Order list states", including no request for `FINANCE` and `ADMIN`, the builder routes, and the single retry request
+- [ ] 3.2 Run the new tests and record that they fail for the expected reasons; record any test that already passes (for example the builder routes) as a guard, not as Red evidence
+- [ ] 3.3 STOP: explain the Green phase in Portuguese and wait for confirmation
+- [ ] 3.4 Green: route and role wiring of design D2, the list, filters in the address (D4), options (D5), pages and states (D6) and the failure block (D7), with the styles of D9; run the cycle 2 tests, the existing router, role access and order tests, and record that they pass
+- [ ] 3.5 STOP: explain the Refactor phase in Portuguese and wait for confirmation
+- [ ] 3.6 Refactor without changing behavior; rerun cycles 1 and 2, the router and order tests, `pnpm typecheck` and `pnpm lint`
+- [ ] 3.7 STOP: explain cycle 3 Red in Portuguese and wait for confirmation
+
+## 4. Cycle 3 — Order detail, history and unavailable order
+
+- [ ] 4.1 Red: the developer writes the screen tests (`src/app/my-order-detail.test.tsx`) for "Order detail content", "Order status history" and "Order detail states and unavailable order", including the identical `404` for a missing order and another user's order, the malformed ID without a request, and a draft opening the detail
+- [ ] 4.2 Run the new tests and record that they fail for the expected reasons
+- [ ] 4.3 STOP: explain the Green phase in Portuguese and wait for confirmation
+- [ ] 4.4 Green: the detail, items table, history and unavailable screen; run cycles 1 to 3 and the order tests and record that they pass
+- [ ] 4.5 STOP: explain the Refactor phase in Portuguese and wait for confirmation
+- [ ] 4.6 Refactor without changing behavior; rerun cycles 1 to 3, `pnpm typecheck` and `pnpm lint`
+- [ ] 4.7 STOP: explain cycle 4 Red in Portuguese and wait for confirmation
+
+## 5. Cycle 4 — Keyboard, phone width and accessibility check
+
+- [ ] 5.1 Red: the developer writes `e2e/my-orders.spec.ts` with Playwright and axe for "Order tracking accessibility and layout": keyboard order on the list, Enter on a row, filters kept by the back button and a reload, no horizontal scroll at 375 px, the focusable items region, and axe on the list, a list failure, the detail and the unavailable screen
+- [ ] 5.2 Run it and record which checks fail for the expected reasons and which already pass as guards
+- [ ] 5.3 STOP: explain the Green phase in Portuguese and wait for confirmation
+- [ ] 5.4 Green: the smallest layout and markup changes that make the flow pass; rerun the flow and every unit and screen test of the feature
+- [ ] 5.5 STOP: explain the Refactor phase in Portuguese and wait for confirmation
+- [ ] 5.6 Refactor without changing behavior; rerun the flow, the feature tests, `pnpm typecheck` and `pnpm lint`
+- [ ] 5.7 STOP: explain the Consolidation phase in Portuguese and wait for confirmation
+
+## 6. Consolidation and verification
+
+- [ ] 6.1 Run `pnpm format:check`, `pnpm verify` (typecheck, lint, tests, `spec:validate`, skills check), `pnpm test:coverage`, `pnpm build`, `pnpm test:e2e`, `pnpm test:datetime-timezones` and `pnpm exec openspec validate s2-09-web-my-orders --strict --no-interactive`; record the output
+- [ ] 6.2 Check the screens by hand against the backend branch `S2-09-my-orders` (seller and manager, filters, pages, detail, `404`), without printing any credential or `.env` value
+- [ ] 6.3 Confirm that no order data, cursor or server text is logged or displayed outside the specified texts, and that the address holds only `customerId` and `status`
+- [ ] 6.4 Write `docs/changes/s2-09-web-my-orders.md` from `docs/templates/change.md`, update `docs/changes/README.md`, record the ADR as `Not applicable` with the reason in design D11, and list the follow-ups of D5 and D7
+- [ ] 6.5 Prepare the pull request with decisions DEC1 to DEC8, assumptions W1 to W6, conflicts K1 to K5 and the evidence of each cycle
+- [ ] 6.6 Ask the user for explicit confirmation before archiving the change
