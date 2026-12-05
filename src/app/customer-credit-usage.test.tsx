@@ -174,3 +174,43 @@ describe("credit usage bar", () => {
     expect(widthOf(open)).toBe(0);
   });
 });
+
+describe("visible usage percentage", () => {
+  function expectShown(text: string) {
+    const summary = screen.getByText(text);
+
+    expect(summary).toBeVisible();
+    expect(summary.closest('[aria-hidden="true"]')).toBeNull();
+  }
+
+  it.each([
+    ["within the limit", 4_700_000, 37_779, 1_050_415, "23"],
+    ["above the limit", 100_000, 80_000, 60_000, "100"],
+    ["without debts", 1_000_000, 0, 0, "0"],
+  ])(
+    "is written %s",
+    async (_case, limitCents, openCents, overdueCents, percent) => {
+      await showCard({
+        limitCents,
+        openCents,
+        overdueCents,
+        availableCents: limitCents - openCents - overdueCents,
+      });
+
+      expectShown(`${percent}% do limite comprometido`);
+    },
+  );
+
+  it("guard: is not written when the limit is 0", async () => {
+    await showCard({
+      limitCents: 0,
+      openCents: 0,
+      overdueCents: 50_000,
+      availableCents: -50_000,
+    });
+
+    expect(
+      screen.queryByText(/do limite comprometido/),
+    ).not.toBeInTheDocument();
+  });
+});

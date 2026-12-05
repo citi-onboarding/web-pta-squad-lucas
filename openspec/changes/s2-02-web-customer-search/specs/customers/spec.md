@@ -163,6 +163,8 @@ The card SHALL show "Limite de crédito", "Em aberto", "Vencido" and "Crédito d
 
 When the credit limit is above zero, the card SHALL show, under the credit amounts, a bar of the share of the limit that is committed, in two parts, open and overdue, with a legend "Em aberto", "Vencido" and "Crédito disponível". The bar SHALL be described in words as "<N>% do limite de crédito está comprometido: <open> em aberto e <overdue> vencido", where N is open plus overdue over the limit, rounded to a whole percent and kept between 0 and 100, and the amounts are written as in the credit block. Negative amounts SHALL count as zero. Each part SHALL take its exact share of the bar; when open plus overdue exceed the limit, the two parts SHALL fill the whole bar in proportion to their amounts. A nonzero open amount SHALL stay visible however small it is. When the limit is zero or below, the bar SHALL NOT be shown.
 
+Whenever the bar is shown, the card SHALL also show the visible text "<N>% do limite comprometido", where N is the same whole percent as in the bar's description, available to assistive technology too. When the bar is not shown, this text SHALL NOT be shown.
+
 #### Scenario: Usage within the limit
 
 - **WHEN** the limit is 1000000 cents, 300000 are open and 200000 are overdue
@@ -187,6 +189,22 @@ When the credit limit is above zero, the card SHALL show, under the credit amoun
 
 - **WHEN** the limit is 0 cents
 - **THEN** no usage bar is shown
+- **AND** no "do limite comprometido" text is shown
+
+#### Scenario: Visible percentage within the limit
+
+- **WHEN** the limit is 4700000 cents, 37779 are open and 1050415 are overdue
+- **THEN** "23% do limite comprometido" is shown
+
+#### Scenario: Visible percentage above the limit
+
+- **WHEN** the limit is 100000 cents, 80000 are open and 60000 are overdue
+- **THEN** "100% do limite comprometido" is shown
+
+#### Scenario: Visible percentage without debts
+
+- **WHEN** the limit is above zero and nothing is open or overdue
+- **THEN** "0% do limite comprometido" is shown
 
 ### Requirement: Overdue receivables
 

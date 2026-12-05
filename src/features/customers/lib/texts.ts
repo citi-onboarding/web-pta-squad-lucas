@@ -94,6 +94,11 @@ export function creditUsageMessage(
   return `${percent}% do limite de crédito está comprometido: ${open} em aberto e ${overdue} vencido`;
 }
 
+// The visible percentage beside the credit usage bar.
+export function creditUsageSummary(percent: number) {
+  return `${percent}% do limite comprometido`;
+}
+
 export function daysMessage(days: number) {
   return days === 1 ? "1 dia" : `${days} dias`;
 }
