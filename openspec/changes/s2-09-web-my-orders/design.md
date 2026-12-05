@@ -43,7 +43,7 @@ Current state that shapes the approach:
 
 ### D3: Data layer
 
-- **Choice:** schemas mirror the documented contract: UUIDs with `z.uuid()`, the eight statuses with `z.enum`, integers for cents and ERP numbers, nullable fields as documented, timestamps through the existing `timestampSchema`. Unknown properties are ignored, as in the existing schemas. Endpoints build the path with `encodeURIComponent` and send only defined filters. The list uses an infinite query with `initialPageParam: null` and `getNextPageParam: (page) => page.nextCursor`. Keys: `["orders", "mine", actor.id, actor.role, customerId ?? null, status ?? null]` and `["orders", "mine", actor.id, actor.role, orderId]`. The cursor is passed back unchanged and never parsed.
+- **Choice:** schemas mirror the documented contract: UUIDs with `z.uuid()`, the eight statuses with `z.enum`, integers for cents and ERP numbers, nullable fields as documented, timestamps through the existing `timestampSchema`. Unknown properties are ignored, as in the existing schemas. Endpoints build the path with `encodeURIComponent` and send only defined filters. The list uses an infinite query with `initialPageParam: null` and `getNextPageParam: (page) => page.nextCursor`. Keys: `["orders", "mine", actor.id, actor.role, "list", customerId ?? null, status ?? null]` and `["orders", "mine", actor.id, actor.role, "detail", orderId]`, so the lists of a user can be read together without the details. The cursor is passed back unchanged and never parsed.
 - **Rationale:** validation at the feature boundary (AGENTS.md); a key per user and filter so that two users or two filters never share data.
 - **Alternatives rejected:** strict objects (a new backend field would break the screen for no reason); a manual page array in state (duplicates the query and loses the cache).
 
@@ -57,7 +57,8 @@ Current state that shapes the approach:
 
 - **Choice:** options are derived, not stored: the union of the customers of every cached list query of the same actor, whatever its filters, read from the query cache with a subscription, deduplicated by ID and sorted with `localeCompare(…, "pt-BR")`. The selected customer is always present, as "Cliente selecionado" when no cached order names it. The note "O menu mostra os clientes dos pedidos já carregados." is shown under the select.
 - **Rationale:** the options keep every customer seen while the user filters, without a second copy of server data (AGENTS.md forbids duplicating query results in client state).
-- **Trade-off:** options last as long as the cached queries (five minutes unused, or until reload). Accepted: the menu is replaced by the customer search after S2-02 is merged.
+- **Retention:** the list queries are never garbage collected while the page is open (`gcTime: Infinity`), so an option does not disappear after five unused minutes. Sign-out already removes every query, and the keys hold the user and role.
+- **Known limit (goes in the pull request):** the options are not kept across a page reload. After a reload with a customer filter, the menu shows "Cliente selecionado" until a loaded list names that customer, and offers only the customers loaded since. Accepted: the menu is replaced by the customer search after S2-02 is merged.
 - **Alternatives rejected:** a `useState` accumulator (duplicates server data); options from the current query only (shrinks to the selected customer, against the decision); a request to the customers API (S2-02, not merged).
 
 ### D6: Pages and their states
@@ -84,7 +85,7 @@ Current state that shapes the approach:
 
 ### D10: Status labels and history reasons
 
-- **Choice:** `lib/order-status-labels.ts` maps the eight statuses to the decided pt-BR labels and is used by the list, filter, detail and history. `lib/history-reasons.ts` maps the reason codes the backend writes today to pt-BR text and returns nothing for an unknown code. The builder's `StatusChip` is not changed.
+- **Choice:** `lib/order-status-labels.ts` maps the eight statuses to the decided pt-BR labels, with `SEND_ERROR` reading "Erro de envio" as in the order builder (K2), and is used by the list, filter, detail and history. `lib/history-reasons.ts` maps the reason codes the backend writes today to pt-BR text and returns nothing for an unknown code. The builder's `StatusChip` is not changed.
 - **Rationale:** there is no status-to-label helper to reuse; the builder's chip answers a different question (submission state with a pending flag).
 - **Alternative rejected:** reusing the builder chip (three labels only, and it needs a submission object).
 
@@ -94,16 +95,20 @@ Local and reversible: two screens in one feature, no dependency, no change to a 
 
 ## Decisions given by the user (2026-12-05)
 
-- **DEC1.** Status labels: Rascunho, Enviando, Enviado ao ERP, Erro no envio, Crédito bloqueado, Aguardando financeiro, Aprovado, Recusado; always as text.
+DEC1 to DEC8 were given with the task and confirmed after the specification review.
+
+- **DEC1.** Status labels: Rascunho, Enviando, Enviado ao ERP, Erro de envio, Crédito bloqueado, Aguardando financeiro, Aprovado, Recusado; always as text.
 - **DEC2.** Cursor pagination with "Carregar mais", 20 per page, pages appended, the cursor opaque.
-- **DEC3.** Customer filter, option B (D5), temporary until the S2-02 customer search; no S2-02 code.
+- **DEC3.** Customer filter, option B (D5), temporary until the S2-02 customer search; no S2-02 code. The options are derived from the query cache and are not kept across a reload.
 - **DEC4.** Status filter with one status or "Todos os status".
 - **DEC5.** Filters in the address; the cursor not.
 - **DEC6.** The displayed total is the backend's `totalCents`; "Total salvo no portal" only in the detail and only when it differs.
 - **DEC7.** Fluid pages that work at phone width, real links and buttons, labelled selects, `status` and `alert` roles.
 - **DEC8.** The visual language of the approved order screens with existing tokens and components.
 
-## Assumptions (defaults, to confirm)
+## Assumptions
+
+W1 to W6 were accepted as written on 2026-12-05.
 
 - **W1.** `FINANCE` keeps the placeholder at `/pedidos`; menu labels do not change (D2).
 - **W2.** Texts not given by the task: "Nº no ERP <number>" in the list, "Nenhum pedido encontrado com esses filtros.", "Não foi possível carregar os pedidos.", "Não foi possível carregar mais pedidos.", "Não foi possível carregar o pedido.", "Cliente selecionado", "Todos os clientes", the totals sentence, and the history reason texts of the spec.
@@ -114,16 +119,18 @@ Local and reversible: two screens in one feature, no dependency, no change to a 
 
 ## Conflicts between the task text and the code
 
-- **K1.** The task says the role-access entry "Meus pedidos" points to `/pedidos`. It does for `SELLER`; `MANAGER` and `FINANCE` list `/pedidos` as "Pedidos", and `FINANCE` is refused by the backend (W1).
-- **K2.** The decided label for `SEND_ERROR` is "Erro no envio"; the builder shows "Erro de envio" for the same state. The two screens will differ unless one is changed.
-- **K3.** The task asks to reuse the existing request-failure component; it exists only on the unmerged S2-02 branch (D7).
-- **K4.** "America/Sao_Paulo like the rest of the app": no screen uses that zone today (D8).
-- **K5.** The approved style uses Hanken Grotesk and a navy header card; neither is in the code (D9).
+Resolved on 2026-12-05.
+
+- **K1.** The task says the role-access entry "Meus pedidos" points to `/pedidos`. It does for `SELLER`; `MANAGER` and `FINANCE` list `/pedidos` as "Pedidos", and `FINANCE` is refused by the backend (W1). **Resolution:** the menu names stay as they are.
+- **K2.** The task and the prototype say "Erro no envio" for `SEND_ERROR`; the builder shows "Erro de envio" for the same state. **Resolution:** the new screens use "Erro de envio", one word different from the prototype.
+- **K3.** The task asks to reuse the existing request-failure component; it exists only on the unmerged S2-02 branch (D7). **Resolution:** a copy inside `orders` with the same rules, and a follow-up to move it to `src/shared` after S2-02 is merged.
+- **K4.** "America/Sao_Paulo like the rest of the app": no screen uses that zone today (D8). **Resolution:** `America/Sao_Paulo`.
+- **K5.** The approved style uses Hanken Grotesk and a navy header card; neither is in the code (D9). **Resolution:** existing tokens and font only.
 
 ## Risks / Trade-offs
 
 - [Customer menu limited to loaded orders] A customer whose orders are on unloaded pages is not offered. → Accepted (DEC3), with the note on screen and the follow-up.
-- [Two status texts for a send error] (K2) → Resolve before Green, or accept and align later.
+- [Customer menu lost on reload] (D5) → Known limit, stated in the pull request; the selected customer stays listed.
 - [Failure block copied from S2-02] Two copies until the follow-up. → D7 follow-up.
 - [Simulated API only] MSW and Playwright cannot prove the backend's scope or the real cursor. → Check by hand against the backend branch `S2-09-my-orders` before the pull request.
 

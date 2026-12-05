@@ -4,18 +4,18 @@ Every phase ends with an explicit stop. Before each stop, explain the next phase
 
 - [x] 1.1 Read AGENTS.md, `openspec/config.yaml`, the `orders` spec and feature, the router, `role-access.ts`, the failure and date helpers, and the backend change `s2-09-my-orders` with its `openapi.json` paths
 - [x] 1.2 Write `proposal.md`, `design.md`, `specs/orders/spec.md` and this task list, and run `pnpm exec openspec validate s2-09-web-my-orders --strict --no-interactive` (valid on 2026-12-05)
-- [ ] 1.3 Put assumptions W1 to W6 and conflicts K1 to K5 of `design.md` to the user and record the answers
-- [ ] 1.4 STOP: the developer commits the specification; explain cycle 1 Red in Portuguese and wait for confirmation
+- [x] 1.3 Put assumptions W1 to W6 and conflicts K1 to K5 of `design.md` to the user and record the answers (W1 to W6 accepted; K1 to K5 resolved on 2026-12-05, `SEND_ERROR` reads "Erro de envio")
+- [x] 1.4 STOP: the developer commits the specification; explain cycle 1 Red in Portuguese and wait for confirmation
 
 ## 2. Cycle 1 — Data layer
 
-- [ ] 2.1 Red: the developer writes the tests before any production code, in `src/features/orders/__tests__/`:
+- [x] 2.1 Red: the developer writes the tests before any production code, in `src/features/orders/__tests__/`:
   - schemas of the list and detail responses (valid bodies, each documented nullable field, an invalid status, UUID, timestamp and missing field)
   - endpoints with MSW: list path and only the defined `customerId`, `status` and `cursor`, the cursor sent unchanged, the detail path encoded
   - query keys that differ by actor, role, filters and order ID
   - status labels (DEC1), history reason texts and an unknown code, date and time in `America/Sao_Paulo` under two browser zones, and the customer options rule (dedupe, name order, kept options, "Cliente selecionado")
   - MSW handlers and fixtures for both routes in the tests' support files
-- [ ] 2.2 Run the new tests and record that each fails on its assertion or a missing module of the feature, not on a typo or the test setup
+- [x] 2.2 Run the new tests and record that each fails on its assertion or a missing module of the feature, not on a typo or the test setup (`pnpm exec vitest run` on the eight cycle 1 files: 7 files fail to resolve their module, so their 57 cases do not run; the 3 tests of the simulated API pass as guards)
 - [ ] 2.3 STOP: explain the Green phase in Portuguese and wait for confirmation
 - [ ] 2.4 Green: add the schemas, endpoints, query options, labels, reason texts, date formatter and customer options rule of design D3, D5, D8 and D10; run the cycle 1 tests and the existing `orders` tests and record that they pass
 - [ ] 2.5 STOP: explain the Refactor phase in Portuguese and wait for confirmation
@@ -58,5 +58,5 @@ Every phase ends with an explicit stop. Before each stop, explain the next phase
 - [ ] 6.2 Check the screens by hand against the backend branch `S2-09-my-orders` (seller and manager, filters, pages, detail, `404`), without printing any credential or `.env` value
 - [ ] 6.3 Confirm that no order data, cursor or server text is logged or displayed outside the specified texts, and that the address holds only `customerId` and `status`
 - [ ] 6.4 Write `docs/changes/s2-09-web-my-orders.md` from `docs/templates/change.md`, update `docs/changes/README.md`, record the ADR as `Not applicable` with the reason in design D11, and list the follow-ups of D5 and D7
-- [ ] 6.5 Prepare the pull request with decisions DEC1 to DEC8, assumptions W1 to W6, conflicts K1 to K5 and the evidence of each cycle
+- [ ] 6.5 Prepare the pull request with decisions DEC1 to DEC8, assumptions W1 to W6, conflicts K1 to K5, the known limit of the customer menu after a reload (design D5) and the evidence of each cycle
 - [ ] 6.6 Ask the user for explicit confirmation before archiving the change

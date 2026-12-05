@@ -45,7 +45,7 @@ The list page SHALL show the heading "Meus pedidos" and the line "Acompanhe os p
 
 ### Requirement: Order status labels
 
-Every order status SHALL be shown as written text, with color only reinforcing it: `DRAFT` "Rascunho", `SENDING` "Enviando", `SENT_TO_ERP` "Enviado ao ERP", `SEND_ERROR` "Erro no envio", `CREDIT_BLOCKED` "Crédito bloqueado", `AWAITING_FINANCE` "Aguardando financeiro", `APPROVED` "Aprovado" and `REJECTED` "Recusado". The same labels SHALL be used in the list, the status filter, the detail and the history.
+Every order status SHALL be shown as written text, with color only reinforcing it: `DRAFT` "Rascunho", `SENDING` "Enviando", `SENT_TO_ERP` "Enviado ao ERP", `SEND_ERROR` "Erro de envio", `CREDIT_BLOCKED` "Crédito bloqueado", `AWAITING_FINANCE` "Aguardando financeiro", `APPROVED` "Aprovado" and `REJECTED` "Recusado". The same labels SHALL be used in the list, the status filter, the detail and the history.
 
 #### Scenario: Every status as text
 
@@ -83,7 +83,7 @@ The list SHALL offer a select labelled "Cliente", with the option "Todos os clie
 
 ### Requirement: Customer filter options
 
-The "Cliente" select SHALL list each customer of the orders loaded on the page, once, sorted by name, with the customer name as the option text and the customer ID as the value sent. Options SHALL accumulate while the user stays on the list: choosing a customer, changing the status or loading more pages SHALL NOT remove an option already listed. The selected customer SHALL always be listed; when none of the loaded orders names it, its option SHALL read "Cliente selecionado". Below the select, the note "O menu mostra os clientes dos pedidos já carregados." SHALL be shown.
+The "Cliente" select SHALL list each customer of the orders loaded on the page, once, sorted by name, with the customer name as the option text and the customer ID as the value sent. Options SHALL accumulate while the user stays on the list: choosing a customer, changing the status or loading more pages SHALL NOT remove an option already listed. An option SHALL stay listed however long the page stays open. Options SHALL NOT be kept across a reload of the page. The selected customer SHALL always be listed; when none of the loaded orders names it, its option SHALL read "Cliente selecionado". Below the select, the note "O menu mostra os clientes dos pedidos já carregados." SHALL be shown.
 
 #### Scenario: Options from the loaded orders
 
@@ -94,6 +94,11 @@ The "Cliente" select SHALL list each customer of the orders loaded on the page, 
 
 - **WHEN** the list showed orders of "Mercado Sol" and "Atacado Bom Preço" and the user chooses "Mercado Sol"
 - **THEN** the filtered list shows only "Mercado Sol" orders and "Cliente" still lists both customers
+
+#### Scenario: Options kept while the page stays open
+
+- **WHEN** a filtered list has been on screen for ten minutes after the unfiltered list was left
+- **THEN** "Cliente" still lists every customer it listed before
 
 #### Scenario: New page adds customers
 
