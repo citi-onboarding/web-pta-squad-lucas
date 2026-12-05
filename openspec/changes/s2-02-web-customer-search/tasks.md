@@ -1,0 +1,29 @@
+Each Red, Green and Refactor step stops for explicit confirmation before the next phase, preceded by an explanation in Portuguese (`AGENTS.md`). The developer commits each Red, Green and Refactor step separately, so that the three stay visible in the history; record the command and its output under each task.
+
+## 1. SDD — Specification and Planning
+
+- [x] 1.1 Create `proposal.md`, `specs/customers/spec.md`, `design.md` and `tasks.md`, and run `openspec validate s2-02-web-customer-search --strict`
+- [x] 1.2 Approve or change the UI decisions U1 to U12 of `design.md` and update the artifacts (all approved as proposed, with the local copies of the formatters and the message at exactly 20 results)
+- [x] 1.3 STOP: explain cycle 1 Red in Portuguese and wait for confirmation
+
+## 2. Cycle 1 — Search
+
+- [ ] 2.1 Red: the developer writes `src/app/customers-search.test.tsx` (real routes, MSW) for the requirements of access by role and of the search, so that the tests fail on assertions and not on missing imports; in `internal-frame.test.tsx`, move the placeholder case of `/clientes` to a page still under construction; run and record the failures. Commit, then STOP
+  - Red (Node 24, Windows): `pnpm exec vitest run src/app/customers-search.test.tsx src/app/internal-frame.test.tsx` → 27 failed (26 search, 1 internal frame), 13 passed. All 27 fail with `Unable to find role="searchbox"`. The `ADMIN` refusal already passes: it is a guard, not Red evidence. The commit is pending
+- [ ] 2.2 Green: the `customers` feature (types, api, query, search page), `customers-route.tsx` and the `featurePages` entry; run the tests. Commit, then STOP
+- [ ] 2.3 Refactor with the tests green; `pnpm typecheck` and `pnpm lint`. Commit, then STOP
+
+## 3. Cycle 2 — Customer card
+
+- [ ] 3.1 Red: the developer writes `src/app/customer-card.test.tsx` for the card requirements and `e2e/customers.spec.ts` (seller flow, manager flow, finance, keyboard, not found, 390 px with axe), with the API stubbed; run and record the failures. Commit, then STOP
+- [ ] 3.2 Green: detail page, query, `customer-detail-route.tsx` and the `/clientes/:id` route; run the tests. Commit, then STOP
+- [ ] 3.3 Refactor with the tests green; `pnpm typecheck` and `pnpm lint`. Commit, then STOP
+
+## 4. Consolidation
+
+- [ ] 4.1 Run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm test:e2e`, `pnpm build` and `openspec validate s2-02-web-customer-search --strict`
+- [ ] 4.2 Check by hand against a running backend with a seller, a manager and a finance user, including how fast the search feels, or record that the evidence is simulated only
+- [ ] 4.3 Record the GIF of a seller search and a manager search, outside the repository, using fictitious data
+- [ ] 4.4 Write `docs/changes/s2-02-web-customer-search.md` from the template, with the ADR evaluation (none, D6), and add its row to `docs/changes/README.md` (a draft with the privacy note already exists)
+- [ ] 4.5 Prepare the pull request, with the GIF and the open questions
+- [ ] 4.6 Obtain explicit confirmation immediately before archiving

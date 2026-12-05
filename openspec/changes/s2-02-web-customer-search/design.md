@@ -1,0 +1,84 @@
+## Context
+
+See `proposal.md`. `/clientes` is in the menu of `SELLER`, `MANAGER` and `FINANCE` and has no entry in `featurePages` (`src/app/routes/role-page.tsx`). Pages with a parameter have their own route, as `/pedidos/novo` does. Features receive an `ApiClient` from `src/app/routes`.
+
+Contract consumed (backend `openapi.json`, change `s2-02-customer-search`):
+
+- `GET api/v1/customers?q=` → `{ customers: [{ id, erpId, name, cnpj, city, state, segment, status, seller: { id, name } | null }] }`, at most 20; `400`, `401`, `403`.
+- `GET api/v1/customers/{id}` → the same identity plus `erpSellerName`, `credit`, `overdueReceivables`, `newOrder`, `risk`; `400`, `401`, `403`, `404`.
+
+## Goals / Non-Goals
+
+**Goals:** a `customers` feature with an injected client; search and card that never show another person's cached data; safe failure texts.
+
+**Non-Goals:** a general table or search component, pagination, prefetching, changes to the order builder or to the shared client.
+
+## Decisions
+
+### D1. Feature and routes
+
+`src/features/customers/` with `types/`, `api/`, `queries/`, `lib/` and `components/` (`customer-search-page.tsx`, `customer-detail-page.tsx`). One feature, because both screens share the types, labels and formatting, and features cannot import each other. `src/app/routes/customers-route.tsx` serves `/clientes` through `featurePages`; `customer-detail-route.tsx` serves a new `/clientes/:id` route, refuses other roles without a request and keeps the shell and the ERP badge. `role-access.ts` is unchanged.
+
+### D2. Queries
+
+Keys: `["customers", "search", userId, role, text]` and `["customers", "card", userId, role, id]`, because the answer depends on the portfolio. The card uses `refetchOnMount: "always"`. `networkMode: "always"`; one retry for connection and server failures only. No previous data is kept for a different text.
+
+### D3. Response validation
+
+Zod at the feature boundary; unknown fields ignored. `status` is the four published values; `dueDate` is `z.iso.date()`; amounts are integers. `newOrder` is `allowed: true` with `reason: null`, or `allowed: false` with one of the two reasons, as the backend specification states (the published schema is looser). `risk` is accepted as any value and not read, so that filling it later does not break the card.
+
+### D4. Failure texts
+
+Chosen from the status. `getFailureReason` supplies the connection, server and rate limit texts; its `400` text is about sign-in, so `400` has its own handling. Server text is never rendered.
+
+### D5. Formatting
+
+Local `formatCents`, `formatCnpj` and due date formatting in the feature. Rejected for now: promoting them to `src/shared` (it touches three other features; a follow-up change).
+
+### D6. No ADR
+
+Local and reversible, no dependency, no change to a boundary.
+
+## UI decisions (proposed defaults, for approval)
+
+| #   | Topic                       | Default                                                                                                                                                                                                                                           |
+| --- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| U1  | Debounce and minimum        | 300 ms; Enter searches at once; below 2 characters, "Digite pelo menos 2 caracteres." and no request                                                                                                                                              |
+| U2  | States                      | "Buscando clientes…" (no stale rows); "Nenhum cliente encontrado." + "Digite os acentos como no cadastro."; "Não foi possível buscar os clientes." + reason + "Tentar novamente"; at 20, "Mostrando 20 clientes. Refine a busca para ver outros." |
+| U3  | Columns                     | Cliente (link), Código, CNPJ, Cidade/UF, Situação; Vendedor only for `MANAGER` and `FINANCE`, "Sem vendedor" when none. No segment in the list. A table; on narrow screens it scrolls inside its own focusable region                             |
+| U4  | Status labels               | Ativo, Bloqueado, Inativo, Prospecto, always as text                                                                                                                                                                                              |
+| U5  | Negative available credit   | Minus sign kept, in the failure color, plus "Limite excedido em R$ X"                                                                                                                                                                             |
+| U6  | Overdue list                | Table: Título, Parcela, Vencimento, Valor, Atraso ("1 dia", "30 dias"), in the server order; "Nenhum título vencido."                                                                                                                             |
+| U7  | Disabled reasons            | "Pedido indisponível: o cliente está bloqueado." / "… está inativo." / "… ainda é um prospecto." / "Pedido indisponível: o financeiro não monta pedidos." The control stays focusable (`aria-disabled`) and is described by the reason            |
+| U8  | Risk space                  | Section "Risco de perda" with "Ainda não disponível."                                                                                                                                                                                             |
+| U9  | Keyboard and screen readers | Labelled field in a `search` landmark; result count in a `status` region; native links and tables; no autofocus and no focus moved by script                                                                                                      |
+| U10 | 404, 401, 403               | 404 (and 400 on the card): "Cliente não encontrado." + "Voltar à busca"; 401: session checked again, redirect to sign-in; 403: no data, "Você não tem acesso a esta página", session checked again                                                |
+| U11 | `?q=`                       | Yes, replacing the history entry; "Voltar à busca" returns to the same text                                                                                                                                                                       |
+| U12 | Seller on the card          | Hidden for `SELLER`; others see the seller, or "Sem vendedor" plus "Vendedor no ERP: <name>"                                                                                                                                                      |
+
+## Privacy note (U11)
+
+The searched text, which can be a company name or a CNPJ, stays in the browser history and may reach a web server access log when an address with `?q=` is loaded directly. This was accepted when U11 was approved.
+
+## Risks / Trade-offs
+
+- [The search text is in the address and history, and may reach the web server log] → Accepted with U11; the alternative is memory-only state, which loses the search on reload.
+- [The card shows the last ERP synchronization; the credit check of the order builder may differ] → The ERP badge stays above the card.
+- [Receivables issued before 2026-10-01 are missing from the backend copy] → No notice on screen by default (open question 2).
+- [Exactly 20 matches also show the refine message] → The contract does not say whether more exist.
+- [Simulated API only] → MSW and Playwright cannot prove cookies, portfolio or timing; check by hand against a running backend.
+- [`e2e/erp-sync-status.spec.ts` expects a single `status` region on `/clientes`] → The search renders its `status` region only when it has a message to show.
+- [Existing tests expect the placeholder on `/clientes`] → Move those cases to a page still under construction.
+
+## Migration Plan
+
+Deploy after the backend routes are published. Rollback is reverting the change; nothing is stored.
+
+## Open Questions
+
+None blocks the work; each has a default.
+
+1. The backend assumptions A1 to A10 (roles, portfolio, order of results) are not confirmed yet. Default: build on the published behavior.
+2. Should the card warn that old receivables are missing? Default: no.
+3. Zero or negative receivable amounts are shown as received (open question in the backend design).
+4. The shape of `risk` is not published. Default: not read (D3).
