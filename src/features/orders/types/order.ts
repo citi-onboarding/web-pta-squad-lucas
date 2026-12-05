@@ -29,7 +29,7 @@ export const draftListSchema = z.object({
   orders: z.array(draftSummarySchema),
 });
 
-const draftItemSchema = z.object({
+export const draftItemSchema = z.object({
   id: z.uuid(),
   productId: z.uuid(),
   product: z.object({

@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { creditBlockSchema, timestampSchema } from "./order";
 
-const statusSchema = z.enum([
+export const statusSchema = z.enum([
   "DRAFT",
   "SENDING",
   "SEND_ERROR",
