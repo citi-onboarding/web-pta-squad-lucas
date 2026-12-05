@@ -251,8 +251,12 @@ test("completes the triage and the choice with the keyboard only", async ({
     throw new Error("Tab did not reach the control.");
   }
 
-  await tabTo(fileInput(page));
+  // Registered early: Playwright turns file chooser interception on without
+  // waiting for it, so a listener added right before Enter can be too late.
   const chooser = page.waitForEvent("filechooser");
+  // If Tab fails first, this keeps the pending wait from adding a second error.
+  chooser.catch(() => {});
+  await tabTo(fileInput(page));
   await page.keyboard.press("Enter");
   await (await chooser).setFiles(fakePdf());
   await tabTo(sendButton(page));
