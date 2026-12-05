@@ -3,6 +3,7 @@ import { cardTexts } from "../lib/texts";
 import type { CustomerCard } from "../types/customer";
 import { CardSection } from "./card-section";
 import { cardSurface } from "./card-surface";
+import { CreditUsageBar } from "./credit-usage-bar";
 import { LabeledValue } from "./labeled-value";
 
 const tile = "min-w-0 flex-[1_1_12.5rem] px-5 py-[18px]";
@@ -50,6 +51,7 @@ export function CreditBlock({ credit }: { credit: CustomerCard["credit"] }) {
           ) : null}
         </LabeledValue>
       </dl>
+      <CreditUsageBar credit={credit} />
     </CardSection>
   );
 }

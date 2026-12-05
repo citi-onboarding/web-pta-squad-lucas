@@ -85,6 +85,15 @@ export function unavailableReason(
     : inactiveReasons[status];
 }
 
+// The words of the credit usage bar, with amounts already formatted.
+export function creditUsageMessage(
+  percent: number,
+  open: string,
+  overdue: string,
+) {
+  return `${percent}% do limite de crédito está comprometido: ${open} em aberto e ${overdue} vencido`;
+}
+
 export function daysMessage(days: number) {
   return days === 1 ? "1 dia" : `${days} dias`;
 }
