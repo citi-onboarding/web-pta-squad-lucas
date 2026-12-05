@@ -159,6 +159,35 @@ The card SHALL show "Limite de crédito", "Em aberto", "Vencido" and "Crédito d
 - **WHEN** the available credit is -30000 cents
 - **THEN** it shows -R$ 300,00 and "Limite excedido em R$ 300,00"
 
+### Requirement: Credit usage bar
+
+When the credit limit is above zero, the card SHALL show, under the credit amounts, a bar of the share of the limit that is committed, in two parts, open and overdue, with a legend "Em aberto", "Vencido" and "Crédito disponível". The bar SHALL be described in words as "<N>% do limite de crédito está comprometido: <open> em aberto e <overdue> vencido", where N is open plus overdue over the limit, rounded to a whole percent and kept between 0 and 100, and the amounts are written as in the credit block. Negative amounts SHALL count as zero. Each part SHALL take its exact share of the bar; when open plus overdue exceed the limit, the two parts SHALL fill the whole bar in proportion to their amounts. A nonzero open amount SHALL stay visible however small it is. When the limit is zero or below, the bar SHALL NOT be shown.
+
+#### Scenario: Usage within the limit
+
+- **WHEN** the limit is 1000000 cents, 300000 are open and 200000 are overdue
+- **THEN** the bar is described as "50% do limite de crédito está comprometido: R$ 3.000,00 em aberto e R$ 2.000,00 vencido"
+
+#### Scenario: Usage above the limit
+
+- **WHEN** the limit is 100000 cents, 80000 are open and 60000 are overdue
+- **THEN** the description says 100%, and the open and overdue parts fill the whole bar in the proportion 4 to 3
+
+#### Scenario: Whole percent
+
+- **WHEN** the limit is 300000 cents and only 100000 are open, or only 200000 are overdue
+- **THEN** the description says 33% or 67%, while the part takes exactly one third or two thirds of the bar
+
+#### Scenario: Nothing committed
+
+- **WHEN** the limit is above zero and nothing is open or overdue
+- **THEN** the description says 0% and neither part takes any share
+
+#### Scenario: No limit
+
+- **WHEN** the limit is 0 cents
+- **THEN** no usage bar is shown
+
 ### Requirement: Overdue receivables
 
 The card SHALL list the overdue receivables in the order received with number, installment, due date as `DD/MM/AAAA`, amount and "1 dia" or "N dias" of delay. Without any it SHALL say "Nenhum título vencido.".
