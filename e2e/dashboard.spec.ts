@@ -106,3 +106,40 @@ for (const role of ["SELLER", "ADMIN"]) {
     expect(weeks).toEqual([]);
   });
 }
+
+for (const width of [1280, 390]) {
+  test(`reserves future card positions at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 1000 });
+    await mockDashboard(page);
+    await page.goto("/painel");
+    const revenue = page.getByRole("region", { name: "Faturamento da semana" });
+    const overdue = page.getByRole("region", { name: "Clientes em atraso" });
+    await expect(overdue.getByText("3", { exact: true })).toBeVisible();
+    await expect(
+      overdue.getByText(/33\.751,30 em títulos vencidos/),
+    ).toBeVisible();
+    const revenueBox = (await revenue.boundingBox())!;
+    const overdueBox = (await overdue.boundingBox())!;
+    const sellerBox = (await page
+      .getByRole("region", { name: "Faturamento por vendedor" })
+      .boundingBox())!;
+    const stateBox = (await page
+      .getByRole("table", { name: "Faturamento por estado" })
+      .boundingBox())!;
+    expect(overdueBox.y).toBeGreaterThanOrEqual(sellerBox.y + sellerBox.height);
+    expect(stateBox.y).toBeGreaterThanOrEqual(overdueBox.y + overdueBox.height);
+    if (width === 1280) {
+      expect(revenueBox.width / sellerBox.width).toBeGreaterThan(0.45);
+      expect(revenueBox.width / sellerBox.width).toBeLessThan(0.51);
+      expect(overdueBox.width / sellerBox.width).toBeGreaterThan(0.28);
+      expect(overdueBox.width / sellerBox.width).toBeLessThan(0.34);
+    } else {
+      expect(Math.abs(revenueBox.width - sellerBox.width)).toBeLessThan(2);
+      expect(Math.abs(overdueBox.width - sellerBox.width)).toBeLessThan(2);
+    }
+    const a11y = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+      .analyze();
+    expect(a11y.violations).toEqual([]);
+  });
+}

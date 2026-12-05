@@ -258,3 +258,86 @@ describe("weekly revenue on /painel", () => {
     },
   );
 });
+
+describe("weekly dashboard visual refinement", () => {
+  it("uses prototype comparison wording and retains the previous-week total", async () => {
+    mockDashboard(() => HttpResponse.json(cutoffRevenue));
+    openDashboard();
+
+    const card = await screen.findByRole("region", {
+      name: "Faturamento da semana",
+    });
+    expect(
+      within(card).getByText(/[-−]20(?:,0)?% vs semana anterior/),
+    ).toBeVisible();
+    expect(within(card).getByText(brl(250000))).toBeVisible();
+    expect(within(card).getByText(/28\/09 a 04\/10/)).toBeVisible();
+    expect(within(card).getByText(/21\/09 a 27\/09/)).toBeVisible();
+  });
+
+  it("shows current overdue totals below sellers and above states", async () => {
+    mockDashboard();
+    openDashboard();
+
+    const card = await screen.findByRole("region", {
+      name: "Clientes em atraso",
+    });
+    expect(await within(card).findByText("3")).toBeVisible();
+    expect(
+      within(card).getByText(`${brl(3375130)} em títulos vencidos`),
+    ).toBeVisible();
+    const sellers = screen.getByRole("region", {
+      name: "Faturamento por vendedor",
+    });
+    const states = screen.getByRole("table", {
+      name: "Faturamento por estado",
+    });
+    expect(
+      sellers.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      card.compareDocumentPosition(states) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it("shows explicit zero overdue totals", async () => {
+    mockDashboard();
+    server.use(
+      http.get(url("overdue-customers"), () =>
+        HttpResponse.json({ sellers: [], items: [] }),
+      ),
+    );
+    openDashboard();
+
+    const card = await screen.findByRole("region", {
+      name: "Clientes em atraso",
+    });
+    expect(await within(card).findByText("0")).toBeVisible();
+    expect(
+      within(card).getByText(`${brl(0)} em títulos vencidos`),
+    ).toBeVisible();
+  });
+
+  it("recovers overdue totals independently after retry", async () => {
+    mockDashboard();
+    let healthy = false;
+    server.use(
+      http.get(url("overdue-customers"), () =>
+        healthy ? HttpResponse.json(overdueCustomersFixture) : problem(500),
+      ),
+    );
+    openDashboard();
+
+    const card = await screen.findByRole("region", {
+      name: "Clientes em atraso",
+    });
+    const retry = await within(card).findByRole("button", {
+      name: "Tentar novamente",
+    });
+    expect(within(card).getByRole("alert")).toBeVisible();
+    healthy = true;
+    await userEvent.setup().click(retry);
+    expect(await within(card).findByText("3")).toBeVisible();
+    expect(screen.getByText(brl(125050))).toBeVisible();
+  });
+});

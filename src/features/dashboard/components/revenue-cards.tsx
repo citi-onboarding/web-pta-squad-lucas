@@ -16,36 +16,78 @@ export function RevenueCards({ revenue }: { revenue: WeeklyRevenue }) {
       label: "Semana anterior",
       range: weekRange(revenue.previousWeekStart, revenue.previousWeekEnd),
       total: revenue.previousWeekCents,
-      color: "bg-[#22336A] dark:bg-indigo-400",
+      color: "bg-[#C9D3E9] dark:bg-indigo-400",
     },
   ];
 
   return (
     <section
       aria-labelledby="weekly-revenue-title"
-      className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-6 dark:border-zinc-800 dark:bg-zinc-900"
+      className="min-w-0 rounded-[22px] border border-[rgba(14,27,61,0.06)] bg-white p-6 shadow-[0_1px_2px_rgba(14,27,61,0.04),0_16px_36px_-18px_rgba(14,27,61,0.18)] dark:border-zinc-800 dark:bg-zinc-900"
     >
-      <h2
-        id="weekly-revenue-title"
-        className="text-xl font-bold text-[#0E1B3D] dark:text-zinc-100"
-      >
-        Faturamento da semana
-      </h2>
-      <div className="mt-4 grid gap-6 sm:grid-cols-2">
+      <div className="flex items-start justify-between gap-3">
+        <h2
+          id="weekly-revenue-title"
+          className="text-sm font-semibold text-[#64728A] dark:text-zinc-300"
+        >
+          Faturamento da semana
+        </h2>
+        <span
+          aria-hidden="true"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#FFF4DF] text-[#B87300]"
+        >
+          <svg
+            width="22"
+            height="22"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="m3 17 6-6 4 4 8-9M15 6h6v6" />
+          </svg>
+        </span>
+      </div>
+      <p className="mt-2 text-[clamp(1.75rem,4vw,2.75rem)] leading-tight font-bold tracking-tight break-words text-[#0E1B3D] tabular-nums dark:text-zinc-100">
+        {formatCents(revenue.totalCents)}
+      </p>
+      {revenue.changePct === null ? (
+        <p className="mt-1 text-sm text-[#4A5672] dark:text-zinc-300">
+          Sem semana anterior para comparar
+        </p>
+      ) : (
+        <p
+          className={`mt-1 text-base ${
+            revenue.changePct < 0
+              ? "text-[#C41D0D] dark:text-red-300"
+              : "text-emerald-800 dark:text-emerald-300"
+          }`}
+        >
+          {revenue.changePct > 0 ? "+" : ""}
+          {formatPercent(revenue.changePct)} vs semana anterior
+        </p>
+      )}
+      <p className="mt-2 text-sm text-[#4A5672] dark:text-zinc-300">
+        Semana anterior{" "}
+        <span className="font-semibold tabular-nums">
+          {formatCents(revenue.previousWeekCents)}
+        </span>
+      </p>
+      <div className="mt-5 grid gap-2">
         {weeks.map(({ label, range, total, color }) => (
-          <div key={label} className="min-w-0">
-            <p className="text-sm font-medium text-[#4A5672] dark:text-zinc-300">
-              {label}
-            </p>
-            <p className="mt-1 text-xs text-[#4A5672] dark:text-zinc-300">
+          <div
+            key={label}
+            className="grid min-w-0 grid-cols-[7rem_minmax(0,1fr)] items-center gap-3"
+          >
+            <p className="text-sm text-[#4A5672] dark:text-zinc-300">
+              <span className="sr-only">{label} </span>
               {range}
-            </p>
-            <p className="mt-1 text-2xl font-bold break-words text-[#0E1B3D] tabular-nums dark:text-zinc-100">
-              {formatCents(total)}
             </p>
             <div
               aria-hidden="true"
-              className="mt-3 h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-zinc-800"
+              className="h-2.5 overflow-hidden rounded-full bg-[#ECF0F6] dark:bg-zinc-800"
             >
               <div
                 className={`h-full rounded-full ${color}`}
@@ -57,25 +99,6 @@ export function RevenueCards({ revenue }: { revenue: WeeklyRevenue }) {
           </div>
         ))}
       </div>
-      {revenue.changePct === null ? (
-        <p className="mt-4 text-sm text-[#4A5672] dark:text-zinc-300">
-          Sem semana anterior para comparar
-        </p>
-      ) : (
-        <p className="mt-4 text-sm text-[#4A5672] dark:text-zinc-300">
-          Variação em relação à semana anterior{" "}
-          <strong
-            className={
-              revenue.changePct < 0
-                ? "text-red-700 dark:text-red-300"
-                : "text-emerald-800 dark:text-emerald-300"
-            }
-          >
-            {revenue.changePct > 0 ? "+" : ""}
-            {formatPercent(revenue.changePct)}
-          </strong>
-        </p>
-      )}
     </section>
   );
 }

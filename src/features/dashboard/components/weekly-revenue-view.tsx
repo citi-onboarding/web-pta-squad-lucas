@@ -1,12 +1,10 @@
-import { useQuery } from "@tanstack/react-query";
-import { useEffect } from "react";
+import type { ReactNode } from "react";
 
 import type { ApiClient } from "@/shared/lib/api/create-client";
-import { ApiError } from "@/shared/lib/api/errors";
 import { getFailureReason } from "@/shared/lib/get-failure-reason";
 
 import { stepWeek } from "../lib/revenue-format";
-import { weeklyRevenueQueryOptions } from "../queries/weekly-revenue-query";
+import { useWeeklyRevenue } from "../queries/use-weekly-revenue";
 import { RevenueCards } from "./revenue-cards";
 import { RevenueTables } from "./revenue-tables";
 
@@ -15,6 +13,7 @@ type Props = {
   weekStart?: string;
   onWeekChange: (day?: string) => void;
   onUnauthorized: () => void;
+  overdueSummary?: ReactNode;
 };
 
 const controlClass =
@@ -25,16 +24,10 @@ export function WeeklyRevenueView({
   weekStart,
   onWeekChange,
   onUnauthorized,
+  overdueSummary,
 }: Props) {
-  const { data, error, isError, isFetching, isPending, refetch } = useQuery(
-    weeklyRevenueQueryOptions(client, weekStart),
-  );
-
-  useEffect(() => {
-    if (error instanceof ApiError && error.status === 401) {
-      onUnauthorized();
-    }
-  }, [error, onUnauthorized]);
+  const { data, error, isError, isFetching, isPending, refetch } =
+    useWeeklyRevenue(client, weekStart, onUnauthorized);
 
   const referenceDay = data?.weekStart;
   function move(direction: -1 | 1) {
@@ -108,8 +101,10 @@ export function WeeklyRevenueView({
       ) : null}
       {data ? (
         <>
-          <RevenueCards revenue={data} />
-          <RevenueTables revenue={data} />
+          <div className="grid min-w-0 gap-4 lg:grid-cols-2">
+            <RevenueCards revenue={data} />
+          </div>
+          <RevenueTables revenue={data} overdueSummary={overdueSummary} />
         </>
       ) : null}
     </div>

@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 import { formatCents } from "@/shared/lib/format-cents";
 
 import { formatPercent } from "../lib/revenue-format";
@@ -146,10 +148,21 @@ function SellerRevenue({ revenue }: { revenue: WeeklyRevenue }) {
   );
 }
 
-export function RevenueTables({ revenue }: { revenue: WeeklyRevenue }) {
+export function RevenueTables({
+  revenue,
+  overdueSummary,
+}: {
+  revenue: WeeklyRevenue;
+  overdueSummary?: ReactNode;
+}) {
   return (
     <div className="grid gap-4">
       <SellerRevenue revenue={revenue} />
+      {overdueSummary ? (
+        <div className="grid min-w-0 gap-4 lg:grid-cols-3">
+          {overdueSummary}
+        </div>
+      ) : null}
       <RevenueTable
         title="Faturamento por estado"
         column="Estado"

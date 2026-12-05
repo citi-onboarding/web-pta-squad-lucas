@@ -6,6 +6,7 @@ import { identityQueryOptions } from "@/features/auth/queries/identity-query";
 import { WeeklyRevenueView } from "@/features/dashboard/components/weekly-revenue-view";
 import { LastSyncBadge } from "@/features/erp-sync/components/last-sync-badge";
 import { OverdueCustomersPage } from "@/features/overdue-customers/components/overdue-customers-page";
+import { OverdueSummaryCard } from "@/features/overdue-customers/components/overdue-summary-card";
 
 import { getApiClient } from "../api-client";
 
@@ -121,6 +122,12 @@ export function DashboardPage({ userName }: { userName: string }) {
                 onUnauthorized={checkIdentity}
                 weekStart={weekStart}
                 onWeekChange={setWeekStart}
+                overdueSummary={
+                  <OverdueSummaryCard
+                    client={apiClient}
+                    onUnauthorized={checkIdentity}
+                  />
+                }
               />
             ) : (
               <OverdueCustomersPage
