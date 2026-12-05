@@ -4,6 +4,14 @@ import { cardTexts, creditUsageMessage } from "../lib/texts";
 import type { CustomerCard } from "../types/customer";
 import { cardSurface } from "./card-surface";
 
+// One color per part, shared by the bar and its legend swatch.
+// The free part of the limit is the bar's empty track.
+const partColor = {
+  open: "bg-brand-navy",
+  overdue: "bg-danger",
+  available: "bg-line",
+} as const;
+
 const swatch = "inline-block size-2.5 rounded-[3px]";
 
 function LegendItem({ label, color }: { label: string; color: string }) {
@@ -34,11 +42,11 @@ export function CreditUsageBar({ credit }: CreditUsageBarProps) {
     <div className={`${cardSurface} flex flex-col gap-2.5 px-5 py-4`}>
       <div
         aria-label={description}
-        className="bg-line flex h-2.5 overflow-hidden rounded-full"
+        className={`flex h-2.5 overflow-hidden rounded-full ${partColor.available}`}
         role="img"
       >
         <div
-          className="bg-brand-navy"
+          className={partColor.open}
           style={{
             width: `${usage.openPercent}%`,
             // A small open amount stays visible.
@@ -46,15 +54,16 @@ export function CreditUsageBar({ credit }: CreditUsageBarProps) {
           }}
         />
         <div
-          className="bg-danger"
+          className={partColor.overdue}
           style={{ width: `${usage.overduePercent}%` }}
         />
       </div>
       <p className="text-muted flex flex-wrap gap-x-5 gap-y-1.5 text-[13px]">
-        <LegendItem color="bg-brand-navy" label={cardTexts.open} />
-        <LegendItem color="bg-danger" label={cardTexts.overdue} />
+        <LegendItem color={partColor.open} label={cardTexts.open} />
+        <LegendItem color={partColor.overdue} label={cardTexts.overdue} />
+        {/* A border, so that the swatch shows on the white card. */}
         <LegendItem
-          color="border border-highlight-line bg-line"
+          color={`${partColor.available} border border-highlight-line`}
           label={cardTexts.available}
         />
       </p>

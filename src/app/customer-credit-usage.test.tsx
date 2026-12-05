@@ -52,9 +52,14 @@ async function showCard(credit: Credit) {
   });
 }
 
-// Currency is formatted with a non-breaking space.
-const spoken = (text: string) => (name: string) =>
-  name.replace(/\s/g, " ") === text;
+// Every regular expression character is read literally ("$" of "R$" too).
+const escapeRegExp = (text: string) =>
+  text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+// The whole sentence. Currency is formatted with a non-breaking space, so
+// any whitespace is accepted where the sentence has a space.
+const spoken = (text: string) =>
+  new RegExp(`^${escapeRegExp(text).replace(/ /g, "\\s")}$`);
 
 const findBar = (description: string) =>
   screen.getByRole("img", { name: spoken(description) });
