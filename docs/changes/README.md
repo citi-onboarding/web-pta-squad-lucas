@@ -30,7 +30,11 @@ to date as the change evolves.
 
 | Change ID                                                               | Title                                                     | Status      | Related ADRs                 |
 | ----------------------------------------------------------------------- | --------------------------------------------------------- | ----------- | ---------------------------- |
+| [s2-06-fix-order-send-outcomes](s2-06-fix-order-send-outcomes.md)       | Follow ERP order recovery after reload                    | in-progress | —                            |
+| [s2-06-fix-review-findings](s2-06-fix-review-findings.md)               | Truthful submission errors and recovery feedback          | in-progress | —                            |
 | [s2-03-web-document-triage](s2-03-web-document-triage.md)               | Document triage screen on /triagem                        | in-progress | —                            |
+| [s2-06-erp-outcomes](s2-06-erp-outcomes.md)                             | Show ERP send outcomes on the order screen                | in-progress | ADR-0013 (backend)           |
+| [s2-06-order-send](s2-06-order-send.md)                                 | Send order drafts to the ERP                              | in-progress | ADR-0013 (backend)           |
 | [s2-04-credit-check-on-send](s2-04-credit-check-on-send.md)             | Check the credit before sending a draft                   | in-progress | ADR-0011 (backend)           |
 | [s2-04-order-credit-block](s2-04-order-credit-block.md)                 | Credit decision on order drafts                           | in-progress | ADR-0011 (backend)           |
 | [flag-inactive-draft-products](flag-inactive-draft-products.md)         | Flag inactive products in order drafts                    | in-progress | —                            |

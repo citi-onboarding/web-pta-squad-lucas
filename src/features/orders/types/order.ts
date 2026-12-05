@@ -5,7 +5,7 @@ import { parseAbsolute } from "@/shared/lib/datetime";
 export const MAX_DRAFT_LINES = 50;
 export const MAX_QUANTITY = 2_147_483_647;
 
-const timestampSchema = z.string().transform((value, context) => {
+export const timestampSchema = z.string().transform((value, context) => {
   try {
     return parseAbsolute(value);
   } catch {
@@ -55,18 +55,18 @@ const creditDecisionSchema = z.discriminatedUnion("kind", [
   }),
 ]);
 
-// The answer of an on-request credit check, with the amounts of a block.
-export const creditCheckSchema = z.discriminatedUnion("kind", [
-  creditDecisionSchema.options[0],
+// A block found against the current ERP data, with the amounts it compared.
+export const creditBlockSchema = z.discriminatedUnion("kind", [
   creditDecisionSchema.options[1],
   creditDecisionSchema.options[2].extend({
     totalCents: centsSchema,
     availableCreditCents: centsSchema,
   }),
-  z.object({ kind: z.literal("unavailable") }),
 ]);
 
 export const draftSchema = draftSummarySchema.extend({
+  // Identifies the reviewed content; opaque to the browser.
+  draftRevision: z.string().min(1),
   sellerId: z.uuid().nullable(),
   createdAt: timestampSchema,
   customer: z.object({ id: z.uuid(), erpId: z.string(), name: z.string() }),
@@ -91,7 +91,7 @@ export const productListSchema = z.object({
 
 export type Draft = z.output<typeof draftSchema>;
 export type CreditDecision = Draft["creditDecision"];
-export type CreditCheck = z.output<typeof creditCheckSchema>;
+export type CreditBlock = z.output<typeof creditBlockSchema>;
 export type DraftSummary = z.output<typeof draftSummarySchema>;
 export type CatalogProduct = z.output<typeof catalogProductSchema>;
 
