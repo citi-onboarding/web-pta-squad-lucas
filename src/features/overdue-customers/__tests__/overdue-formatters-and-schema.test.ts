@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatCents } from "../lib/format-cents";
+import { formatCents } from "@/shared/lib/format-cents";
 import { formatDueDate } from "../lib/format-due-date";
 import { overdueCustomersResponseSchema } from "../types/overdue-customer";
 

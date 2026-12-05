@@ -2,6 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
+import { weeklyRevenue } from "../src/features/dashboard/__tests__/fixtures";
 import { overdueCustomersFixture } from "../src/features/overdue-customers/__tests__/fixtures";
 
 type MockResponse = { status?: number; json: unknown };
@@ -51,6 +52,10 @@ async function mockApi(
       });
     }
 
+    if (parsedUrl.pathname.endsWith("/dashboard/weekly-revenue")) {
+      return answer({ json: weeklyRevenue });
+    }
+
     if (parsedUrl.pathname.endsWith("/overdue-customers")) {
       const sellerId = parsedUrl.searchParams.get("sellerId");
       if (options.overdueResponse) {
@@ -91,6 +96,7 @@ for (const viewport of viewports) {
       await expect(
         page.getByRole("heading", { name: "Painel do comercial" }),
       ).toBeVisible();
+      await page.getByRole("tab", { name: "Clientes em atraso" }).click();
       const table = page.getByRole("table", { name: "Clientes em atraso" });
       await expect(table).toBeVisible();
       await expectAccessible(page);
