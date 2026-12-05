@@ -1,8 +1,10 @@
 import { Link } from "react-router-dom";
 
 import { formatCnpj } from "../lib/format-cnpj";
-import { statusLabels } from "../lib/status-labels";
+import { columnTitles, searchTexts, statusLabels } from "../lib/texts";
 import type { CustomerSummary } from "../types/customer";
+
+const cell = "px-3 py-2";
 
 type CustomerResultsProps = {
   customers: CustomerSummary[];
@@ -13,16 +15,16 @@ export function CustomerResults({
   customers,
   showSeller,
 }: CustomerResultsProps) {
-  const headers = ["Cliente", "Código", "CNPJ", "Cidade/UF", "Situação"];
-
-  if (showSeller) {
-    headers.push("Vendedor");
-  }
+  const { seller, ...sharedTitles } = columnTitles;
+  const headers = [
+    ...Object.values(sharedTitles),
+    ...(showSeller ? [seller] : []),
+  ];
 
   return (
     // Scrolls by itself on narrow screens, reachable by keyboard.
     <div
-      aria-label="Resultados da busca"
+      aria-label={searchTexts.resultsRegion}
       className="mt-3 overflow-x-auto rounded-xl border border-[#d6dce7] bg-white"
       role="region"
       tabIndex={0}
@@ -31,7 +33,7 @@ export function CustomerResults({
         <thead>
           <tr>
             {headers.map((header) => (
-              <th className="px-3 py-2 font-semibold" key={header} scope="col">
+              <th className={`${cell} font-semibold`} key={header} scope="col">
                 {header}
               </th>
             ))}
@@ -40,7 +42,7 @@ export function CustomerResults({
         <tbody>
           {customers.map((customer) => (
             <tr className="border-t border-[#d6dce7]" key={customer.id}>
-              <td className="px-3 py-2">
+              <td className={cell}>
                 <Link
                   className="font-medium underline"
                   to={`/clientes/${customer.id}`}
@@ -48,17 +50,17 @@ export function CustomerResults({
                   {customer.name}
                 </Link>
               </td>
-              <td className="px-3 py-2">{customer.erpId}</td>
-              <td className="px-3 py-2 whitespace-nowrap">
+              <td className={cell}>{customer.erpId}</td>
+              <td className={`${cell} whitespace-nowrap`}>
                 {formatCnpj(customer.cnpj)}
               </td>
-              <td className="px-3 py-2">
+              <td className={cell}>
                 {customer.city}/{customer.state}
               </td>
-              <td className="px-3 py-2">{statusLabels[customer.status]}</td>
+              <td className={cell}>{statusLabels[customer.status]}</td>
               {showSeller ? (
-                <td className="px-3 py-2">
-                  {customer.seller?.name ?? "Sem vendedor"}
+                <td className={cell}>
+                  {customer.seller?.name ?? searchTexts.noSeller}
                 </td>
               ) : null}
             </tr>

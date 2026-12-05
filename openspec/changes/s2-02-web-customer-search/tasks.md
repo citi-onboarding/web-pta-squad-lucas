@@ -10,10 +10,11 @@ Each Red, Green and Refactor step stops for explicit confirmation before the nex
 
 - [x] 2.1 Red: the developer writes `src/app/customers-search.test.tsx` (real routes, MSW) for the requirements of access by role and of the search, so that the tests fail on assertions and not on missing imports; in `internal-frame.test.tsx`, move the placeholder case of `/clientes` to a page still under construction; run and record the failures. Commit, then STOP
   - Red (Node 24, Windows): `pnpm exec vitest run src/app/customers-search.test.tsx src/app/internal-frame.test.tsx` → 27 failed (26 search, 1 internal frame), 13 passed. All 27 fail with `Unable to find role="searchbox"`. The `ADMIN` refusal already passes: it is a guard, not Red evidence. Committed as `ee51420`
-- [ ] 2.2 Green: the `customers` feature (types, api, query, search page), `customers-route.tsx` and the `featurePages` entry; run the tests. Commit, then STOP
+- [x] 2.2 Green: the `customers` feature (types, api, query, search page), `customers-route.tsx` and the `featurePages` entry; run the tests. Commit, then STOP
   - Before the code, one test and one scenario were added for a search answer outside the contract; it failed with the same missing search field.
-  - Green (Node 24, Windows): the two files → 41 passed; `pnpm test` → 760 passed in 79 files; typecheck, lint, build and strict validation pass; `playwright test internal-frame erp-sync-status auth` → 41 passed. The commit is pending
+  - Green (Node 24, Windows): the two files → 41 passed; `pnpm test` → 760 passed in 79 files; typecheck, lint, build and strict validation pass; `playwright test internal-frame erp-sync-status auth` → 41 passed. Committed as `e5d1ced`
 - [ ] 2.3 Refactor with the tests green; `pnpm typecheck` and `pnpm lint`. Commit, then STOP
+  - Refactor (Node 24, Windows): the page was split (search field, failure, count, `?q=` hook) and the search limits and Portuguese texts moved to one place each. The two files → 41 passed before and after; `pnpm test` → 760 passed; typecheck, lint (after removing an unused function it reported), build, strict validation and the three e2e specs pass. The commit is pending
 
 ## 3. Cycle 2 — Customer card
 

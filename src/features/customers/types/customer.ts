@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const customerStatusSchema = z.enum([
+const customerStatusSchema = z.enum([
   "ACTIVE",
   "BLOCKED",
   "INACTIVE",
