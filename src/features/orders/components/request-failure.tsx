@@ -1,6 +1,7 @@
 import { ApiError } from "@/shared/lib/api/errors";
 import { getFailureReason } from "@/shared/lib/get-failure-reason";
 
+import { failureTexts } from "../lib/tracked-order-texts";
 import { button, failure as failureTone } from "./styles";
 
 type RequestFailureProps = {
@@ -25,7 +26,7 @@ export function RequestFailure({
   if (status === 403) {
     return (
       <p className="mt-3" role="alert">
-        Você não tem acesso a esta página
+        {failureTexts.noAccess}
       </p>
     );
   }
@@ -46,7 +47,7 @@ export function RequestFailure({
             onClick={retrying ? undefined : onRetry}
             type="button"
           >
-            Tentar novamente
+            {failureTexts.retry}
           </button>
         </>
       )}

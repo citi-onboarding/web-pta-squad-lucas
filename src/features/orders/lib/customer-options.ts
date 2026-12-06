@@ -1,6 +1,6 @@
-type CustomerOption = { id: string; name: string };
+import { filterTexts } from "./tracked-order-texts";
 
-const SELECTED_NAME = "Cliente selecionado";
+type CustomerOption = { id: string; name: string };
 
 // One option per customer, by name. The selected customer is always offered,
 // also when no loaded order names it.
@@ -11,7 +11,7 @@ export function customerOptions(
   const namesById = new Map(customers.map(({ id, name }) => [id, name]));
 
   if (selectedId && !namesById.has(selectedId)) {
-    namesById.set(selectedId, SELECTED_NAME);
+    namesById.set(selectedId, filterTexts.selectedCustomer);
   }
 
   return [...namesById]
