@@ -37,6 +37,12 @@ export const pagePaths = [
   ),
 ];
 
+// Order tracking lists the orders a user created, so it is for the roles that
+// create orders. Finance keeps its provisional page at /pedidos.
+export function tracksOwnOrders(role: User["role"]) {
+  return role === "SELLER" || role === "MANAGER";
+}
+
 export function destinationFor(role: User["role"]) {
   return rolePages[role][0].path;
 }

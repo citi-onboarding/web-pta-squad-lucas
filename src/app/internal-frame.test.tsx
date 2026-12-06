@@ -100,7 +100,7 @@ describe("internal page frame", () => {
 
   it.each([
     { role: "SELLER", path: "/clientes-em-risco", title: "Clientes em risco" },
-    { role: "MANAGER", path: "/pedidos", title: "Pedidos" },
+    { role: "FINANCE", path: "/pedidos", title: "Pedidos" },
     { role: "ADMIN", path: "/carga", title: "Carga do histórico" },
   ])(
     "shows $path under construction, under the ERP status",

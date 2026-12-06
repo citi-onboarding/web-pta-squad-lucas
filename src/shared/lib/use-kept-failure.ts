@@ -6,9 +6,10 @@ type FailingQuery = {
   isFetching: boolean;
 };
 
-// The failure to keep on screen for one subject (a search text or a card). A
-// retry clears the query's own error, which would remove the failure block and
-// the focus inside it, so the last failure stays until an answer replaces it.
+// The failure to keep on screen for one subject (a search text, a card or a set
+// of filters). A retry clears the query's own error, which would remove the
+// failure block and the focus inside it, so the last failure stays until an
+// answer replaces it.
 export function useKeptFailure(
   subject: string,
   { error, isSuccess, isFetching }: FailingQuery,

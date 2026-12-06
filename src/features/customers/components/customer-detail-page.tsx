@@ -1,17 +1,18 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useLocation } from "react-router-dom";
 
+import { RequestFailure } from "@/shared/components/request-failure";
 import type { ApiClient } from "@/shared/lib/api/create-client";
+import { useKeptFailure } from "@/shared/lib/use-kept-failure";
 
 import type { SearchLinkState } from "../lib/search-link-state";
 import { seesSellers } from "../lib/sees-sellers";
-import { cardTexts } from "../lib/texts";
+import { cardTexts, commonTexts } from "../lib/texts";
 import { useFailureStatus } from "../lib/use-failure-status";
-import { useKeptFailure } from "../lib/use-kept-failure";
 import { customerCardQueryOptions } from "../queries/customer-card-query";
 import type { CustomerReader } from "../types/customer";
 import { CustomerCardView } from "./customer-card-view";
-import { RequestFailure } from "./request-failure";
+import { failureLook } from "./failure-look";
 
 type CustomerDetailPageProps = {
   client: ApiClient;
@@ -60,9 +61,10 @@ export function CustomerDetailPage({
         <RequestFailure
           error={failure}
           onRetry={() => void card.refetch()}
-          status={status}
           retrying={retrying}
           title={cardTexts.failed}
+          refusedText={commonTexts.refusedText}
+          {...failureLook}
         />
       ) : null}
 

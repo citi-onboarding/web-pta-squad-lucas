@@ -25,6 +25,12 @@ export function formatUpdatedAt(timestamp: number) {
   }).format(timestamp);
 }
 
+const quantities = new Intl.NumberFormat("pt-BR");
+
+export function formatQuantity(quantity: number, unit: string) {
+  return `${quantities.format(quantity)} ${unit}`;
+}
+
 export function shortId(id: string) {
   return id.slice(0, 8);
 }
