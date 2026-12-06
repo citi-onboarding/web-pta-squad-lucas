@@ -15,7 +15,8 @@ export function customerSearchQueryOptions(
   return queryOptions({
     // The answer depends on who asks, so no one reads another person's cache.
     queryKey: ["customers", "search", reader.id, reader.role, text],
-    queryFn: () => searchCustomers(client, text),
+    // A text that is no longer searched has its request cancelled.
+    queryFn: ({ signal }) => searchCustomers(client, text, signal),
     enabled: text.length >= SEARCH_RULES.minLength,
     retry: (failures, error) => failures < 1 && isTransient(error),
     // An offline browser must fail with a connection message, not wait forever.

@@ -367,6 +367,31 @@ describe("search states", () => {
     expect(screen.getByText("Surubim 2")).toBeInTheDocument();
     expect(screen.getByText("1 cliente encontrado")).toBeInTheDocument();
   });
+
+  it("cancels the request for a text that is no longer searched", async () => {
+    const signals = new Map<string, AbortSignal>();
+    server.use(
+      http.get(apiUrl("api/v1/customers"), ({ request }) => {
+        const q = new URL(request.url).searchParams.get("q") ?? "";
+        signals.set(q, request.signal);
+
+        return q === "maracatu"
+          ? new Promise<never>(() => {})
+          : found(customer(2, { name: "Surubim 2" }));
+      }),
+    );
+    const { field } = await openSearch();
+
+    change(field, "maracatu");
+    fireEvent.submit(field.closest("form")!);
+    await waitFor(() => expect(signals.has("maracatu")).toBe(true));
+    change(field, "surubim");
+    fireEvent.submit(field.closest("form")!);
+
+    expect(await screen.findByText("Surubim 2")).toBeInTheDocument();
+    await waitFor(() => expect(signals.get("maracatu")?.aborted).toBe(true));
+    expect(signals.get("surubim")?.aborted).toBe(false);
+  });
 });
 
 describe("search failures", () => {

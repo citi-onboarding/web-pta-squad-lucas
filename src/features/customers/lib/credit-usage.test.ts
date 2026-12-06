@@ -55,7 +55,11 @@ describe("credit usage", () => {
 
     expect(result.openPercent).toBe(0);
     expect(result.overduePercent).toBeCloseTo(200 / 3, 10);
-    expect(result.committedPercent).toBe(67);
+    expect(result.committedPercent).toBe(66);
+  });
+
+  it("rounds down just under the limit, so 100 means the limit is reached", () => {
+    expect(usage(100_000, 59_600, 40_000).committedPercent).toBe(99);
   });
 
   it("counts negative amounts as zero", () => {

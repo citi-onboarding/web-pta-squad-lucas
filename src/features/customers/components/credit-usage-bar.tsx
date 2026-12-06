@@ -1,5 +1,6 @@
+import { formatCents } from "@/shared/lib/format-cents";
+
 import { creditUsage } from "../lib/credit-usage";
-import { formatCents } from "../lib/format-cents";
 import {
   cardTexts,
   creditUsageMessage,

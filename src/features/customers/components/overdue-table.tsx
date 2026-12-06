@@ -1,4 +1,5 @@
-import { formatCents } from "../lib/format-cents";
+import { formatCents } from "@/shared/lib/format-cents";
+
 import { formatDueDate } from "../lib/format-due-date";
 import { cardTexts, daysMessage, overdueColumnTitles } from "../lib/texts";
 import type { CustomerCard } from "../types/customer";

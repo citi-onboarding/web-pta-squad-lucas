@@ -59,3 +59,11 @@ Note: after the plan, the phases were confirmed in advance and the work followed
 - [x] 4.4 Write `docs/changes/s2-02-web-customer-search.md` from the template, with the ADR evaluation (none, D6), and add its row to `docs/changes/README.md`
 - [ ] 4.5 Prepare the pull request, with the GIF and the open questions
 - [ ] 4.6 Obtain explicit confirmation immediately before archiving
+
+## 5. Correction review fixes
+
+- [x] 5.1 SDD: cancel the request of a superseded text, round the committed percent down below the limit, record D9 (retry rule differs from orders) and update D5 and the proposal after the merges of #20 and #27
+- [x] 5.2 Red: in `src/app/customers-search.test.tsx`, assert that the request for the previous text is aborted when the text changes; in `src/features/customers/lib/credit-usage.test.ts`, assert 99% for 99.6% of the limit. Add a characterization test that the card shows the ERP synchronization badge. Run them and record the failures
+- [x] 5.3 Green: pass the query `signal` to the API calls and round the committed percent down; rerun the focused tests
+- [x] 5.4 Refactor: use `formatCents` from `src/shared` and delete the local copy; rerun the focused tests
+- [x] 5.5 Consolidation: run format, verify, coverage, build, the customers end-to-end scenarios and strict validation, and update `docs/changes/s2-02-web-customer-search.md`

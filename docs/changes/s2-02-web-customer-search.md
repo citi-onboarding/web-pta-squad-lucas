@@ -22,18 +22,19 @@ Let sellers, the sales manager and finance find a customer and see whether a new
 - `/clientes` now shows the customer search (`customers-route.tsx`, through `role-page.tsx`).
 - New route `/clientes/:id` with the customer card (`customer-detail-route.tsx`, `router.tsx`).
 - Tests: `customers-search.test.tsx`, `customer-card.test.tsx`, `e2e/customers.spec.ts`; the placeholder case of `/clientes` in `internal-frame.test.tsx` moved to another page.
-- No new dependency. The formatters of money, CNPJ and dates are local copies.
+- No new dependency. Money uses `formatCents` from `src/shared/lib/format-cents.ts` (design D5); the CNPJ and date formatters are local copies.
 - Restyle of the customer card from the approved prototype (option A), with brand, surface and status colors added as theme tokens in `src/shared/styles/globals.css`.
 - Credit usage bar: pure function `creditUsage`, `credit-usage-bar.tsx`, texts `creditUsageMessage` and `creditUsageSummary`; tests `credit-usage.test.ts` and `customer-credit-usage.test.tsx`.
 - Credit amounts that never wrap, with one, two or four tiles to a row by the width of the card.
 - Review fixes: an explicit list of the roles that see the seller (design D7) and the failure kept on screen during a retry (D8, `use-kept-failure.ts`).
+- Correction review fixes (tasks 5): merge of `develop` (the dashboard of #20 and `/clientes` share `role-page.tsx`); the search passes the query abort signal to the request; the committed percent is rounded down below the limit; the local `formatCents` copy was removed; a characterization test of the sync badge on the card; D9 records why `isTransient` is not shared with `orders`.
 
 ADR: none (design D6). The change is local and reversible, adds no dependency and changes no boundary.
 
 ## Resulting behavior
 
 - `SELLER`, `MANAGER` and `FINANCE` search and open cards. Other roles are told they have no access and no customer request is made.
-- The search runs 300 ms after typing stops, or on Enter, from 2 up to 100 characters. It shows at most the 20 results the server returns, and asks to refine when exactly 20 come back.
+- The search runs 300 ms after typing stops, or on Enter, from 2 up to 100 characters. The request for a text that is no longer searched is cancelled. It shows at most the 20 results the server returns, and asks to refine when exactly 20 come back.
 - The text is kept in `?q=`, replacing the history entry; "Voltar à busca" returns to it.
 - The seller is shown to `MANAGER` and `FINANCE` only.
 - The card is requested again on every opening and shows identity, credit, overdue receivables and "Risco de perda" ("Ainda não disponível.").
@@ -41,7 +42,7 @@ ADR: none (design D6). The change is local and reversible, adds no dependency an
 - Failures show a text chosen by the client, never server text.
 - While a retry is in flight, the failure, its reason and "Tentar novamente" stay on screen and the pending message is shown. The action keeps the focus, is `aria-disabled` and ignores activation (D8).
 - Layout (U13): navy header with the name, "Código" and "Situação" chips and "Novo pedido", with the disabled reason below; "Crédito" tiles and bar; CNPJ, Cidade/UF, Segmento and, when shown, Vendedor; overdue table; risk card. The search results table shares the new table style.
-- Usage bar (U14): shown under the credit tiles only for a limit above zero, empty when nothing is committed. Open and overdue parts with a legend and a spoken description "<N>% do limite de crédito está comprometido: <open> em aberto e <overdue> vencido". Above the limit the parts fill the bar in proportion and N stops at 100; negative amounts count as zero; a nonzero open part is at least 4 px.
+- Usage bar (U14): shown under the credit tiles only for a limit above zero, empty when nothing is committed. Open and overdue parts with a legend and a spoken description "<N>% do limite de crédito está comprometido: <open> em aberto e <overdue> vencido". N is rounded down, so 100 appears only when open plus overdue reach the limit; above the limit the parts fill the bar in proportion and N stops at 100; negative amounts count as zero; a nonzero open part is at least 4 px.
 - Visible percentage (U15): "<N>% do limite comprometido" at the end of the legend row, wrapping under it when narrow, with the same N as the description and available to assistive technology.
 - No credit amount wraps, up to -R$ 99.999.999,99: one tile to a row below 480 px of card width, two from 480 px, four from 896 px, and the value size follows the tile (22 px at most, 24 px for "Crédito disponível").
 
@@ -59,9 +60,9 @@ Added to the specification during the cycles: the result count text, the search 
 - **Cache:** answers are keyed by user and role.
 - **Deploy:** only after the backend routes are published. Rollback is reverting the change; nothing is stored.
 
-### Dependency on the open backend pull request
+### Dependency on the backend change
 
-The two routes come from the backend change `s2-02-customer-search`, whose pull request is not merged. A change there to any point below may require a change here.
+The two routes come from the backend change `s2-02-customer-search` (backend PR #27, merged into `develop`). A later change there to any point below may require a change here.
 
 - The response shapes, taken from its `openapi.json`.
 - `newOrder`: the published schema allows `allowed: false` without a reason; the web follows the backend specification and requires one, so such an answer shows the failure message.
@@ -94,12 +95,31 @@ None of A1 to A10 of the backend design is confirmed by the squad lead for this 
 - Exactly 20 matches also show the refine message.
 - A `401` while the session still holds shows the failure message with the server-failure reason and "Tentar novamente"; the wording does not mention the session. No code change.
 - The `?q=` term is part of the page address, so it can reach other servers in the `Referer` header. The repository sets no `Referrer-Policy`. The usual browser default (`strict-origin-when-cross-origin`) sends other origins only the origin, but sends the full address to the same origin, and an older browser or another policy may send it further. Mitigation, not applied: set `Referrer-Policy` where the application is served (`nginx.conf`).
-- `isTransient` exists twice, in `customers` and in `orders`, and not resolved: features cannot import each other, and the two differ (only the `customers` one does not retry an answer off contract). Moving it to `src/shared` would have to decide that difference.
-- A search request is not cancelled when the term changes: the requests do not pass the abort signal. An older answer is not shown, but the request still runs.
+- `isTransient` exists twice, in `customers` and in `orders`, on purpose (design D9): for orders an answer off contract may mean the send reached the server (RN-07), so the two rules are not merged.
+- Only the search cancels a superseded request; the card request does not pass the abort signal.
 - The hint "Digite pelo menos 2 caracteres." follows the searched text, so it can lag the field by the 300 ms pause.
 - The result count and the other live regions were not verified with a real screen reader.
 
 ## Validations executed
+
+### After the correction review
+
+Run on 2026-12-06, Windows, on the branch `S2-02-review-fixes` (merge `01f1736` of `develop` plus the tasks 5 fixes).
+
+| Command                                 | Result                                                                                                                         |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `prettier --check --end-of-line auto .` | Passed                                                                                                                         |
+| `pnpm typecheck`, `pnpm lint`           | Passed                                                                                                                         |
+| `vitest run --coverage --maxWorkers=2`  | Passed. 939 tests in 86 files                                                                                                  |
+| `pnpm verify`                           | **Failed** in `pnpm test`: 34 timeouts in triage tests with the machine under load; the same suite passed with 2 workers above |
+| `pnpm skills:check`                     | Passed                                                                                                                         |
+| `pnpm build`                            | Passed                                                                                                                         |
+| `openspec validate --all --strict`      | Passed. 12 of 12                                                                                                               |
+| `playwright test e2e/customers.spec.ts` | Passed. 6 tests, including 390 px and axe                                                                                      |
+
+- Red: the abort test failed with the earlier request still not aborted, and the 99.6% case gave 100 instead of 99. The sync badge test on the card is a characterization test and passed at once.
+- Green: customers test files 104 passed. The 66.7% case of `credit-usage.test.ts` now expects 66, following the rounded-down rule.
+- Refactor: 133 tests of customers, dashboard and overdue customers passed.
 
 ### After the review fixes
 

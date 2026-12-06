@@ -33,7 +33,7 @@ Chosen from the status. `getFailureReason` supplies the connection, server and r
 
 ### D5. Formatting
 
-Local `formatCents`, `formatCnpj` and due date formatting in the feature. Rejected for now: promoting them to `src/shared` (it touches three other features; a follow-up change).
+Amounts use `formatCents` from `src/shared/lib/format-cents.ts`, promoted there by S2-07 (#20). `formatCnpj` and the due date formatting stay in the feature, since no other feature needs them yet.
 
 ### D6. No ADR
 
@@ -46,6 +46,10 @@ An explicit list of roles, `MANAGER` and `FINANCE`, decides it (`lib/sees-seller
 ### D8. A retry keeps the failure on screen
 
 A failed first request leaves the query without data, so a retry resets its error and the failure block would unmount, taking the keyboard focus with it. The page keeps the last failure of the current text (or card) while the retry is in flight and passes `retrying` to `RequestFailure`: the block stays, the action is marked `aria-disabled`, stays focusable and ignores activation (a second `refetch` cancels the first only when the query already has data, and would then send another request; without data the request in flight is reused). The failure is dropped when the answer succeeds, or replaced when it fails again. Rejected: moving the focus by script (against U9) and a `disabled` button (it loses the focus).
+
+### D9. Retry rule differs from orders on purpose
+
+`lib/is-transient.ts` retries connection and server failures only; an answer that breaks the contract would fail the same way again. The orders feature counts that answer as transient on purpose: for an order submission it means the request may have reached the server (RN-07). The two rules answer different questions, so they are not merged into `src/shared`.
 
 ## UI decisions (proposed defaults, for approval)
 

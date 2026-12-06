@@ -381,6 +381,26 @@ describe("reserved risk space", () => {
   });
 });
 
+describe("last sync on the card", () => {
+  it("characterization: shows the card with the ERP outage notice", async () => {
+    server.use(
+      http.get(apiUrl("api/v1/sync/status"), () =>
+        HttpResponse.json({
+          lastSuccessfulSyncAt: "2026-11-27T17:05:00.000Z",
+          running: false,
+          erpAvailable: false,
+        }),
+      ),
+    );
+    await showCard();
+
+    expect(
+      await screen.findByText(/^ERP fora do ar · dados de /),
+    ).toBeInTheDocument();
+    expect(valueOf("Crédito disponível")).toHaveTextContent("R$ 5.000,00");
+  });
+});
+
 describe("card states and failures", () => {
   it("says that the customer is being loaded", async () => {
     const held = Promise.withResolvers<Response>();

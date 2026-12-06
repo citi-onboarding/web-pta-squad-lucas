@@ -28,8 +28,10 @@ export function creditUsage(credit: CreditAmounts): CreditUsage {
   return {
     openPercent: (open * 100) / base,
     overduePercent: (overdue * 100) / base,
-    committedPercent: Math.round(
-      Math.min(100, (total * 100) / credit.limitCents),
-    ),
+    // Rounded down, so 100 means the limit is reached.
+    committedPercent:
+      total >= credit.limitCents
+        ? 100
+        : Math.floor((total * 100) / credit.limitCents),
   };
 }

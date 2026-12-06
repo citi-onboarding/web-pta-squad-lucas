@@ -1,4 +1,5 @@
-import { formatCents } from "../lib/format-cents";
+import { formatCents } from "@/shared/lib/format-cents";
+
 import { cardTexts } from "../lib/texts";
 import type { CustomerCard } from "../types/customer";
 import { CardSection } from "./card-section";

@@ -58,7 +58,7 @@ Results SHALL be shown in the order received, with name (a link to the card), cu
 
 ### Requirement: Search states
 
-While a search is pending the page SHALL show "Buscando clientes…" and SHALL NOT show results of another text. An empty answer SHALL show "Nenhum cliente encontrado." and "Digite os acentos como no cadastro.". An answer with 20 results SHALL show "Mostrando 20 clientes. Refine a busca para ver outros.".
+While a search is pending the page SHALL show "Buscando clientes…" and SHALL NOT show results of another text. An empty answer SHALL show "Nenhum cliente encontrado." and "Digite os acentos como no cadastro.". An answer with 20 results SHALL show "Mostrando 20 clientes. Refine a busca para ver outros.". A request for a text that is no longer the one being searched SHALL be cancelled.
 
 #### Scenario: Pending
 
@@ -74,6 +74,11 @@ While a search is pending the page SHALL show "Buscando clientes…" and SHALL N
 
 - **WHEN** the answer holds 20 customers
 - **THEN** the refine message is shown; with 19 it is not
+
+#### Scenario: Superseded text
+
+- **WHEN** the text changes while the search for the previous text is pending
+- **THEN** the request for the previous text is cancelled
 
 #### Scenario: Answers out of order
 
@@ -187,7 +192,7 @@ The card SHALL show "Limite de crédito", "Em aberto", "Vencido" and "Crédito d
 
 ### Requirement: Credit usage bar
 
-When the credit limit is above zero, the card SHALL show, under the credit amounts, a bar of the share of the limit that is committed, in two parts, open and overdue, with a legend "Em aberto", "Vencido" and "Crédito disponível". The bar SHALL be described in words as "<N>% do limite de crédito está comprometido: <open> em aberto e <overdue> vencido", where N is open plus overdue over the limit, rounded to a whole percent and kept between 0 and 100, and the amounts are written as in the credit block. Negative amounts SHALL count as zero. Each part SHALL take its exact share of the bar; when open plus overdue exceed the limit, the two parts SHALL fill the whole bar in proportion to their amounts. A nonzero open amount SHALL stay visible however small it is. When the limit is zero or below, the bar SHALL NOT be shown.
+When the credit limit is above zero, the card SHALL show, under the credit amounts, a bar of the share of the limit that is committed, in two parts, open and overdue, with a legend "Em aberto", "Vencido" and "Crédito disponível". The bar SHALL be described in words as "<N>% do limite de crédito está comprometido: <open> em aberto e <overdue> vencido", where N is open plus overdue over the limit, rounded down to a whole percent, so that 100 appears only when open plus overdue reach the limit, and kept between 0 and 100, and the amounts are written as in the credit block. Negative amounts SHALL count as zero. Each part SHALL take its exact share of the bar; when open plus overdue exceed the limit, the two parts SHALL fill the whole bar in proportion to their amounts. A nonzero open amount SHALL stay visible however small it is. When the limit is zero or below, the bar SHALL NOT be shown.
 
 Whenever the bar is shown, the card SHALL also show the visible text "<N>% do limite comprometido", where N is the same whole percent as in the bar's description, available to assistive technology too. When the bar is not shown, this text SHALL NOT be shown.
 
@@ -205,6 +210,11 @@ Whenever the bar is shown, the card SHALL also show the visible text "<N>% do li
 
 - **WHEN** the limit is 300000 cents and only 100000 are open, or only 200000 are overdue
 - **THEN** the description says 33% or 67%, while the part takes exactly one third or two thirds of the bar
+
+#### Scenario: Just under the limit
+
+- **WHEN** open plus overdue are 99.6% of the limit
+- **THEN** the card shows "99% do limite comprometido"
 
 #### Scenario: Nothing committed
 
