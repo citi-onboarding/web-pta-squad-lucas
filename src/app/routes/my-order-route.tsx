@@ -5,6 +5,7 @@ import { identityQueryOptions } from "@/features/auth/queries/identity-query";
 import type { User } from "@/features/auth/types/user";
 import { LastSyncBadge } from "@/features/erp-sync/components/last-sync-badge";
 import { OrderDetailPage } from "@/features/orders/components/order-detail-page";
+import { failureTexts } from "@/features/orders/lib/tracked-order-texts";
 
 import { getApiClient } from "../api-client";
 import { AppShell } from "../layout/app-shell";
@@ -33,9 +34,7 @@ export function MyOrderRoute({ user }: { user: User }) {
             orderId={id}
           />
         ) : (
-          <h1 className="text-2xl font-semibold">
-            Você não tem acesso a esta página
-          </h1>
+          <h1 className="text-2xl font-semibold">{failureTexts.noAccess}</h1>
         )}
       </main>
     </AppShell>
