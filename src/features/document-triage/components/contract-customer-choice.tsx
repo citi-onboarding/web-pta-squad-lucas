@@ -1,12 +1,16 @@
 import { useId } from "react";
+import type { RefObject } from "react";
 
 import type { ApiClient } from "@/shared/lib/api/create-client";
 
+import { customerOutcomeTexts } from "../lib/proposal-texts";
 import type { ContractProposal } from "../types/contract-proposal";
 import type { TriageCustomer } from "../types/customer-decision";
 import type { CustomerReader } from "../types/customer-search";
 import { ContractCustomerSearch } from "./contract-customer-search";
 import { CustomerDetails } from "./customer-details";
+import { CustomerRadio } from "./customer-radio";
+import { FieldErrorText } from "./field-error-text";
 import { ProposalFieldNotes } from "./proposal-field-notes";
 
 type ContractCustomerChoiceProps = {
@@ -18,14 +22,8 @@ type ContractCustomerChoiceProps = {
   apiClient: ApiClient;
   reader: CustomerReader;
   onUnauthorized: () => void;
-  fieldsetRef: (element: HTMLFieldSetElement | null) => void;
+  searchRef: RefObject<HTMLInputElement | null>;
 };
-
-const outcomeTexts = {
-  confirmed: "Confirmado pelo CNPJ do contratante.",
-  needs_choice: "Escolha o cliente entre as opções ou busque outro.",
-  not_found: "Nenhum cliente encontrado para o contratante.",
-} as const;
 
 export function ContractCustomerChoice({
   proposal,
@@ -36,7 +34,7 @@ export function ContractCustomerChoice({
   apiClient,
   reader,
   onUnauthorized,
-  fieldsetRef,
+  searchRef,
 }: ContractCustomerChoiceProps) {
   const groupName = useId();
   const notesId = useId();
@@ -46,6 +44,9 @@ export function ContractCustomerChoice({
     decision.outcome === "confirmed" && decision.match
       ? [decision.match]
       : decision.options;
+  // A search may find an offered customer again. A radio group holds one
+  // checked radio, and it stays on the offered one.
+  const isChosenOffered = proposed.some(({ id }) => id === chosen?.id);
 
   return (
     <fieldset
@@ -53,38 +54,28 @@ export function ContractCustomerChoice({
         .filter(Boolean)
         .join(" ")}
       className="min-w-0"
-      ref={fieldsetRef}
     >
       <legend className="font-semibold">Cliente</legend>
-      <p>{outcomeTexts[decision.outcome]}</p>
+      <p>{customerOutcomeTexts[decision.outcome]}</p>
       {proposed.map((customer) => (
-        <label className="mt-2 flex items-start gap-2" key={customer.id}>
-          <input
-            aria-invalid={error ? true : undefined}
-            checked={customer.id === chosen?.id}
-            className="mt-1"
-            name={groupName}
-            onChange={() => {
-              if (!readOnly) {
-                onChoose(customer);
-              }
-            }}
-            type="radio"
-          />
-          <span className="min-w-0">
-            <CustomerDetails customer={customer} />
-          </span>
-        </label>
+        <CustomerRadio
+          checked={customer.id === chosen?.id}
+          customer={customer}
+          groupName={groupName}
+          invalid={Boolean(error)}
+          key={customer.id}
+          onChoose={onChoose}
+        />
       ))}
       <ContractCustomerSearch
         apiClient={apiClient}
-        chosenId={chosen?.id}
+        chosenId={isChosenOffered ? undefined : chosen?.id}
         groupName={groupName}
         onChoose={onChoose}
         onUnauthorized={onUnauthorized}
         readOnly={readOnly}
         reader={reader}
-        searchRef={() => {}}
+        searchRef={searchRef}
       />
       {/* Present before any choice, so that the change is announced. */}
       <div className="mt-3" role="status">
@@ -100,14 +91,7 @@ export function ContractCustomerChoice({
       <div id={notesId}>
         <ProposalFieldNotes field="customer" proposal={proposal} />
       </div>
-      {error ? (
-        <p
-          className="text-danger bg-danger-soft mt-1 rounded-md px-2 py-1 text-sm"
-          id={errorId}
-        >
-          {error}
-        </p>
-      ) : null}
+      <FieldErrorText id={errorId} message={error} />
     </fieldset>
   );
 }

@@ -75,6 +75,7 @@ async function showProposal(
         apiClient={createTestApiClient()}
         canRegisterContracts={role === "MANAGER"}
         onUnauthorized={vi.fn()}
+        reader={{ id: "user-1", role }}
       />
     </TestProviders>,
   );

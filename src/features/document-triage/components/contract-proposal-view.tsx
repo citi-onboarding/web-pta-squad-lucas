@@ -4,12 +4,18 @@ import type { ReactNode } from "react";
 import { formatCalendarDay } from "@/shared/lib/calendar-day";
 import { formatCents } from "@/shared/lib/format-cents";
 
-import { proposalFieldLabels, warningTexts } from "../lib/proposal-texts";
+import {
+  customerOutcomeTexts,
+  proposalFieldLabels,
+  warningTexts,
+} from "../lib/proposal-texts";
 import type { ProposalField } from "../lib/proposal-texts";
 import type {
   ContractProposal,
   ProposedContract,
 } from "../types/contract-proposal";
+import { ContractForm } from "./contract-form";
+import type { ContractRegistration } from "./contract-form";
 import { CustomerDetails } from "./customer-details";
 import { ProposalFieldNotes } from "./proposal-field-notes";
 import { warningBox } from "./proposal-styles";
@@ -32,7 +38,7 @@ function CustomerValue({
   if (decision.outcome === "confirmed" && decision.match) {
     return (
       <div>
-        <p>Confirmado pelo CNPJ do contratante.</p>
+        <p>{customerOutcomeTexts.confirmed}</p>
         <p>
           <CustomerDetails customer={decision.match} />
         </p>
@@ -43,7 +49,7 @@ function CustomerValue({
   if (decision.outcome === "needs_choice") {
     return (
       <div>
-        <p>Escolha o cliente entre as opções ou busque outro.</p>
+        <p>{customerOutcomeTexts.needs_choice}</p>
         <ul className="list-disc pl-5">
           {decision.options.map((option) => (
             <li key={option.id}>
@@ -55,7 +61,7 @@ function CustomerValue({
     );
   }
 
-  return <p>Nenhum cliente encontrado para o contratante.</p>;
+  return <p>{customerOutcomeTexts.not_found}</p>;
 }
 
 // The proposed value of each field, as text, in form order.
@@ -116,12 +122,13 @@ function WarningSummary({
 
 type ContractProposalViewProps = {
   proposal: ContractProposal;
-  canRegisterContracts: boolean;
+  // Present only for who may register a contract.
+  registration: ContractRegistration | undefined;
 };
 
 export function ContractProposalView({
   proposal,
-  canRegisterContracts,
+  registration,
 }: ContractProposalViewProps) {
   const headingId = useId();
 
@@ -131,7 +138,7 @@ export function ContractProposalView({
         Proposta de cadastro do contrato
       </h2>
       <p className="text-sm">Confira os valores. Nada foi salvo.</p>
-      {canRegisterContracts ? null : (
+      {registration ? null : (
         <p className="text-sm">
           Somente o gerente comercial pode cadastrar este contrato.
         </p>
@@ -139,17 +146,21 @@ export function ContractProposalView({
 
       <WarningSummary warnings={proposal.warnings} />
 
-      <dl className="mt-4 flex flex-col gap-4">
-        {shownValues(proposal.proposed).map(([field, value]) => (
-          <div className="min-w-0" key={field}>
-            <dt className="font-semibold">{proposalFieldLabels[field]}</dt>
-            <dd className="min-w-0">
-              {field === "customer" ? value : <p>{value}</p>}
-              <ProposalFieldNotes field={field} proposal={proposal} />
-            </dd>
-          </div>
-        ))}
-      </dl>
+      {registration ? (
+        <ContractForm {...registration} proposal={proposal} />
+      ) : (
+        <dl className="mt-4 flex flex-col gap-4">
+          {shownValues(proposal.proposed).map(([field, value]) => (
+            <div className="min-w-0" key={field}>
+              <dt className="font-semibold">{proposalFieldLabels[field]}</dt>
+              <dd className="min-w-0">
+                {field === "customer" ? value : <p>{value}</p>}
+                <ProposalFieldNotes field={field} proposal={proposal} />
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
     </section>
   );
 }

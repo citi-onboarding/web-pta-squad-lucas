@@ -262,3 +262,21 @@ describe("choosing the contract customer", () => {
     });
   });
 });
+
+describe("a search that finds an offered customer again", () => {
+  it("keeps the offered radio checked", async () => {
+    stubSearch(() =>
+      HttpResponse.json({
+        customers: [{ ...contractCustomers.ipojuca, status: "ACTIVE" }],
+      }),
+    );
+    const { actor } = await showContractForm();
+
+    await actor.type(fields.search(), "Ipojuca{Enter}");
+    await waitFor(() =>
+      expect(within(fields.customer()).getAllByRole("radio")).toHaveLength(2),
+    );
+
+    expect(within(fields.customer()).getAllByRole("radio")[0]).toBeChecked();
+  });
+});

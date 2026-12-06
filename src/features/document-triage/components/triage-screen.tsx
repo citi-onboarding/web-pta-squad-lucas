@@ -8,6 +8,7 @@ import { ApiError } from "@/shared/lib/api/errors";
 import { checkFile } from "../lib/check-file";
 import { getFailureMessage } from "../lib/failure-message";
 import { triageMutationOptions } from "../queries/triage-mutation";
+import type { CustomerReader } from "../types/customer-search";
 import { TriageDocument } from "./triage-document";
 import { TriageFilePicker } from "./triage-file-picker";
 import { TriageProposal } from "./triage-proposal";
@@ -18,19 +19,25 @@ type TriageScreenProps = {
   onUnauthorized: () => void;
   // Only a sales manager may register a contract; the backend enforces it.
   canRegisterContracts?: boolean;
+  // Who searches customers for the contract form.
+  reader?: CustomerReader;
+  // The contract is, or may be, stored: the application refreshes its list.
+  onContractRegistered?: () => void;
 };
 
 export function TriageScreen({
   apiClient,
   onUnauthorized,
   canRegisterContracts = false,
+  reader,
+  onContractRegistered = () => {},
 }: TriageScreenProps) {
   const [file, setFile] = useState<File>();
   // A refused file is explained only once the person asks to send it.
   const [isRefusalShown, setIsRefusalShown] = useState(false);
   // The chosen customer stays on screen only and is never sent.
   const [chosenId, setChosenId] = useState<string>();
-  const { mutate, reset, data, error, isPending } = useMutation({
+  const { mutate, reset, data, error, isPending, submittedAt } = useMutation({
     ...triageMutationOptions(apiClient),
     onError: (failure) => {
       if (failure instanceof ApiError && failure.status === 401) {
@@ -63,6 +70,11 @@ export function TriageScreen({
       mutate(file);
     }
   }
+
+  const registration =
+    canRegisterContracts && reader
+      ? { apiClient, reader, onUnauthorized, onContractRegistered }
+      : undefined;
 
   const failure =
     (isRefusalShown && fileProblem) ||
@@ -105,9 +117,11 @@ export function TriageScreen({
 
           {data ? (
             <TriageProposal
-              canRegisterContracts={canRegisterContracts}
               chosenId={chosenId}
+              // A new result starts a new contract form.
+              key={submittedAt}
               onChoose={setChosenId}
+              registration={registration}
               result={data}
             />
           ) : null}

@@ -552,3 +552,39 @@ describe("registration failures", () => {
     await waitFor(() => expect(screen.queryByText(SERVER_FAILURE)).toBeNull());
   });
 });
+
+describe("only Salvar contrato saves", () => {
+  it.each([
+    ["Número do contrato", fields.number],
+    ["Renovação automática", fields.autoRenew],
+    ["the chosen customer", () => screen.getByRole("radio")],
+  ])("does not save on Enter in %s", async (_, control) => {
+    const requests = stubRegistration(created);
+    const { actor } = await showContractForm();
+
+    control().focus();
+    await actor.keyboard("{Enter}");
+    await new Promise((resolve) => setTimeout(resolve, 100));
+
+    expect(requests).toHaveLength(0);
+  });
+
+  it("still takes a new line with Enter in the payment terms", async () => {
+    const { actor } = await showContractForm();
+
+    await actor.type(fields.paymentTerms(), "{Enter}Boleto");
+
+    expect(fields.paymentTerms()).toHaveValue(`${PAYMENT_28}
+Boleto`);
+  });
+
+  it("saves with Enter on Salvar contrato", async () => {
+    const requests = stubRegistration(created);
+    const { actor } = await showContractForm();
+
+    fields.save().focus();
+    await actor.keyboard("{Enter}");
+
+    await waitFor(() => expect(requests).toHaveLength(1));
+  });
+});

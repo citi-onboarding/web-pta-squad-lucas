@@ -28,6 +28,12 @@ export const proposalFieldLabels = {
 
 export type ProposalField = keyof typeof proposalFieldLabels;
 
+export const customerOutcomeTexts = {
+  confirmed: "Confirmado pelo CNPJ do contratante.",
+  needs_choice: "Escolha o cliente entre as opções ou busque outro.",
+  not_found: "Nenhum cliente encontrado para o contratante.",
+} as const;
+
 // How a document text that is missing reads.
 export const notStated = "não informado";
 

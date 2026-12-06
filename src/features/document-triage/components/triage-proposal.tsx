@@ -2,6 +2,7 @@ import { useId } from "react";
 
 import type { TriageCustomer } from "../types/customer-decision";
 import type { TriageResult } from "../types/triage";
+import type { ContractRegistration } from "./contract-form";
 import { ContractProposalView } from "./contract-proposal-view";
 import { CustomerDetails } from "./customer-details";
 
@@ -94,9 +95,12 @@ function CustomerOutcome({
 
 export function TriageProposal({
   result,
-  canRegisterContracts,
+  registration,
   ...choice
-}: ChoiceProps & { result: TriageResult; canRegisterContracts: boolean }) {
+}: ChoiceProps & {
+  result: TriageResult;
+  registration: ContractRegistration | undefined;
+}) {
   return (
     <div className="mt-6 break-words">
       <p className="text-sm">
@@ -112,8 +116,8 @@ export function TriageProposal({
       {result.contractProposal ? (
         // The contract's customer is the contracting party of the proposal.
         <ContractProposalView
-          canRegisterContracts={canRegisterContracts}
           proposal={result.contractProposal}
+          registration={registration}
         />
       ) : (
         <>
