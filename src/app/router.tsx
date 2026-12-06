@@ -3,6 +3,7 @@ import type { RouteObject } from "react-router-dom";
 
 import { pagePaths } from "./role-access";
 import { CreatePasswordRoute } from "./routes/create-password-route";
+import { CustomerDetailRoute } from "./routes/customer-detail-route";
 import { MyOrderRoute } from "./routes/my-order-route";
 import { NotFoundPage } from "./routes/not-found-page";
 import { OrderBuilderRoute } from "./routes/order-builder-route";
@@ -38,6 +39,15 @@ export const routes: RouteObject[] = [
     ),
     errorElement: <RouteErrorPage />,
   })),
+  {
+    path: "/clientes/:id",
+    element: (
+      <RequireIdentity key="/clientes/:id">
+        {(user) => <CustomerDetailRoute user={user} />}
+      </RequireIdentity>
+    ),
+    errorElement: <RouteErrorPage />,
+  },
   ...["/pedidos/novo", "/pedidos/:id/editar"].map((path) => ({
     path,
     element: (

@@ -5,6 +5,7 @@ import { getApiClient } from "../api-client";
 import { AppShell } from "../layout/app-shell";
 import { rolePages, tracksOwnOrders } from "../role-access";
 import { ContractsRoute } from "./contracts-route";
+import { CustomersRoute } from "./customers-route";
 import { DashboardPage } from "./dashboard-page";
 import { MyOrdersRoute } from "./my-orders-route";
 import { PlaceholderPage } from "./placeholder-page";
@@ -16,6 +17,7 @@ import { UsersRoute } from "./users-route";
 const featurePages: Partial<
   Record<string, (props: { user: User }) => React.JSX.Element>
 > = {
+  "/clientes": CustomersRoute,
   "/contratos": ContractsRoute,
   "/usuarios": UsersRoute,
   "/sincronizacao": SyncRunsRoute,

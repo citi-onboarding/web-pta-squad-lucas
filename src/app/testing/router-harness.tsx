@@ -53,11 +53,33 @@ export function expectNoAlertText() {
   expect(alerts.map((alert) => alert.textContent).join("")).toBe("");
 }
 
-export function problem(status: number) {
+// The text a failed answer can carry in `message`, which becomes
+// `ApiError.message`: a screen that showed the error would show this text.
+export const serverMessage = "SERVER MESSAGE";
+
+// A failed answer. `message` is sent only when given, so that the screens that
+// never read it are left as they were.
+export function problem(status: number, message?: string) {
   return HttpResponse.json(
-    { title: "Server title", detail: "SERVER DETAIL", status },
+    {
+      title: "Server title",
+      detail: "SERVER DETAIL",
+      ...(message === undefined ? {} : { message }),
+      status,
+    },
     { status },
   );
+}
+
+// No text of a failed answer may reach the screen: the person reads only the
+// texts chosen from the kind of failure.
+export function expectNoServerText() {
+  const text = document.body.textContent;
+  const leaked = ["Server title", "SERVER DETAIL", serverMessage].filter(
+    (serverText) => text.includes(serverText),
+  );
+
+  expect(leaked, "text of the failed answer reached the screen").toEqual([]);
 }
 
 export function buildUser(role: string) {
