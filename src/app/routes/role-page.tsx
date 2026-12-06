@@ -5,6 +5,7 @@ import { getApiClient } from "../api-client";
 import { AppShell } from "../layout/app-shell";
 import { rolePages } from "../role-access";
 import { ContractsRoute } from "./contracts-route";
+import { CustomersRoute } from "./customers-route";
 import { DashboardPage } from "./dashboard-page";
 import { PlaceholderPage } from "./placeholder-page";
 import { SyncRunsRoute } from "./sync-runs-route";
@@ -12,7 +13,10 @@ import { TriageRoute } from "./triage-route";
 import { UsersRoute } from "./users-route";
 
 // The pages that have a feature. The others are under construction.
-const featurePages: Partial<Record<string, () => React.JSX.Element>> = {
+const featurePages: Partial<
+  Record<string, (props: { user: User }) => React.JSX.Element>
+> = {
+  "/clientes": CustomersRoute,
   "/contratos": ContractsRoute,
   "/usuarios": UsersRoute,
   "/sincronizacao": SyncRunsRoute,
@@ -38,7 +42,7 @@ export function RolePage({ path, user }: { path: string; user: User }) {
       ) : isDashboard ? (
         <DashboardPage userName={user.name} />
       ) : Feature ? (
-        <Feature />
+        <Feature user={user} />
       ) : (
         <PlaceholderPage title={page.title} />
       )}

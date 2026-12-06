@@ -99,7 +99,7 @@ describe("internal page frame", () => {
   });
 
   it.each([
-    { role: "SELLER", path: "/clientes", title: "Clientes" },
+    { role: "SELLER", path: "/clientes-em-risco", title: "Clientes em risco" },
     { role: "MANAGER", path: "/pedidos", title: "Pedidos" },
     { role: "ADMIN", path: "/carga", title: "Carga do histórico" },
   ])(
@@ -116,6 +116,19 @@ describe("internal page frame", () => {
       expect(await screen.findByText(erpStatus)).toBeInTheDocument();
     },
   );
+
+  it("shows the customer search on /clientes, under the ERP status", async () => {
+    signInAs("SELLER");
+    renderAt("/clientes");
+
+    expect(
+      await screen.findByRole("searchbox", {
+        name: "Buscar cliente por nome, código ou CNPJ",
+      }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(underConstruction)).not.toBeInTheDocument();
+    expect(await screen.findByText(erpStatus)).toBeInTheDocument();
+  });
 
   // Regression coverage: the features keep working inside the frame.
   it.each([

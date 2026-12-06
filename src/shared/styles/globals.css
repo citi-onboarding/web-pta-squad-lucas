@@ -19,6 +19,34 @@
   --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
 }
 
+/*
+ * Brand and surface tokens, for utilities such as `bg-brand-navy`.
+ * Navy and amber are the ones of the menu and of "LUX" in the logo.
+ * Text colors keep WCAG AA on the surfaces they are used on.
+ */
+@theme {
+  --color-brand-navy: #0b1633;
+  --color-brand-navy-raised: #152349;
+  --color-brand-amber: #f4a524;
+  --color-on-navy-muted: #aeb8d6;
+  --color-muted: #566074;
+  --color-ink-soft: #33405f;
+  --color-line: #e3e7f0;
+  --color-line-soft: #edf0f6;
+  --color-table-head: #f0f3fa;
+  --color-highlight: #eaeef9;
+  --color-highlight-line: #c9d2ec;
+  --color-danger: #b42318;
+  --color-danger-soft: #fdecea;
+  --color-disabled-surface: #dde1ea;
+  /* Status dots, drawn on the raised navy; the status word is always shown. */
+  --color-status-active: #3dd68c;
+  --color-status-inactive: #9aa4bd;
+  --color-status-blocked: #f97066;
+  --color-status-prospect: #6ea8fe;
+  --radius-card: 14px;
+}
+
 body {
   min-width: 320px;
   min-height: 100vh;
