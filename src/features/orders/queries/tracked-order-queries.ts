@@ -7,6 +7,7 @@ import {
   getTrackedOrder,
   getTrackedOrders,
 } from "../api/tracked-order-endpoints";
+import { orderQueryRules } from "./order-queries";
 import type { DraftActor } from "../types/order";
 import type {
   TrackedOrderFilters,
@@ -25,6 +26,7 @@ export function trackedOrdersQueryOptions(
   filters: TrackedOrderFilters,
 ) {
   return infiniteQueryOptions({
+    ...orderQueryRules,
     queryKey: [
       ...trackingKey(actor),
       "list",
@@ -47,6 +49,7 @@ export function trackedOrderQueryOptions(
   orderId: string,
 ) {
   return queryOptions({
+    ...orderQueryRules,
     queryKey: [...trackingKey(actor), "detail", orderId],
     queryFn: () => getTrackedOrder(client, orderId),
   });

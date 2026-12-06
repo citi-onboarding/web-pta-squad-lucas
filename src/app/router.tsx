@@ -3,6 +3,7 @@ import type { RouteObject } from "react-router-dom";
 
 import { pagePaths } from "./role-access";
 import { CreatePasswordRoute } from "./routes/create-password-route";
+import { MyOrderRoute } from "./routes/my-order-route";
 import { NotFoundPage } from "./routes/not-found-page";
 import { OrderBuilderRoute } from "./routes/order-builder-route";
 import { RequireIdentity } from "./routes/require-identity";
@@ -46,6 +47,16 @@ export const routes: RouteObject[] = [
     ),
     errorElement: <RouteErrorPage />,
   })),
+  // Ranked below the static /pedidos/novo by the router.
+  {
+    path: "/pedidos/:id",
+    element: (
+      <RequireIdentity key="/pedidos/:id">
+        {(user) => <MyOrderRoute user={user} />}
+      </RequireIdentity>
+    ),
+    errorElement: <RouteErrorPage />,
+  },
   {
     path: "*",
     element: <NotFoundPage />,

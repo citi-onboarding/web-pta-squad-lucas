@@ -3,25 +3,32 @@ import { LastSyncBadge } from "@/features/erp-sync/components/last-sync-badge";
 
 import { getApiClient } from "../api-client";
 import { AppShell } from "../layout/app-shell";
-import { rolePages } from "../role-access";
+import { rolePages, tracksOwnOrders } from "../role-access";
 import { ContractsRoute } from "./contracts-route";
 import { DashboardPage } from "./dashboard-page";
+import { MyOrdersRoute } from "./my-orders-route";
 import { PlaceholderPage } from "./placeholder-page";
 import { SyncRunsRoute } from "./sync-runs-route";
 import { TriageRoute } from "./triage-route";
 import { UsersRoute } from "./users-route";
 
 // The pages that have a feature. The others are under construction.
-const featurePages: Partial<Record<string, () => React.JSX.Element>> = {
+const featurePages: Partial<
+  Record<string, (props: { user: User }) => React.JSX.Element>
+> = {
   "/contratos": ContractsRoute,
   "/usuarios": UsersRoute,
   "/sincronizacao": SyncRunsRoute,
   "/triagem": TriageRoute,
+  "/pedidos": MyOrdersRoute,
 };
 
 export function RolePage({ path, user }: { path: string; user: User }) {
   const page = rolePages[user.role].find((entry) => entry.path === path);
-  const Feature = featurePages[path];
+  const Feature =
+    path === "/pedidos" && !tracksOwnOrders(user.role)
+      ? undefined
+      : featurePages[path];
   const isDashboard = Boolean(page) && path === "/painel";
 
   return (
@@ -38,7 +45,7 @@ export function RolePage({ path, user }: { path: string; user: User }) {
       ) : isDashboard ? (
         <DashboardPage userName={user.name} />
       ) : Feature ? (
-        <Feature />
+        <Feature user={user} />
       ) : (
         <PlaceholderPage title={page.title} />
       )}
