@@ -18,6 +18,8 @@ Let sellers and the commercial manager follow the orders they created: their sta
 
 `/pedidos` replaces its placeholder with the list of the user's own orders, and the new route `/pedidos/:id` shows one order with its items and status history. Both screens live in `src/features/orders` and read `GET /api/v1/orders/mine` and `GET /api/v1/orders/mine/{id}`, validated with Zod. No dependency, environment variable or existing builder screen changes.
 
+In the review of the pull request, `develop` was merged (web PR #22) and the failure block and the kept-failure rule copied from S2-02 moved to `src/shared` (`components/request-failure.tsx`, `lib/use-kept-failure.ts`); the customers and orders screens use them, each with its own `400` text and look, so neither screen changes (design D7).
+
 Decisions of 2026-12-05, recorded in the design:
 
 - **DEC1.** The eight statuses are always shown as text: Rascunho, Enviando, Enviado ao ERP, Erro de envio, Crédito bloqueado, Aguardando financeiro, Aprovado, Recusado.
@@ -50,12 +52,31 @@ Two earlier tests changed on purpose, because `/pedidos` is no longer a placehol
 
 ## Impact
 
-- **API:** the web consumes the two endpoints of the backend change `s2-09-my-orders`, so it is deployed after the backend. Rolling the web back restores the placeholder.
+- **API:** the web consumes the two endpoints of the backend change `s2-09-my-orders` (backend PR #30), so it is deployed after the backend. Rolling the web back restores the placeholder. The backend limits a seller to the orders they created for customers of their current portfolio (backend ADR-0015): after a portfolio move, those orders leave the list and their detail shows the unavailable screen.
 - **Security:** scope and roles are enforced by the backend; the web only hides the screens. The query part of the list address holds a customer UUID and a status, and the detail path holds the order ID. The cursor stays in memory. Server text is not displayed, and the new code writes no log and stores nothing in the browser. Sign-out removes the cached queries.
 - **Memory:** the list queries are not garbage collected while the page is open.
 - **Compatibility:** no change to the endpoints, routes or screens of the order builder, and no database or environment change.
 
 ## Validations executed
+
+### After the correction review
+
+Run on 2026-12-06, Windows, on branch `S2-09-review-fixes` (merge `0e8e0f1` of `develop` with web PR #22, plus the move of the failure block to `src/shared`).
+
+| Command                                                       | Result                                                                                                                                                                                                                        |
+| ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `prettier --check --end-of-line auto .`                       | passed                                                                                                                                                                                                                        |
+| `pnpm typecheck`, `pnpm lint`                                 | passed                                                                                                                                                                                                                        |
+| `vitest run --maxWorkers=2`, after the merge                  | passed: 1092 of 1092 in 97 files                                                                                                                                                                                              |
+| Customers and orders tests, after the refactor                | passed: 283 of 283 in 18 files                                                                                                                                                                                                |
+| `pnpm test:coverage --maxWorkers=2`                           | **failed** on 10 tests of `triage-screen.test.tsx`: the first timed out at 15 s with the machine under load and the others failed after it. Run alone, the file passed 41 of 41; this change does not touch `document-triage` |
+| `pnpm spec:validate`                                          | 13 of 13                                                                                                                                                                                                                      |
+| `pnpm skills:check`, `pnpm build`                             | passed                                                                                                                                                                                                                        |
+| `playwright test e2e/my-orders.spec.ts e2e/customers.spec.ts` | 19 of 19                                                                                                                                                                                                                      |
+
+The refactor changes no behavior, so it has no Red or Green: the customers and orders screen tests cover both former copies.
+
+### Before the correction review
 
 Run on 2026-12-05 on Node 24.22.1 (the repository asks for Node 22).
 
@@ -107,7 +128,4 @@ Known limits:
 - "Voltar aos pedidos" opens the list without filters. The browser's back button keeps them.
 - The manual check used a local stand-in for the ERP, and the four finance statuses were written by SQL (see Validations executed).
 
-Follow-ups, both after S2-02 is merged:
-
-- Replace the customer menu with the customer search (design D5).
-- Move the failure block and the kept-failure rule, copied from S2-02, to `src/shared` and remove the copy (design D7).
+Follow-up: replace the customer menu with the customer search (design D5). The failure block and the kept-failure rule were moved to `src/shared` in the review (design D7).

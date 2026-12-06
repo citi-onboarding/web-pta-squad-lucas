@@ -6,11 +6,11 @@ Current state that shapes the approach:
 
 - **Routes and roles.** `src/app/role-access.ts` lists `/pedidos` for `SELLER` ("Meus pedidos"), `MANAGER` ("Pedidos") and `FINANCE` ("Pedidos"). `src/app/router.tsx` maps every listed path to `RolePage`, which shows a feature page from `featurePages` or the "Em construção" placeholder, and "Você não tem acesso a esta página" to a role that does not list the path. `/pedidos/novo` and `/pedidos/:id/editar` are separate routes to `OrderBuilderRoute`, each wrapped in `RequireIdentity`.
 - **Orders feature.** `src/features/orders` holds the builder: Zod schemas with `timestampSchema` (`parseAbsolute`), endpoints that receive an injected `ApiClient`, query options keyed by the actor (`["orders", ..., actor.id, actor.role, ...]`), `formatCents`, `shortId`, `isSessionRefusal` and `useReportSessionRefusal`. `components/status-chip.tsx` derives one of three labels ("Enviando", "Enviado ao ERP", "Erro de envio") from a submission and a pending flag; it is not a status-to-label map.
-- **Failure display.** Pages show an alert with a title, `getFailureReason(error)` and "Tentar novamente". `getFailureReason`'s `400` text is about sign-in. The request-failure component and the kept-failure rule the task refers to (`RequestFailure`, `useKeptFailure`) exist only in `src/features/customers` on the unmerged S2-02 branch.
+- **Failure display.** Pages show an alert with a title, `getFailureReason(error)` and "Tentar novamente". `getFailureReason`'s `400` text is about sign-in. The request-failure component and the kept-failure rule the task refers to (`RequestFailure`, `useKeptFailure`) came with S2-02 in `src/features/customers` (web PR #22, merged into `develop`); D7 moves them to `src/shared`.
 - **Query client.** `retry: 1`, `staleTime: 60_000`, no refetch on focus.
 - **Dates.** No code formats in `America/Sao_Paulo`. The builder and ERP sync format in the browser's zone; the dashboard uses `America/Recife`.
 - **Styles.** Tokens in `src/shared/styles/globals.css`: `--background #f4f6fa`, `--foreground #0b1633`; the font stack is Arial. Hanken Grotesk is not in the repository on any branch. The builder screens use the plain classes of `components/styles.ts`; the navy header card and amber primary button exist only in the approved prototype.
-- **Backend contract** (backend change `s2-09-my-orders`, read from `C:\PTA-Tech\backend-pta-squad-lucas`): `GET /api/v1/orders/mine?customerId&status&cursor` returns `{ orders: [{ id, status, createdAt, customer: { id, erpId, name }, totalCents, erpOrderNumber }], nextCursor }`, 20 per page, newest first; unknown parameters and malformed values answer `400`. `GET /api/v1/orders/mine/{id}` adds `updatedAt`, `reviewedTotalCents`, `erpTotalCents`, `items` (the draft item shape: `id, productId, quantity, unitPriceCents, subtotalCents, product: { erpId, description, unit, active }`) and `history` (`occurredAt` with offset, `previousStatus`, `nextStatus`, `reason`, `actor: { id, name }`), oldest first. Both answer `401` without a session, `403` to `FINANCE` and `ADMIN`; the detail answers the same `404` for a missing order and another user's order. `totalCents` is already the ERP total once accepted.
+- **Backend contract** (backend change `s2-09-my-orders`, backend PR #30): `GET /api/v1/orders/mine?customerId&status&cursor` returns `{ orders: [{ id, status, createdAt, customer: { id, erpId, name }, totalCents, erpOrderNumber }], nextCursor }`, 20 per page, newest first; unknown parameters and malformed values answer `400`. `GET /api/v1/orders/mine/{id}` adds `updatedAt`, `reviewedTotalCents`, `erpTotalCents`, `items` (the draft item shape: `id, productId, quantity, unitPriceCents, subtotalCents, product: { erpId, description, unit, active }`) and `history` (`occurredAt` with offset, `previousStatus`, `nextStatus`, `reason`, `actor: { id, name }`), oldest first. Both answer `401` without a session, `403` to `FINANCE` and `ADMIN`; the detail answers the same `404` for a missing order and another user's order. `totalCents` is already the ERP total once accepted. The backend limits a seller to the orders they created for customers of their current portfolio (backend ADR-0015, from the review of PR #30): after a portfolio move, the former seller no longer lists those orders and their detail answers `404`, which this change already shows as the unavailable screen.
 
 ## Goals / Non-Goals
 
@@ -25,7 +25,7 @@ Current state that shapes the approach:
 
 - Changing the order builder, its labels or its routes.
 - A shared design system, a new font or new color tokens.
-- Promoting S2-02 code or any formatter to `src/shared` in this change.
+- Promoting any formatter to `src/shared` in this change.
 
 ## Decisions
 
@@ -59,7 +59,7 @@ Current state that shapes the approach:
 - **Rationale:** the options keep every customer seen while the user filters, without a second copy of server data (AGENTS.md forbids duplicating query results in client state).
 - **Retention:** the list queries are never garbage collected while the page is open (`gcTime: Infinity`), so an option does not disappear after five unused minutes. Sign-out already removes every query, and the keys hold the user and role. **Point for the pull request** (accepted on 2026-12-05): memory grows with the filter combinations visited until a reload or sign-out.
 - **Known limit (goes in the pull request):** the options are not kept across a page reload. After a reload with a customer filter, the menu shows "Cliente selecionado" until a loaded list names that customer, and offers only the customers loaded since. Accepted: the menu is replaced by the customer search after S2-02 is merged.
-- **Alternatives rejected:** a `useState` accumulator (duplicates server data); options from the current query only (shrinks to the selected customer, against the decision); a request to the customers API (S2-02, not merged).
+- **Alternatives rejected:** a `useState` accumulator (duplicates server data); options from the current query only (shrinks to the selected customer, against the decision); a request to the customers API (S2-02 was not merged when this was decided; replacing the menu with the customer search is a follow-up).
 
 ### D6: Pages and their states
 
@@ -81,9 +81,10 @@ Current state that shapes the approach:
 ### D7: Failure block and retry rule
 
 - **Choice:** the orders feature gets its own failure block and kept-failure rule with the same behavior as S2-02's `RequestFailure` and `useKeptFailure`: title, reason chosen from the failure kind, "Tentar novamente" kept on screen and focusable with `aria-disabled` while the retry is in flight, activation ignored meanwhile, so no second request is sent; `400` shows the title without a reason text (the shared one is about signing in) and without retry, on the list and on the detail; `401` and `403` are reported to the session check through `useReportSessionRefusal`.
-- **Rationale:** S2-02 is not in `develop`, and features cannot import each other.
-- **Follow-up:** after S2-02 is merged, promote one failure block and kept-failure rule to `src/shared` and remove the copy (same follow-up as the customer search in D5).
-- **Alternatives rejected:** importing from S2-02 (not merged, and a cross-feature import); promoting to `src/shared` now (conflicts with the open S2-02 pull request); the plain `disabled` retry of the dashboard (drops the focus).
+- **Placement (review of PR #24):** S2-02 is now in `develop`, so the copy is removed. One `RequestFailure` (`src/shared/components/request-failure.tsx`) and one `useKeptFailure` (`src/shared/lib/use-kept-failure.ts`) serve customers and orders. The component reads the status from the error, as both copies did; what differed is passed by each feature: the text shown for a `400` (customers: "Altere o texto e tente novamente."; orders: none) and the classes of the block and of the retry button, so neither screen changes.
+- **Rationale:** features cannot import each other, and two copies of one rule drift apart.
+- **No ADR:** a local, reversible move of existing code to `src/shared`, with no new dependency or boundary.
+- **Alternatives rejected:** keeping the copy (two rules to keep in step); one look and one `400` text for both screens (a visible change outside a refactor); the plain `disabled` retry of the dashboard (drops the focus).
 
 ### D8: Dates and amounts
 
@@ -135,7 +136,7 @@ Resolved on 2026-12-05.
 
 - **K1.** The task says the role-access entry "Meus pedidos" points to `/pedidos`. It does for `SELLER`; `MANAGER` and `FINANCE` list `/pedidos` as "Pedidos", and `FINANCE` is refused by the backend (W1). **Resolution:** the menu names stay as they are.
 - **K2.** The task and the prototype say "Erro no envio" for `SEND_ERROR`; the builder shows "Erro de envio" for the same state. **Resolution:** the new screens use "Erro de envio", one word different from the prototype.
-- **K3.** The task asks to reuse the existing request-failure component; it exists only on the unmerged S2-02 branch (D7). **Resolution:** a copy inside `orders` with the same rules, and a follow-up to move it to `src/shared` after S2-02 is merged.
+- **K3.** The task asks to reuse the existing request-failure component; when this was written it existed only on the S2-02 branch (D7). **Resolution:** first a copy inside `orders`; after S2-02 was merged, the review of PR #24 moved one copy to `src/shared` (D7).
 - **K4.** "America/Sao_Paulo like the rest of the app": no screen uses that zone today (D8). **Resolution:** `America/Sao_Paulo`.
 - **K5.** The approved style uses Hanken Grotesk and a navy header card; neither is in the code (D9). **Resolution:** existing tokens and font only.
 

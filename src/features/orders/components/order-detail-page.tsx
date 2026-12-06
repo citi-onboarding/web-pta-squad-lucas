@@ -1,19 +1,19 @@
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 
+import { RequestFailure } from "@/shared/components/request-failure";
 import type { ApiClient } from "@/shared/lib/api/create-client";
 import { ApiError } from "@/shared/lib/api/errors";
+import { useKeptFailure } from "@/shared/lib/use-kept-failure";
 
 import { isSessionRefusal } from "../lib/failures";
 import { detailTexts } from "../lib/tracked-order-texts";
-import { useKeptFailure } from "../lib/use-kept-failure";
 import { useReportSessionRefusal } from "../lib/use-report-session-refusal";
 import { trackedOrderQueryOptions } from "../queries/tracked-order-queries";
 import type { DraftActor } from "../types/order";
 import { BackToOrdersLink } from "./back-to-orders-link";
 import { OrderDetail } from "./order-detail";
-import { RequestFailure } from "./request-failure";
-import { muted } from "./styles";
+import { button, failure as failureTone, muted } from "./styles";
 
 type OrderDetailPageProps = {
   actor: Pick<DraftActor, "id" | "role">;
@@ -61,6 +61,8 @@ function TrackedOrderView({
       <BackToOrdersLink />
       {failure ? (
         <RequestFailure
+          buttonClassName={button}
+          className={failureTone}
           error={failure}
           onRetry={() => void query.refetch()}
           retrying={query.isFetching}

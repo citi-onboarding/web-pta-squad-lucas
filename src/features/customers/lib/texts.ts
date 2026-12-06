@@ -6,7 +6,6 @@ import { SEARCH_RULES } from "./search-rules";
 export const commonTexts = {
   noAccess: "Você não tem acesso a esta página",
   refusedText: "Altere o texto e tente novamente.",
-  retry: "Tentar novamente",
   noSeller: "Sem vendedor",
 } as const;
 

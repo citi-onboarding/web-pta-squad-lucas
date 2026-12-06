@@ -1,18 +1,19 @@
 import { useQuery } from "@tanstack/react-query";
 
+import { RequestFailure } from "@/shared/components/request-failure";
 import type { ApiClient } from "@/shared/lib/api/create-client";
+import { useKeptFailure } from "@/shared/lib/use-kept-failure";
 
 import { SEARCH_RULES } from "../lib/search-rules";
 import { seesSellers } from "../lib/sees-sellers";
-import { searchTexts } from "../lib/texts";
+import { commonTexts, searchTexts } from "../lib/texts";
 import { useFailureStatus } from "../lib/use-failure-status";
-import { useKeptFailure } from "../lib/use-kept-failure";
 import { useSearchText } from "../lib/use-search-text";
 import { customerSearchQueryOptions } from "../queries/customer-search-query";
 import type { CustomerReader } from "../types/customer";
 import { CustomerResults } from "./customer-results";
+import { failureLook } from "./failure-look";
 import { ResultCount } from "./result-count";
-import { RequestFailure } from "./request-failure";
 import { SearchField } from "./search-field";
 
 type CustomerSearchPageProps = {
@@ -29,7 +30,7 @@ export function CustomerSearchPage({
   const { typed, setTyped, searched, searchNow } = useSearchText();
   const search = useQuery(customerSearchQueryOptions(client, reader, searched));
   const kept = useKeptFailure(searched, search);
-  const status = useFailureStatus(kept.failure, onSessionRefused);
+  useFailureStatus(kept.failure, onSessionRefused);
 
   const isShort = searched.length < SEARCH_RULES.minLength;
   const isPending =
@@ -60,8 +61,9 @@ export function CustomerSearchPage({
           title={searchTexts.failed}
           error={failure}
           onRetry={() => void search.refetch()}
-          status={status}
           retrying={kept.retrying}
+          refusedText={commonTexts.refusedText}
+          {...failureLook}
         />
       ) : null}
 

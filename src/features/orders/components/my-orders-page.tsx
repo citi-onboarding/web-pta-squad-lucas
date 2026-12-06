@@ -1,13 +1,14 @@
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
 
+import { RequestFailure } from "@/shared/components/request-failure";
 import type { ApiClient } from "@/shared/lib/api/create-client";
+import { useKeptFailure } from "@/shared/lib/use-kept-failure";
 
 import { customerOptions } from "../lib/customer-options";
 import { isSessionRefusal } from "../lib/failures";
 import { filterParams, readFilters } from "../lib/order-filters";
 import { countText, listTexts } from "../lib/tracked-order-texts";
-import { useKeptFailure } from "../lib/use-kept-failure";
 import { useReportSessionRefusal } from "../lib/use-report-session-refusal";
 import {
   loadedCustomers,
@@ -17,8 +18,7 @@ import type { DraftActor } from "../types/order";
 import type { TrackedOrderFilters } from "../types/tracked-order";
 import { ClearFiltersButton, OrderFilters } from "./order-filters";
 import { OrderRow } from "./order-row";
-import { RequestFailure } from "./request-failure";
-import { button, muted } from "./styles";
+import { button, failure as failureTone, muted } from "./styles";
 
 type MyOrdersPageProps = {
   actor: Pick<DraftActor, "id" | "role">;
@@ -76,6 +76,8 @@ export function MyOrdersPage({
         {list.error && isSessionRefusal(list.error) ? (
           // No order is shown once the session is refused, a next page included.
           <RequestFailure
+            buttonClassName={button}
+            className={failureTone}
             error={list.error}
             onRetry={() => void list.refetch()}
             retrying={list.isFetching}
@@ -108,6 +110,8 @@ export function MyOrdersPage({
             )}
             {nextPageError ? (
               <RequestFailure
+                buttonClassName={button}
+                className={failureTone}
                 error={nextPageError}
                 onRetry={() => void list.fetchNextPage()}
                 retrying={list.isFetchingNextPage}
@@ -135,6 +139,8 @@ export function MyOrdersPage({
           </>
         ) : firstPage.failure ? (
           <RequestFailure
+            buttonClassName={button}
+            className={failureTone}
             error={firstPage.failure}
             onRetry={() => void list.refetch()}
             retrying={firstPage.retrying}

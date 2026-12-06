@@ -59,7 +59,6 @@ export function responsible(name: string) {
 
 export const failureTexts = {
   noAccess: "Você não tem acesso a esta página",
-  retry: "Tentar novamente",
 } as const;
 
 export function customerCode(code: string) {
