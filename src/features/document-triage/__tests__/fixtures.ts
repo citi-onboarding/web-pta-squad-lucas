@@ -18,4 +18,5 @@ export const triageResult = {
     { kind: "query", description: "Searched the customer by CNPJ." },
     { kind: "conclusion", description: "Classified as an order." },
   ],
+  contractProposal: null,
 };

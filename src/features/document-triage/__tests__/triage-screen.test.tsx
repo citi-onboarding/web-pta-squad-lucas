@@ -8,6 +8,7 @@ import { apiUrl, createTestApiClient } from "@/shared/testing/test-api-client";
 import { TestProviders } from "@/shared/testing/test-providers";
 
 import { TriageScreen } from "../components/triage-screen";
+import { contractProposals } from "./contract-fixtures";
 import { customer, triageResult } from "./fixtures";
 
 const TRIAGE_URL = apiUrl("api/v1/triage");
@@ -257,15 +258,18 @@ describe("TriageScreen while the answer is pending", () => {
 
 describe("TriageScreen result", () => {
   it.each([
-    ["order", "Pedido"],
-    ["contract", "Contrato"],
-    ["other", "Outro documento"],
-  ])("shows %s as %s with the reason", async (classification, label) => {
-    await showResult({ classification });
+    ["order", "Pedido", null],
+    ["contract", "Contrato", contractProposals.ipojuca],
+    ["other", "Outro documento", null],
+  ])(
+    "shows %s as %s with the reason",
+    async (classification, label, contractProposal) => {
+      await showResult({ classification, contractProposal });
 
-    expect(screen.getByText(label)).toBeInTheDocument();
-    expect(screen.getByText(triageResult.reason)).toBeInTheDocument();
-  });
+      expect(screen.getByText(label)).toBeInTheDocument();
+      expect(screen.getByText(triageResult.reason)).toBeInTheDocument();
+    },
+  );
 
   it("says that the result is a proposal and that nothing was saved", async () => {
     await showResult();

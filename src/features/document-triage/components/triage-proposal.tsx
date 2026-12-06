@@ -1,7 +1,9 @@
 import { useId } from "react";
 
-import { formatCnpj } from "../lib/format-cnpj";
+import type { TriageCustomer } from "../types/customer-decision";
 import type { TriageResult } from "../types/triage";
+import { ContractProposalView } from "./contract-proposal-view";
+import { CustomerDetails } from "./customer-details";
 
 const classificationLabels = {
   order: "Pedido",
@@ -17,17 +19,6 @@ const stepLabels = {
 
 const sectionTitle = "mt-6 text-lg font-semibold";
 
-type Customer = TriageResult["customer"]["options"][number];
-
-function CustomerDetails({ customer }: { customer: Customer }) {
-  return (
-    <>
-      <strong>{customer.name}</strong> · código {customer.erpId} · CNPJ{" "}
-      {formatCnpj(customer.cnpj)}
-    </>
-  );
-}
-
 type ChoiceProps = {
   chosenId: string | undefined;
   onChoose: (customerId: string) => void;
@@ -37,7 +28,7 @@ function CustomerChoice({
   options,
   chosenId,
   onChoose,
-}: ChoiceProps & { options: Customer[] }) {
+}: ChoiceProps & { options: TriageCustomer[] }) {
   const groupName = useId();
   const chosen = options.find((option) => option.id === chosenId);
 
@@ -103,8 +94,9 @@ function CustomerOutcome({
 
 export function TriageProposal({
   result,
+  canRegisterContracts,
   ...choice
-}: ChoiceProps & { result: TriageResult }) {
+}: ChoiceProps & { result: TriageResult; canRegisterContracts: boolean }) {
   return (
     <div className="mt-6 break-words">
       <p className="text-sm">
@@ -117,8 +109,18 @@ export function TriageProposal({
       </p>
       <p>{result.reason}</p>
 
-      <h2 className={sectionTitle}>Cliente</h2>
-      <CustomerOutcome decision={result.customer} {...choice} />
+      {result.contractProposal ? (
+        // The contract's customer is the contracting party of the proposal.
+        <ContractProposalView
+          canRegisterContracts={canRegisterContracts}
+          proposal={result.contractProposal}
+        />
+      ) : (
+        <>
+          <h2 className={sectionTitle}>Cliente</h2>
+          <CustomerOutcome decision={result.customer} {...choice} />
+        </>
+      )}
 
       <h2 className={sectionTitle}>Observações</h2>
       {result.notes.length === 0 ? (

@@ -16,9 +16,15 @@ type TriageScreenProps = {
   apiClient: ApiClient;
   // Lets the application check the session again when the triage is refused.
   onUnauthorized: () => void;
+  // Only a sales manager may register a contract; the backend enforces it.
+  canRegisterContracts?: boolean;
 };
 
-export function TriageScreen({ apiClient, onUnauthorized }: TriageScreenProps) {
+export function TriageScreen({
+  apiClient,
+  onUnauthorized,
+  canRegisterContracts = false,
+}: TriageScreenProps) {
   const [file, setFile] = useState<File>();
   // A refused file is explained only once the person asks to send it.
   const [isRefusalShown, setIsRefusalShown] = useState(false);
@@ -99,6 +105,7 @@ export function TriageScreen({ apiClient, onUnauthorized }: TriageScreenProps) {
 
           {data ? (
             <TriageProposal
+              canRegisterContracts={canRegisterContracts}
               chosenId={chosenId}
               onChoose={setChosenId}
               result={data}

@@ -40,6 +40,7 @@ const result = {
     { kind: "query", description: `Searched ${"customer-name-".repeat(8)}` },
     { kind: "conclusion", description: "Classified as an order." },
   ],
+  contractProposal: null,
 };
 
 function fakePdf(name = "pedido-ficticio.pdf") {

@@ -3,10 +3,10 @@ import { useEffect } from "react";
 
 import type { ApiClient } from "@/shared/lib/api/create-client";
 import { ApiError } from "@/shared/lib/api/errors";
+import { formatCalendarDay } from "@/shared/lib/calendar-day";
 import { getFailureReason } from "@/shared/lib/get-failure-reason";
 
 import { contractsQueryOptions } from "../queries/contracts-query";
-import { formatDate } from "../lib/format-date";
 import { statusText } from "../lib/status-text";
 
 const chip =
@@ -146,12 +146,14 @@ export function ContractsPage({ client, onUnauthorized }: ContractsPageProps) {
                         </>
                       ) : null}
                     </td>
-                    <td className={cell}>{formatDate(contract.endDate)}</td>
+                    <td className={cell}>
+                      {formatCalendarDay(contract.endDate)}
+                    </td>
                     <td className={`${cell} text-right`}>
                       {contract.noticeDays} dias
                     </td>
                     <td className={cell}>
-                      {formatDate(contract.noticeDeadline)}
+                      {formatCalendarDay(contract.noticeDeadline)}
                     </td>
                     <td className={cell}>
                       <span

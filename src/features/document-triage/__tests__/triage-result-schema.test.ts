@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { triageResultSchema } from "../types/triage";
+import { contractResult } from "./contract-fixtures";
 import { customer, triageResult } from "./fixtures";
 
 function customers(count: number) {
@@ -16,12 +17,13 @@ describe("triageResultSchema", () => {
     expect(triageResultSchema.parse(triageResult)).toEqual(triageResult);
   });
 
-  it.each(["order", "contract", "other"])(
-    "accepts the classification %s",
-    (classification) => {
-      expect(accepts({ ...triageResult, classification })).toBe(true);
-    },
-  );
+  it.each([
+    ["order", triageResult],
+    ["contract", contractResult()],
+    ["other", { ...triageResult, classification: "other" }],
+  ])("accepts the classification %s", (_, result) => {
+    expect(accepts(result)).toBe(true);
+  });
 
   it.each([
     { outcome: "needs_choice", match: null, options: customers(3) },
