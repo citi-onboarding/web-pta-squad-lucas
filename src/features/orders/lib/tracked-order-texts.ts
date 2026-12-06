@@ -36,6 +36,7 @@ export const detailTexts = {
   totalsDiffer:
     "O total do pedido é o valor aceito pelo ERP, que difere do total salvo no portal.",
   items: "Itens",
+  itemsRegion: "Itens do pedido",
   history: "Histórico de status",
   noHistory: "Este pedido ainda não tem histórico de status.",
 } as const;
