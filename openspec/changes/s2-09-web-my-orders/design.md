@@ -72,6 +72,12 @@ Current state that shapes the approach:
 - **Rationale:** the default client settings repeat every failure, a `404` included, and pause a query of an offline browser, which would leave "Carregando pedidos…" on screen.
 - **Alternatives rejected:** the client default (`retry: 1`, `networkMode: "online"`); no automatic retry (differs from the other order screens).
 
+### D13: Reading a shown order again
+
+- **Choice:** only `401`, `403` and `404` remove a loaded order. Any other failure of a re-read, a server error or no connection included, keeps it on screen without a notice. The `404` and the refusals are decided on the kept failure of D7, so that the unavailable screen outlasts a re-read, which clears the error of a query without data.
+- **Rationale:** a refusal means the order may no longer be seen; a passing failure does not, and replacing a readable order with an error would lose information.
+- **Alternatives rejected:** a notice about the stale order (not specified; no text was decided); replacing the order with the load failure on any error.
+
 ### D7: Failure block and retry rule
 
 - **Choice:** the orders feature gets its own failure block and kept-failure rule with the same behavior as S2-02's `RequestFailure` and `useKeptFailure`: title, reason chosen from the failure kind, "Tentar novamente" kept on screen and focusable with `aria-disabled` while the retry is in flight, activation ignored meanwhile, so no second request is sent; `400` shows the title without a reason text (the shared one is about signing in) and without retry, on the list and on the detail; `401` and `403` are reported to the session check through `useReportSessionRefusal`.

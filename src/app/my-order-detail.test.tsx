@@ -548,6 +548,101 @@ describe("order detail states", () => {
     },
   );
 
+  // Reads the order again, holding the answer until the test releases it.
+  async function readAgainHeld(
+    queryClient: ReturnType<typeof createQueryClient>,
+    requests: URL[],
+  ) {
+    const sent = requests.length;
+    let finished = Promise.resolve();
+    act(() => {
+      finished = queryClient.refetchQueries({ queryKey: ["orders", "mine"] });
+    });
+    await waitFor(() => expect(requests).toHaveLength(sent + 1));
+    // Lets the screen react to the request in flight.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+
+    return () => finished;
+  }
+
+  function expectOnlyUnavailable() {
+    expect(mainText()).toContain(unavailable);
+    expect(mainText()).not.toContain(loadFailure);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expectNoOrderData();
+  }
+
+  // Regression: a re-read clears the error of a query without data.
+  it("stays unavailable while a missing order is read again", async () => {
+    const gate = Promise.withResolvers<void>();
+    const requests = simulateOrder(sentDetail, async (attempt) => {
+      if (attempt > 1) await gate.promise;
+
+      return problem(404);
+    });
+    const { queryClient } = openAt(pathOf(sentDetail.id));
+    await expectText(unavailable);
+
+    const finished = await readAgainHeld(queryClient, requests);
+
+    expectOnlyUnavailable();
+    gate.resolve();
+    await act(finished);
+    expectOnlyUnavailable();
+  });
+
+  it("stays unavailable while a removed order is read again", async () => {
+    const gate = Promise.withResolvers<void>();
+    const requests = simulateOrder(sentDetail, async (attempt) => {
+      if (attempt === 1) return undefined;
+
+      if (attempt > 2) await gate.promise;
+
+      return problem(404);
+    });
+    const { queryClient } = openAt(pathOf(sentDetail.id));
+    await expectLoaded(sentDetail);
+    await act(() =>
+      queryClient.refetchQueries({ queryKey: ["orders", "mine"] }),
+    );
+    await expectText(unavailable);
+
+    const finished = await readAgainHeld(queryClient, requests);
+
+    expectOnlyUnavailable();
+    gate.resolve();
+    await act(finished);
+    expectOnlyUnavailable();
+  });
+
+  // Characterization: written after the code, it records the decision that
+  // only 401, 403 and 404 remove a loaded order.
+  it.each([
+    ["a server error", () => problem(500), true],
+    ["a lost connection offline", () => HttpResponse.error(), false],
+  ])(
+    "keeps a loaded order without notice when read again gets %s",
+    async (_failure, respond, online) => {
+      const requests = simulateOrder(sentDetail, (attempt) =>
+        attempt > 1 ? respond() : undefined,
+      );
+      const { queryClient } = openAt(pathOf(sentDetail.id));
+      await expectLoaded(sentDetail);
+      onlineManager.setOnline(online);
+
+      await act(() =>
+        queryClient.refetchQueries({ queryKey: ["orders", "mine"] }),
+      );
+
+      // The read and its one automatic repetition.
+      expect(requests).toHaveLength(3);
+      expect(mainText()).toContain(sentDetail.customer.name);
+      expect(screen.getByRole("table")).toHaveTextContent("Sample Soap");
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+      expect(mainText()).not.toContain(loadFailure);
+    },
+  );
+
   it.each(["FINANCE", "ADMIN"])(
     "refuses an order to %s without a request, whatever the ID",
     async (role) => {

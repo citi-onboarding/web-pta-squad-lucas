@@ -247,7 +247,7 @@ The detail SHALL show the status history as an ordered list in the server order,
 
 ### Requirement: Order detail states and unavailable order
 
-While the detail loads, it SHALL announce "Carregando pedido…". A `404` SHALL show "Este pedido está indisponível ou você não tem acesso a ele." and a "Voltar aos pedidos" link, identical for a missing order and an order of another user, and no order data. An `:id` that is not a UUID SHALL show the same unavailable screen without sending a request. Any other failure SHALL show "Não foi possível carregar o pedido.", the reason of the failure and "Tentar novamente", with the same retry rules as the list. As in the list, a refused request (`400`) SHALL show "Não foi possível carregar o pedido." without "Tentar novamente". A `401` or `403` SHALL make the application check the session again and SHALL show no order data.
+While the detail loads, it SHALL announce "Carregando pedido…". A `404` SHALL show "Este pedido está indisponível ou você não tem acesso a ele." and a "Voltar aos pedidos" link, identical for a missing order and an order of another user, and no order data. An `:id` that is not a UUID SHALL show the same unavailable screen without sending a request. Any other failure SHALL show "Não foi possível carregar o pedido.", the reason of the failure and "Tentar novamente", with the same retry rules as the list. As in the list, a refused request (`400`) SHALL show "Não foi possível carregar o pedido." without "Tentar novamente". A `401` or `403` SHALL make the application check the session again and SHALL show no order data. When an order already shown is read again, only `401`, `403` and `404` SHALL remove it: after any other failure, a server error or no connection included, the order SHALL stay on screen without a notice. A missing order that is read again SHALL keep the unavailable screen while the request is in flight.
 
 #### Scenario: Loading the detail
 
@@ -268,6 +268,21 @@ While the detail loads, it SHALL announce "Carregando pedido…". A `404` SHALL 
 
 - **WHEN** the server answers the detail with `400`
 - **THEN** "Não foi possível carregar o pedido." is shown without "Tentar novamente", and the request is sent once
+
+#### Scenario: Loaded order refused when read again
+
+- **WHEN** an order on screen is read again and the server answers `403` or `404`
+- **THEN** no order data stays on screen
+
+#### Scenario: Loaded order kept after another failure
+
+- **WHEN** an order on screen is read again and fails with a server error, or without a connection
+- **THEN** the order stays on screen and no failure notice is shown
+
+#### Scenario: Missing order read again
+
+- **WHEN** the unavailable screen of a `404` is shown and the order is read again
+- **THEN** the unavailable screen stays, and the load failure is never shown
 
 #### Scenario: Detail load failure
 

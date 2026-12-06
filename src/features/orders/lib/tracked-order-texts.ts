@@ -23,6 +23,39 @@ export const filterTexts = {
   clear: "Limpar filtros",
 } as const;
 
+export const detailTexts = {
+  back: "Voltar aos pedidos",
+  loading: "Carregando pedido…",
+  loadFailed: "Não foi possível carregar o pedido.",
+  unavailable: "Este pedido está indisponível ou você não tem acesso a ele.",
+  summary: "Resumo",
+  createdAt: "Criado em",
+  erpNumber: "Número no ERP",
+  total: "Total do pedido",
+  savedTotal: "Total salvo no portal",
+  totalsDiffer:
+    "O total do pedido é o valor aceito pelo ERP, que difere do total salvo no portal.",
+  items: "Itens",
+  history: "Histórico de status",
+  noHistory: "Este pedido ainda não tem histórico de status.",
+} as const;
+
+export const itemColumnTitles = [
+  "Código",
+  "Produto",
+  "Quantidade",
+  "Preço unitário",
+  "Subtotal",
+] as const;
+
+export function orderTitle(shortOrderId: string) {
+  return `Pedido ${shortOrderId}`;
+}
+
+export function responsible(name: string) {
+  return `Responsável: ${name}`;
+}
+
 export const failureTexts = {
   noAccess: "Você não tem acesso a esta página",
   retry: "Tentar novamente",

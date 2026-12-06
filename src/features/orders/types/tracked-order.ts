@@ -42,6 +42,7 @@ export const trackedOrderSchema = trackedSummarySchema.extend({
 });
 
 export type TrackedOrderList = z.output<typeof trackedOrderListSchema>;
+export type TrackedOrder = z.output<typeof trackedOrderSchema>;
 export type TrackedOrderFilters = {
   customerId?: string;
   status?: OrderStatus;

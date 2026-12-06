@@ -1,29 +1,37 @@
-import { Link, useParams } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
+import { useParams } from "react-router-dom";
 
+import { identityQueryOptions } from "@/features/auth/queries/identity-query";
 import type { User } from "@/features/auth/types/user";
 import { LastSyncBadge } from "@/features/erp-sync/components/last-sync-badge";
-import { shortId } from "@/features/orders/lib/format";
+import { OrderDetailPage } from "@/features/orders/components/order-detail-page";
 
 import { getApiClient } from "../api-client";
 import { AppShell } from "../layout/app-shell";
 import { tracksOwnOrders } from "../role-access";
 
-// Provisional: the detail and its request arrive with cycle 3.
 export function MyOrderRoute({ user }: { user: User }) {
+  const queryClient = useQueryClient();
+  const apiClient = getApiClient();
   const { id = "" } = useParams();
 
   return (
-    <AppShell banner={<LastSyncBadge apiClient={getApiClient()} />} user={user}>
+    <AppShell banner={<LastSyncBadge apiClient={apiClient} />} user={user}>
       <main className="mx-auto w-full max-w-5xl px-4 py-8">
         {tracksOwnOrders(user.role) ? (
-          <>
-            <Link className="underline" to="/pedidos">
-              Voltar aos pedidos
-            </Link>
-            <h1 className="mt-4 text-2xl font-semibold">
-              {`Pedido ${shortId(id)}`}
-            </h1>
-          </>
+          <OrderDetailPage
+            actor={{ id: user.id, role: user.role }}
+            client={apiClient}
+            // Another user or order starts from nothing.
+            key={`${user.id}:${user.role}:${id}`}
+            // The page guard redirects when the new check finds no session.
+            onSessionRefused={() =>
+              void queryClient.refetchQueries({
+                queryKey: identityQueryOptions(apiClient).queryKey,
+              })
+            }
+            orderId={id}
+          />
         ) : (
           <h1 className="text-2xl font-semibold">
             Você não tem acesso a esta página
