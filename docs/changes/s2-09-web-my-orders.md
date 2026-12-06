@@ -73,7 +73,17 @@ The failing browser test is `review-fixes.spec.ts:114`, "Escape does not close t
 
 Without `--end-of-line auto`, a Windows checkout with `core.autocrlf=true` reports line-ending differences.
 
-The Red, Green and Refactor evidence of each cycle is in the [task list](../../openspec/changes/s2-09-web-my-orders/tasks.md). No manual check against the running backend was done.
+The Red, Green and Refactor evidence of each cycle is in the [task list](../../openspec/changes/s2-09-web-my-orders/tasks.md).
+
+Manual verification on 2026-12-05, with Playwright, against the real back end (branch `S2-09-my-orders`), its PostgreSQL in Docker and the web app, signed in as seller and manager:
+
+- 142 of 142 checks comparing screen and database passed: order of the list, "Carregar mais", status and customer filters, detail items, totals and history with two responsible people, the unavailable screen for another user's and a nonexistent order, and the manager limited to their own orders.
+- The web schemas accepted 4 list pages and 41 details with no issue. No contract error or page exception appeared.
+
+Two caveats:
+
+- The ERP was a local stand-in, so the behavior of the real ERP was not checked.
+- No endpoint produces Crédito bloqueado, Aguardando financeiro, Aprovado or Recusado, so those four statuses were written by SQL.
 
 ## Related artifacts
 
@@ -95,7 +105,7 @@ Known limits:
 - A `400` shows the failure title without a reason text, because the shared text for `400` is about signing in, and offers no retry.
 - The list queries have no five-minute cache expiry (`gcTime: Infinity`), so that a customer option does not disappear. Memory grows with the filter combinations visited until a reload or sign-out.
 - "Voltar aos pedidos" opens the list without filters. The browser's back button keeps them.
-- The screens were checked against a simulated API (MSW and Playwright), not against the running backend.
+- The manual check used a local stand-in for the ERP, and the four finance statuses were written by SQL (see Validations executed).
 
 Follow-ups, both after S2-02 is merged:
 
