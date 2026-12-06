@@ -74,7 +74,7 @@ Current state that shapes the approach:
 
 ### D7: Failure block and retry rule
 
-- **Choice:** the orders feature gets its own failure block and kept-failure rule with the same behavior as S2-02's `RequestFailure` and `useKeptFailure`: title, reason chosen from the failure kind, "Tentar novamente" kept on screen and focusable with `aria-disabled` while the retry is in flight, activation ignored meanwhile, so no second request is sent; `400` shows no retry and its own text; `401` and `403` are reported to the session check through `useReportSessionRefusal`.
+- **Choice:** the orders feature gets its own failure block and kept-failure rule with the same behavior as S2-02's `RequestFailure` and `useKeptFailure`: title, reason chosen from the failure kind, "Tentar novamente" kept on screen and focusable with `aria-disabled` while the retry is in flight, activation ignored meanwhile, so no second request is sent; `400` shows the title without a reason text (the shared one is about signing in) and without retry, on the list and on the detail; `401` and `403` are reported to the session check through `useReportSessionRefusal`.
 - **Rationale:** S2-02 is not in `develop`, and features cannot import each other.
 - **Follow-up:** after S2-02 is merged, promote one failure block and kept-failure rule to `src/shared` and remove the copy (same follow-up as the customer search in D5).
 - **Alternatives rejected:** importing from S2-02 (not merged, and a cross-feature import); promoting to `src/shared` now (conflicts with the open S2-02 pull request); the plain `disabled` retry of the dashboard (drops the focus).

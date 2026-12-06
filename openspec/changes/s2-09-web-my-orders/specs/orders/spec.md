@@ -247,7 +247,7 @@ The detail SHALL show the status history as an ordered list in the server order,
 
 ### Requirement: Order detail states and unavailable order
 
-While the detail loads, it SHALL announce "Carregando pedido…". A `404` SHALL show "Este pedido está indisponível ou você não tem acesso a ele." and a "Voltar aos pedidos" link, identical for a missing order and an order of another user, and no order data. An `:id` that is not a UUID SHALL show the same unavailable screen without sending a request. Any other failure SHALL show "Não foi possível carregar o pedido.", the reason of the failure and "Tentar novamente", with the same retry rules as the list. A `401` or `403` SHALL make the application check the session again and SHALL show no order data.
+While the detail loads, it SHALL announce "Carregando pedido…". A `404` SHALL show "Este pedido está indisponível ou você não tem acesso a ele." and a "Voltar aos pedidos" link, identical for a missing order and an order of another user, and no order data. An `:id` that is not a UUID SHALL show the same unavailable screen without sending a request. Any other failure SHALL show "Não foi possível carregar o pedido.", the reason of the failure and "Tentar novamente", with the same retry rules as the list. As in the list, a refused request (`400`) SHALL show "Não foi possível carregar o pedido." without "Tentar novamente". A `401` or `403` SHALL make the application check the session again and SHALL show no order data.
 
 #### Scenario: Loading the detail
 
@@ -263,6 +263,11 @@ While the detail loads, it SHALL announce "Carregando pedido…". A `404` SHALL 
 
 - **WHEN** the user opens `/pedidos/abc`
 - **THEN** the unavailable screen is shown and no order request is sent
+
+#### Scenario: Refused detail request
+
+- **WHEN** the server answers the detail with `400`
+- **THEN** "Não foi possível carregar o pedido." is shown without "Tentar novamente", and the request is sent once
 
 #### Scenario: Detail load failure
 
