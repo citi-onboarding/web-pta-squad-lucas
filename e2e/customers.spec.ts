@@ -1,0 +1,248 @@
+// Change s2-02-web-customer-search: search and card in a real browser, with the
+// API stubbed. Customers and amounts are invented.
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
+import { waitForSettledAnimations } from "./support/settled-animations";
+import {
+  appearances,
+  chooseAppearance,
+  expectAppearance,
+} from "./support/appearance";
+
+const customerId = "00000000-0000-4000-8000-000000000001";
+const name = "Construtora Maracatu Ltda";
+const fieldName = "Buscar cliente por nome, código ou CNPJ";
+
+const summary = {
+  id: customerId,
+  erpId: "C0001",
+  name,
+  cnpj: "61636375000137",
+  city: "Recife",
+  state: "PE",
+  segment: "Construção",
+  status: "ACTIVE",
+  seller: {
+    id: "11111111-1111-4111-8111-111111111111",
+    name: "Patrícia Lins",
+  },
+};
+
+const card = {
+  ...summary,
+  erpSellerName: "PATRICIA LINS",
+  credit: {
+    limitCents: 1_000_000,
+    openCents: 300_000,
+    overdueCents: 200_000,
+    availableCents: 500_000,
+  },
+  overdueReceivables: [
+    {
+      erpId: 101,
+      installment: "1/3",
+      amountCents: 200_000,
+      dueDate: "2026-11-04",
+      daysOverdue: 30,
+    },
+  ],
+  newOrder: { allowed: true, reason: null as string | null },
+  risk: null,
+};
+
+async function mockApi(page: Page, { role = "SELLER", cardStatus = 200 } = {}) {
+  await page.route("**/api/v1/**", async (route) => {
+    const { pathname } = new URL(route.request().url());
+    const headers = {
+      "access-control-allow-origin": new URL(page.url()).origin,
+      "access-control-allow-credentials": "true",
+      "access-control-allow-headers": "content-type",
+    };
+    const answer = (json: unknown, status = 200) =>
+      route.fulfill({ status, headers, json });
+
+    if (pathname.endsWith("/auth/me")) {
+      return answer({
+        id: "3f0c8a52-6d1e-4b7a-9c43-2a5e8f1b7d90",
+        name: "Test User",
+        email: "user@example.com",
+        role,
+        erpSellerName: role === "SELLER" ? "TEST SELLER" : null,
+      });
+    }
+
+    if (pathname.endsWith("/sync/status")) {
+      return answer({
+        lastSuccessfulSyncAt: "2026-11-27T17:05:00.000Z",
+        running: false,
+        erpAvailable: true,
+      });
+    }
+
+    if (pathname.endsWith("/api/v1/customers")) {
+      return answer({ customers: [summary] });
+    }
+
+    if (pathname.endsWith(`/customers/${customerId}`)) {
+      if (cardStatus !== 200) {
+        return answer({ status: cardStatus }, cardStatus);
+      }
+
+      return answer(
+        role === "FINANCE"
+          ? {
+              ...card,
+              newOrder: { allowed: false, reason: "role-cannot-order" },
+            }
+          : card,
+      );
+    }
+
+    if (pathname.endsWith("/orders")) {
+      return answer({ orders: [] });
+    }
+
+    return answer({ status: 404 }, 404);
+  });
+}
+
+async function expectAccessible(page: Page) {
+  await waitForSettledAnimations(page);
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    .analyze();
+
+  expect(violations).toEqual([]);
+}
+
+async function openCardFromSearch(page: Page) {
+  await page.goto("/clientes");
+  await page.getByRole("searchbox", { name: fieldName }).fill("maracatu");
+  await page.getByRole("link", { name }).click();
+  await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+}
+
+// Presses Tab until the element has the focus.
+async function tabTo(page: Page, target: Locator) {
+  await expect(target).toBeVisible();
+
+  for (let step = 0; step < 25; step += 1) {
+    await page.keyboard.press("Tab");
+
+    if (await target.evaluate((node) => node === document.activeElement)) {
+      return;
+    }
+  }
+
+  await expect(target).toBeFocused();
+}
+
+test("a seller searches, reads the card and starts an order", async ({
+  page,
+}) => {
+  await mockApi(page);
+  await openCardFromSearch(page);
+
+  await expect(page.getByText("R$ 5.000,00")).toBeVisible();
+  await expect(page.getByRole("cell", { name: "04/11/2026" })).toBeVisible();
+  await page.getByRole("link", { name: "Novo pedido" }).click();
+
+  await expect(page).toHaveURL(`/pedidos/novo?clienteId=${customerId}`);
+  await expect(
+    page.getByRole("heading", { name: "Rascunhos do cliente" }),
+  ).toBeVisible();
+});
+
+test("a manager sees the seller and goes back to the same search", async ({
+  page,
+}) => {
+  await mockApi(page, { role: "MANAGER" });
+  await openCardFromSearch(page);
+  await expect(page.getByText("Patrícia Lins")).toBeVisible();
+
+  await page.getByRole("link", { name: "Voltar à busca" }).click();
+
+  await expect(page).toHaveURL("/clientes?q=maracatu");
+  await expect(page.getByRole("searchbox", { name: fieldName })).toHaveValue(
+    "maracatu",
+  );
+  await expect(page.getByRole("cell", { name: "Patrícia Lins" })).toBeVisible();
+});
+
+test("finance reads the card but cannot start an order", async ({ page }) => {
+  await mockApi(page, { role: "FINANCE" });
+  await openCardFromSearch(page);
+
+  const control = page.getByRole("button", { name: "Novo pedido" });
+  await expect(control).toHaveAttribute("aria-disabled", "true");
+  await expect(control).toHaveAccessibleDescription(
+    "Pedido indisponível: o financeiro não monta pedidos.",
+  );
+  // Playwright treats aria-disabled as disabled, so the click is forced.
+  await control.click({ force: true });
+  await expect(page).toHaveURL(`/clientes/${customerId}`);
+});
+
+test("the search and the order action work by keyboard alone", async ({
+  page,
+}) => {
+  await mockApi(page);
+  await page.goto("/clientes");
+
+  await tabTo(page, page.getByRole("searchbox", { name: fieldName }));
+  await page.keyboard.type("maracatu");
+  await page.keyboard.press("Enter");
+  await tabTo(page, page.getByRole("link", { name }));
+  await page.keyboard.press("Enter");
+  await tabTo(page, page.getByRole("link", { name: "Novo pedido" }));
+  await page.keyboard.press("Enter");
+
+  await expect(page).toHaveURL(`/pedidos/novo?clienteId=${customerId}`);
+});
+
+test("a customer that is not found offers the way back", async ({ page }) => {
+  await mockApi(page, { cardStatus: 404 });
+  await page.goto(`/clientes/${customerId}`);
+
+  await expect(page.getByText("Cliente não encontrado.")).toBeVisible();
+  await expectAccessible(page);
+  await page.getByRole("link", { name: "Voltar à busca" }).click();
+  await expect(page).toHaveURL("/clientes");
+});
+
+for (const appearance of appearances)
+  for (const width of [1280, 390]) {
+    test.describe(`at ${width} px, ${appearance}`, () => {
+      test.use({ viewport: { width, height: 844 } });
+
+      test("the search and the card fit and have no axe violation", async ({
+        page,
+      }) => {
+        await chooseAppearance(page, appearance);
+        await mockApi(page, { role: "MANAGER" });
+        const expectNoSideScroll = async () =>
+          expect(
+            await page.evaluate(
+              () =>
+                document.documentElement.scrollWidth -
+                document.documentElement.clientWidth,
+            ),
+          ).toBe(0);
+
+        await page.goto("/clientes?q=maracatu");
+        await expect(page.getByRole("link", { name })).toBeVisible();
+        await expectAppearance(page, appearance);
+        await expectNoSideScroll();
+        await expectAccessible(page);
+
+        await page.getByRole("link", { name }).click();
+        await expect(
+          page.getByRole("heading", { level: 1, name }),
+        ).toBeVisible();
+        await expect(page.getByRole("table")).toBeVisible();
+        await expectNoSideScroll();
+        await expectAccessible(page);
+      });
+    });
+  }

@@ -5,6 +5,7 @@ import { RouterProvider } from "react-router-dom";
 
 import { createQueryClient } from "@/shared/lib/query/create-query-client";
 
+import { ConnectionTransitionProvider } from "./connection-transition";
 import { router } from "./router";
 
 export function AppProviders() {
@@ -12,7 +13,9 @@ export function AppProviders() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
+      <ConnectionTransitionProvider>
+        <RouterProvider router={router} />
+      </ConnectionTransitionProvider>
       {import.meta.env.DEV ? (
         <ReactQueryDevtools initialIsOpen={false} />
       ) : null}

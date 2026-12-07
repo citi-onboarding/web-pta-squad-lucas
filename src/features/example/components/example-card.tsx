@@ -6,7 +6,7 @@ type ExampleCardProps = {
 
 export function ExampleCard({ example }: ExampleCardProps) {
   return (
-    <article className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-950">
+    <article className="bg-surface-card rounded-2xl border border-zinc-200 p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-950">
       <p className="text-sm font-medium text-blue-600 dark:text-blue-400">
         Removable example feature
       </p>
