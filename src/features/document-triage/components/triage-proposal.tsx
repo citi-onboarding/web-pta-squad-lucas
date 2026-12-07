@@ -2,7 +2,10 @@ import { useId } from "react";
 
 import { classificationLabels } from "../lib/classification-labels";
 import { formatCnpj } from "../lib/format-cnpj";
+import type { ReviewState } from "../lib/order-review";
 import type { TriageResult } from "../types/triage";
+import { OrderReview } from "./order-review";
+import type { OpenRequest } from "./order-review";
 
 const stepLabels = {
   read: "Leitura",
@@ -163,11 +166,26 @@ function footerText(
   return "Cliente: sem correspondência.";
 }
 
+type ProposalProps = ChoiceProps & {
+  result: TriageResult;
+  className?: string;
+  reviewState: ReviewState;
+  onReviewStateChange: (state: ReviewState) => void;
+  onOpenDraft: (request: OpenRequest) => void;
+  isOpeningDraft: boolean;
+  openDraftFailure: string | null;
+};
+
 export function TriageProposal({
   result,
   className = "",
+  reviewState,
+  onReviewStateChange,
+  onOpenDraft,
+  isOpeningDraft,
+  openDraftFailure,
   ...choice
-}: ChoiceProps & { result: TriageResult; className?: string }) {
+}: ProposalProps) {
   return (
     <section
       aria-label="Proposta de triagem"
@@ -195,6 +213,19 @@ export function TriageProposal({
         <h3 className={sectionTitle}>Cliente</h3>
         <CustomerOutcome decision={result.customer} {...choice} />
       </div>
+
+      {result.classification === "order" && result.orderProposal ? (
+        <OrderReview
+          chosenCustomerId={choice.chosenId ?? null}
+          customer={result.customer}
+          isOpening={isOpeningDraft}
+          onOpen={onOpenDraft}
+          onStateChange={onReviewStateChange}
+          openFailure={openDraftFailure}
+          proposal={result.orderProposal}
+          state={reviewState}
+        />
+      ) : null}
 
       <div className={section}>
         <h3 className={sectionTitle}>Pontos de atenção</h3>

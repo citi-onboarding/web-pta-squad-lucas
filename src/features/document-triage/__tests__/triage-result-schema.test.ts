@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { triageResultSchema } from "../types/triage";
 import { customer, triageResult } from "./fixtures";
+import { customerCheck, item, orderProposal } from "./order-fixtures";
 
 function customers(count: number) {
   return Array.from({ length: count }, (_, index) => customer(index + 1));
@@ -13,7 +14,10 @@ function accepts(value: unknown) {
 
 describe("triageResultSchema", () => {
   it("parses a published triage result unchanged", () => {
-    expect(triageResultSchema.parse(triageResult)).toEqual(triageResult);
+    expect(triageResultSchema.parse(triageResult)).toEqual({
+      ...triageResult,
+      orderProposal: null,
+    });
   });
 
   it.each(["order", "contract", "other"])(
@@ -122,6 +126,111 @@ describe("triageResultSchema", () => {
   it("ignores an unknown extra field instead of rejecting the result", () => {
     expect(
       triageResultSchema.parse({ ...triageResult, extra: "ignored" }),
-    ).toEqual(triageResult);
+    ).toEqual({ ...triageResult, orderProposal: null });
+  });
+});
+
+describe("triageResultSchema orderProposal", () => {
+  const withProposal = (value: unknown) => ({
+    ...triageResult,
+    orderProposal: value,
+  });
+
+  it("parses a published order proposal unchanged", () => {
+    const result = withProposal(orderProposal);
+
+    expect(triageResultSchema.parse(result)).toEqual(result);
+  });
+
+  it("accepts a null order proposal", () => {
+    expect(
+      triageResultSchema.parse(withProposal(null)).orderProposal,
+    ).toBeNull();
+  });
+
+  it("rejects an item with a negative quantity", () => {
+    const invalid = {
+      ...orderProposal,
+      items: [item("P00014", -1, [0])],
+    };
+
+    expect(accepts(withProposal(invalid))).toBe(false);
+  });
+
+  it("rejects a line status outside the published list", () => {
+    const invalid = {
+      ...orderProposal,
+      lines: orderProposal.lines.map((line) => ({
+        ...line,
+        status: "guessed",
+      })),
+    };
+
+    expect(accepts(withProposal(invalid))).toBe(false);
+  });
+
+  it("rejects an alert code outside the published list", () => {
+    const invalid = {
+      ...orderProposal,
+      alerts: [{ code: "invented", customerId: null, lineIndex: 0 }],
+    };
+
+    expect(accepts(withProposal(invalid))).toBe(false);
+  });
+
+  it("accepts the alerts that name a customer or a line", () => {
+    const valid = {
+      ...orderProposal,
+      customerChecks: [customerCheck("customer-1", { overdueCount: 1 })],
+      alerts: [
+        {
+          code: "overdue_receivables",
+          customerId: "customer-1",
+          lineIndex: null,
+        },
+        { code: "price_differs", customerId: null, lineIndex: 0 },
+      ],
+    };
+
+    expect(accepts(withProposal(valid))).toBe(true);
+  });
+
+  it("reads a missing order proposal as null", () => {
+    expect(triageResultSchema.parse(triageResult).orderProposal).toBeNull();
+  });
+
+  it("rejects a confirmed customer missing from the customer checks", () => {
+    const invalid = { ...orderProposal, customerChecks: [] };
+
+    expect(accepts(withProposal(invalid))).toBe(false);
+  });
+
+  it("rejects a customer option missing from the customer checks", () => {
+    const result = {
+      ...triageResult,
+      customer: {
+        outcome: "needs_choice",
+        match: null,
+        options: customers(2),
+      },
+      orderProposal: {
+        ...orderProposal,
+        customerChecks: [customerCheck("customer-1")],
+      },
+    };
+
+    expect(accepts(result)).toBe(false);
+    expect(
+      accepts({
+        ...result,
+        orderProposal: {
+          ...orderProposal,
+          customerChecks: [
+            customerCheck("customer-1"),
+            customerCheck("customer-2"),
+          ],
+        },
+      }),
+    ).toBe(true);
   });
 });

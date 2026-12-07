@@ -1,5 +1,5 @@
 import { useMutation } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { FormEvent } from "react";
 
@@ -9,7 +9,12 @@ import { ApiError } from "@/shared/lib/api/errors";
 
 import { checkFile } from "../lib/check-file";
 import { getFailureMessage } from "../lib/failure-message";
+import { getOpenDraftFailure } from "../lib/open-draft-failure";
+import { emptyReviewState } from "../lib/order-review";
+import { openDraftMutationOptions } from "../queries/open-draft-mutation";
 import { triageMutationOptions } from "../queries/triage-mutation";
+import type { PendingLine } from "../types/triage";
+import type { OpenRequest } from "./order-review";
 import { TriageDocument } from "./triage-document";
 import { TriageFilePicker } from "./triage-file-picker";
 import { TriageProcessing } from "./triage-processing";
@@ -21,13 +26,19 @@ const SETTLE_MS = 700;
 
 const reducedMotion = "(prefers-reduced-motion: reduce)";
 
-type TriageScreenProps = {
+export type TriageScreenProps = {
   apiClient: ApiClient;
   // Lets the application check the session again when the triage is refused.
   onUnauthorized: () => void;
+  // The application opens the order builder; the screen only reports the draft.
+  onDraftOpened: (orderId: string, pendingLines: PendingLine[]) => void;
 };
 
-export function TriageScreen({ apiClient, onUnauthorized }: TriageScreenProps) {
+export function TriageScreen({
+  apiClient,
+  onUnauthorized,
+  onDraftOpened,
+}: TriageScreenProps) {
   const [file, setFile] = useState<File>();
   // A refused file is explained only once the person asks to send it.
   const [isRefusalShown, setIsRefusalShown] = useState(false);
@@ -35,6 +46,8 @@ export function TriageScreen({ apiClient, onUnauthorized }: TriageScreenProps) {
   const [chosenId, setChosenId] = useState<string>();
   // The temporary address of the shown PDF, for opening it in another tab.
   const [viewUrl, setViewUrl] = useState<string>();
+  // The product choices and sum confirmations also stay on screen only.
+  const [reviewState, setReviewState] = useState(emptyReviewState);
   const { mutate, reset, data, error, isPending } = useMutation({
     ...triageMutationOptions(apiClient),
     onError: (failure) => {
@@ -43,6 +56,43 @@ export function TriageScreen({ apiClient, onUnauthorized }: TriageScreenProps) {
       }
     },
   });
+
+  const opening = useMutation({
+    ...openDraftMutationOptions(apiClient),
+    onError: (failure) => {
+      if (failure instanceof ApiError && failure.status === 401) {
+        onUnauthorized();
+      }
+    },
+  });
+  // One draft id per review, kept while the person retries after a failure.
+  const draftId = useRef<string | null>(null);
+  const openingNow = useRef(false);
+
+  function openDraft({ customerId, items, pendingLines }: OpenRequest) {
+    if (openingNow.current) {
+      return;
+    }
+
+    openingNow.current = true;
+    draftId.current ??= crypto.randomUUID();
+    opening.mutate(
+      { draftId: draftId.current, customerId, items },
+      {
+        onSuccess: ({ id }) => onDraftOpened(id, pendingLines),
+        onSettled: () => {
+          openingNow.current = false;
+        },
+      },
+    );
+  }
+
+  function resetReview() {
+    setChosenId(undefined);
+    setReviewState(emptyReviewState);
+    draftId.current = null;
+    opening.reset();
+  }
 
   // The answer whose review is already on screen.
   const [revealed, setRevealed] = useState<typeof data>();
@@ -84,7 +134,7 @@ export function TriageScreen({ apiClient, onUnauthorized }: TriageScreenProps) {
         : undefined,
     );
     setIsRefusalShown(false);
-    setChosenId(undefined);
+    resetReview();
     reset();
   }
 
@@ -104,7 +154,7 @@ export function TriageScreen({ apiClient, onUnauthorized }: TriageScreenProps) {
     if (fileProblem) {
       setIsRefusalShown(true);
     } else {
-      setChosenId(undefined);
+      resetReview();
       mutate(file);
     }
   }
@@ -279,8 +329,15 @@ export function TriageScreen({ apiClient, onUnauthorized }: TriageScreenProps) {
           <TriageProposal
             chosenId={chosenId}
             className="triage-vt-info order-3 lg:order-none lg:col-start-2 lg:row-start-2"
+            isOpeningDraft={opening.isPending}
             onChoose={setChosenId}
+            onOpenDraft={openDraft}
+            onReviewStateChange={setReviewState}
+            openDraftFailure={
+              opening.error ? getOpenDraftFailure(opening.error) : null
+            }
             result={data}
+            reviewState={reviewState}
           />
         ) : null}
         {shownFile && !isProcessing ? (
