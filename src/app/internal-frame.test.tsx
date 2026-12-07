@@ -16,12 +16,33 @@ import {
 
 const underConstruction = "Em construção";
 const explanation = "Esta tela ainda não faz parte da entrega atual.";
-const erpStatus = "Sincronizado com o ERP em 27/11/2026 14:05";
+const erpStatus =
+  /^(ERP sincronizado em|Sincronizado com o ERP em) 27\/11\/2026 14:05$/;
 
 const signInAs = (role: string) =>
   handleIdentity(() => HttpResponse.json(buildUser(role)));
 
 const menu = () => screen.findByRole("navigation", { name: "Menu principal" });
+
+async function expectStatusInHeader() {
+  await screen.findAllByText(erpStatus);
+  const announcements = screen
+    .getAllByRole("status")
+    .filter(
+      (element) =>
+        erpStatus.test(element.textContent ?? "") &&
+        !element.closest('section[aria-label="Integração com o ERP"]'),
+    );
+  expect(announcements).toHaveLength(1);
+  const header = announcements[0]?.closest(".shell-header");
+  expect(
+    header,
+    "the ERP announcement belongs to the workspace header",
+  ).not.toBeNull();
+  expect(header).toBeDefined();
+  expect(header?.children).toHaveLength(1);
+  expect(header?.querySelector("nav, h1, h2, hr, [role=separator]")).toBeNull();
+}
 
 describe("internal page frame", () => {
   it.each([
@@ -71,6 +92,7 @@ describe("internal page frame", () => {
       ).toBeInTheDocument();
       expect(screen.getByText("Test User")).toBeInTheDocument();
       expect(screen.getByText(title, { selector: "span" })).toBeInTheDocument();
+      await expectStatusInHeader();
     },
   );
 
@@ -82,6 +104,7 @@ describe("internal page frame", () => {
       await screen.findByText("Você não tem acesso a esta página"),
     ).toBeInTheDocument();
     expect(await menu()).toBeInTheDocument();
+    await expectStatusInHeader();
     expect(screen.getByRole("img", { name: "DistriLux" })).toBeInTheDocument();
   });
 
@@ -113,7 +136,7 @@ describe("internal page frame", () => {
       ).toBeInTheDocument();
       expect(screen.getByText(underConstruction)).toBeInTheDocument();
       expect(screen.getByText(explanation)).toBeInTheDocument();
-      expect(await screen.findByText(erpStatus)).toBeInTheDocument();
+      await expectStatusInHeader();
     },
   );
 
@@ -127,7 +150,7 @@ describe("internal page frame", () => {
       }),
     ).toBeInTheDocument();
     expect(screen.queryByText(underConstruction)).not.toBeInTheDocument();
-    expect(await screen.findByText(erpStatus)).toBeInTheDocument();
+    await expectStatusInHeader();
   });
 
   // Regression coverage: the features keep working inside the frame.
@@ -141,7 +164,7 @@ describe("internal page frame", () => {
     {
       role: "MANAGER",
       path: "/contratos",
-      heading: "Contratos de fornecimento",
+      heading: "Contratos e avisos",
       endpoint: "api/v1/contracts",
     },
     {
@@ -170,7 +193,7 @@ describe("internal page frame", () => {
       ).toBeInTheDocument();
       await expect.poll(() => requests.length).toBeGreaterThan(0);
       expect(screen.queryByText(underConstruction)).not.toBeInTheDocument();
-      expect(await screen.findByText(erpStatus)).toBeInTheDocument();
+      await expectStatusInHeader();
     },
   );
 });

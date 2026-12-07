@@ -9,7 +9,7 @@ import { failureTexts } from "@/features/orders/lib/tracked-order-texts";
 
 import { getApiClient } from "../api-client";
 import { AppShell } from "../layout/app-shell";
-import { tracksOwnOrders } from "../role-access";
+import { syncPage, tracksOwnOrders } from "../role-access";
 
 export function MyOrderRoute({ user }: { user: User }) {
   const queryClient = useQueryClient();
@@ -17,7 +17,12 @@ export function MyOrderRoute({ user }: { user: User }) {
   const { id = "" } = useParams();
 
   return (
-    <AppShell banner={<LastSyncBadge apiClient={apiClient} />} user={user}>
+    <AppShell
+      status={
+        <LastSyncBadge apiClient={apiClient} detailsHref={syncPage(user)} />
+      }
+      user={user}
+    >
       <main className="mx-auto w-full max-w-5xl px-4 py-8">
         {tracksOwnOrders(user.role) ? (
           <OrderDetailPage

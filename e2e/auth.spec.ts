@@ -292,9 +292,8 @@ for (const colorScheme of ["light", "dark"] as const) {
       await page.goto("/usuarios");
 
       await expect(page.getByRole("alert")).toContainText(
-        "Não foi possível verificar sua sessão.",
+        "Não conseguimos verificar sua sessão. Tente novamente em alguns instantes.",
       );
-      await expect(page.getByRole("alert")).toContainText(serverReason);
       await expectWithinViewport(
         page.getByRole("button", { name: "Tentar novamente" }),
       );

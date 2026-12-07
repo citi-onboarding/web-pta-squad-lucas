@@ -1,0 +1,31 @@
+/* One amber indicator under the open tab, moving between them. */
+.tab-bar-indicator {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--w);
+  height: 2px;
+  border-radius: 1px;
+  background: var(--color-brand-amber);
+  pointer-events: none;
+  transform: translate(var(--x), var(--y));
+}
+
+.tab-bar-indicator[data-moves="true"] {
+  transition:
+    transform 200ms ease-out,
+    width 200ms ease-out;
+}
+
+/* The colour follows the indicator. The weight changes at once: animating it
+   would resize the tab while the indicator is still measuring it. */
+.tab-bar-tab {
+  transition: color 200ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tab-bar-indicator[data-moves="true"],
+  .tab-bar-tab {
+    transition: none;
+  }
+}
