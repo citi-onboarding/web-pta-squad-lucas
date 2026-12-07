@@ -20,7 +20,7 @@ The document-triage feature sends the PDF, validates the answer with Zod (`types
 
 ### D3. One mutation for create and items
 
-A TanStack mutation runs create then items in sequence. The draft id comes from `crypto.randomUUID()` once per review and is kept in a ref, like the builder's draft selector, so a retry is a replay on the backend. The mutation's pending state drives "Abrindo…" with a minimum visible duration, following the project rule for action feedback.
+A TanStack mutation runs create then items in sequence. The draft id comes from `crypto.randomUUID()` once per review and is kept in a ref, like the builder's draft selector, so a retry is a replay on the backend. The mutation's pending state drives "Abrindo…" with a minimum visible duration, following the project rule for action feedback, except with reduced motion. The id is kept with the customer it was made for and renews when the customer changes, because the backend answers `409` to the same id with another customer. A refused session (`401`) shows no failure message. The file choice and "Reanalisar" stay disabled while the draft opens, so a new review cannot start under a running request.
 
 ### D4. Pending lines through navigation state
 

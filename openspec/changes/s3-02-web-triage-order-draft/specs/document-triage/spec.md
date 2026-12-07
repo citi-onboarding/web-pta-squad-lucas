@@ -57,7 +57,7 @@ The triage answer SHALL be accepted only when `orderProposal` is `null` or match
 
 ### Requirement: Draft review of an order
 
-When the classification is `order` and `orderProposal` is present, the result SHALL show a section "Rascunho do pedido" listing every line in order with its excerpt, as text, the written description, quantity, unit, and price, and its status: "Ligado ao catálogo" (`linked`), "Escolha o produto" (`needs_choice`), "Sem produto no catálogo" (`not_found`), "Produto inativo" (`inactive_product`), "Unidade diferente" (`unit_mismatch`), or "Quantidade não lida" (`invalid_quantity`). A linked line SHALL show its product code, description, unit, ERP price in reais, and quantity. The review SHALL state that the agent only proposes, that nothing was saved, and that the order is sent to the ERP only from the order builder. Other classifications SHALL show no draft review.
+When the classification is `order` and `orderProposal` is present, the result SHALL show a section "Rascunho do pedido" listing every line in order with its excerpt, as text, the written description, quantity, unit, and price, and its status: "Ligado ao catálogo" (`linked`), "Escolha o produto" (`needs_choice`), "Sem produto no catálogo" (`not_found`), "Produto inativo" (`inactive_product`), "Unidade diferente" (`unit_mismatch`), or "Quantidade não lida" (`invalid_quantity`). A linked line SHALL show its product code, description, unit, ERP price in reais, and quantity. The review SHALL state that the agent only proposes, that nothing was saved, and that the order is sent to the ERP only from the order builder. With no line in the draft, the review SHALL say "Nenhum item ligado ao catálogo.". Other classifications SHALL show no draft review.
 
 #### Scenario: Linked line
 
@@ -73,6 +73,11 @@ When the classification is `order` and `orderProposal` is present, the result SH
 
 - **WHEN** an excerpt contains HTML markup
 - **THEN** the markup is shown as plain text
+
+#### Scenario: No item linked
+
+- **WHEN** no line is in the draft
+- **THEN** "Nenhum item ligado ao catálogo." is shown in the list of draft items
 
 #### Scenario: Contract shows no draft review
 
@@ -153,7 +158,7 @@ The draft items SHALL hold each product once, in the order of its first line, wi
 
 ### Requirement: Opening the draft in the order builder
 
-The draft review SHALL offer "Abrir na montagem". It SHALL be available only when the customer is confirmed or chosen, that customer's check has status `ACTIVE`, and every sum is confirmed; otherwise the review SHALL say only the first missing condition, in this order: "Escolha o cliente.", "Cliente não encontrado: inclua o pedido pela montagem.", "Cliente não ativo: o pedido não pode ser criado.", "Confirme as somas dos produtos repetidos.". Activating it SHALL create the draft for that customer with a new draft id, send the reviewed items (product and quantity) when there is at least one, and open `/pedidos/{id}/editar`. While it runs, the button SHALL show "Abrindo…", stay disabled, and keep that state for at least one animation cycle. It SHALL NOT send anything to the ERP. On failure the review SHALL stay, show a message, and a retry SHALL reuse the same draft id: "O cliente não está ativo. O rascunho não foi criado." for an inactive customer (`409`), "Um produto não está mais ativo. Analise o documento de novo." for an invalid product (`400`), the existing session handling for `401`, and "Não foi possível abrir o rascunho. Tente novamente." otherwise.
+The draft review SHALL offer "Abrir na montagem". It SHALL be available only when the customer is confirmed or chosen, that customer's check has status `ACTIVE`, and every sum is confirmed; otherwise the review SHALL say only the first missing condition, in this order: "Escolha o cliente.", "Cliente não encontrado: inclua o pedido pela montagem.", "Cliente não ativo: o pedido não pode ser criado.", "Confirme as somas dos produtos repetidos.". Activating it SHALL create the draft for that customer with a new draft id, send the reviewed items (product and quantity) when there is at least one, and open `/pedidos/{id}/editar`. While it runs, the button SHALL show "Abrindo…", stay disabled, and keep that state for at least one animation cycle. It SHALL NOT send anything to the ERP. On failure the review SHALL stay, show a message, and a retry SHALL reuse the same draft id: "O cliente não está ativo. O rascunho não foi criado." for an inactive customer (`409`), "Um produto não está mais ativo. Analise o documento de novo." for an invalid product (`400`), the existing session handling for `401`, and "Não foi possível abrir o rascunho. Tente novamente." otherwise; for `401` no failure message SHALL be shown, because the session is already handled. A retry SHALL reuse the same draft id only for the same customer: after a failure, choosing another customer SHALL make the next attempt use a new draft id. While the draft opens, choosing another file and "Reanalisar" SHALL be disabled. When the user prefers reduced motion, the "Abrindo…" state SHALL end as soon as the requests end, with no minimum duration.
 
 #### Scenario: Confirmed draft opens in the builder
 
@@ -184,6 +189,26 @@ The draft review SHALL offer "Abrir na montagem". It SHALL be available only whe
 
 - **WHEN** the items request fails with a network error and the user activates the button again
 - **THEN** the draft is created with the same draft id and the items are sent again
+
+#### Scenario: File choice and reanalysis blocked while opening
+
+- **WHEN** the draft is opening and "Abrindo…" is shown
+- **THEN** choosing another file and "Reanalisar" are disabled, and they work again if the opening fails
+
+#### Scenario: Customer changed after a failure
+
+- **WHEN** the items request fails, the user chooses another customer, and activates "Abrir na montagem" again
+- **THEN** the draft is created for the new customer with a new draft id
+
+#### Scenario: Session refused while opening
+
+- **WHEN** the creation request answers `401`
+- **THEN** the existing session handling runs and no failure message is shown
+
+#### Scenario: Reduced motion
+
+- **WHEN** the user prefers reduced motion and the requests end quickly
+- **THEN** "Abrindo…" ends with them and the builder opens without a minimum wait
 
 #### Scenario: Double click
 
