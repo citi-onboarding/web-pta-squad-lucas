@@ -96,7 +96,7 @@ describe("draft review presence", () => {
     await showResult(orderResult(orderProposal));
 
     expect(
-      screen.getByRole("heading", { name: REVIEW, level: 2 }),
+      screen.getByRole("heading", { name: REVIEW, level: 3 }),
     ).toBeInTheDocument();
     expect(within(lineList()).getAllByRole("listitem")).toHaveLength(5);
   });

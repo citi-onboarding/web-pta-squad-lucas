@@ -12,6 +12,7 @@ import { DraftItems } from "./draft-items";
 import { OpenDraftButton } from "./open-draft-button";
 import { ReviewAlerts } from "./review-alerts";
 import { ReviewLine } from "./review-line";
+import { reviewMuted, reviewSection, reviewTitle } from "./review-styles";
 
 type Props = {
   proposal: OrderProposal;
@@ -47,16 +48,16 @@ export function OrderReview({
   );
 
   return (
-    <section aria-labelledby={titleId} className="mt-6">
-      <h2 className="text-lg font-semibold" id={titleId}>
+    <section aria-labelledby={titleId} className={reviewSection}>
+      <h3 className={reviewTitle} id={titleId}>
         Rascunho do pedido
-      </h2>
-      <p className="text-sm">
+      </h3>
+      <p className={reviewMuted}>
         O agente apenas propõe. Nada foi salvo. O pedido só é enviado ao ERP
         pela montagem.
       </p>
 
-      <ul aria-label="Linhas do documento" className="mt-2 list-none pl-0">
+      <ul aria-label="Linhas do documento" className="list-none pl-0">
         {proposal.lines.map((line, index) => (
           <ReviewLine
             chosenProductId={state.choices[index]}

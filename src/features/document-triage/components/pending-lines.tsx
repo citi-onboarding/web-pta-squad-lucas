@@ -1,7 +1,10 @@
 import { useId } from "react";
 
+import { SectionHeader } from "@/shared/components/section-header";
+
 import { statusLabels } from "../lib/order-review-labels";
 import type { PendingLine } from "../types/triage";
+import { reviewCard, reviewMuted } from "./review-styles";
 
 export function PendingLines({ lines }: { lines: PendingLine[] }) {
   const titleId = useId();
@@ -9,17 +12,22 @@ export function PendingLines({ lines }: { lines: PendingLine[] }) {
   if (lines.length === 0) return null;
 
   return (
-    <section aria-labelledby={titleId} className="mb-6">
-      <h2 className="text-lg font-semibold" id={titleId}>
-        Itens do PDF para incluir
-      </h2>
-      <ul className="list-none pl-0">
+    <section
+      aria-labelledby={titleId}
+      className="border-border-default bg-surface-card mb-6 overflow-hidden rounded-lg border"
+    >
+      <SectionHeader
+        icon="fileText"
+        title="Itens do PDF para incluir"
+        titleId={titleId}
+      />
+      <ul className="list-none px-4 pt-1 pb-4 pl-4">
         {lines.map((line) => (
-          <li className="mt-2" key={line.lineNumber}>
-            <strong>Linha {line.lineNumber}</strong> ·{" "}
+          <li className={reviewCard} key={line.lineNumber}>
+            <strong className="font-semibold">Linha {line.lineNumber}</strong> ·{" "}
             {statusLabels[line.status]}
-            <p>{line.excerpt}</p>
-            <p>
+            <p className="mt-1 break-words">{line.excerpt}</p>
+            <p className={reviewMuted}>
               Escrito: {[line.quantity, line.unit].filter(Boolean).join(" ")}
             </p>
           </li>

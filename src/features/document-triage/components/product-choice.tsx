@@ -17,18 +17,24 @@ export function ProductChoice({
   onChoose,
 }: Props) {
   return (
-    <fieldset className="mt-1 min-w-0">
-      <legend>Escolha o produto da linha {lineNumber}</legend>
+    <fieldset className="mt-2 min-w-0">
+      <legend className="text-brand-navy font-semibold">
+        Escolha o produto da linha {lineNumber}
+      </legend>
       {candidates.map((candidate) => (
-        <label className="flex items-start gap-2" key={candidate.productId}>
+        <label
+          className="border-border-default hover:bg-surface-hover has-checked:border-focus has-checked:bg-surface-selected text-text-primary bg-surface-card mt-2 flex cursor-pointer items-start gap-3 rounded-md border px-3 py-2.5 transition-colors has-disabled:cursor-not-allowed has-disabled:opacity-60 motion-reduce:transition-none"
+          key={candidate.productId}
+        >
           <input
             checked={candidate.productId === chosenProductId}
+            className="accent-brand-navy mt-1"
             disabled={!candidate.active}
             name={groupName}
             onChange={() => onChoose(candidate.productId)}
             type="radio"
           />
-          <span>
+          <span className="min-w-0">
             {describeCandidate(candidate)}
             {candidate.active ? "" : " · inativo"}
             {candidate.unitMatches ? "" : " · unidade diferente"}

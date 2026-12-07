@@ -1,3 +1,5 @@
+import { reviewFailureBox, reviewMuted } from "./review-styles";
+
 type Props = {
   canOpen: boolean;
   blocker: string | null;
@@ -15,18 +17,26 @@ export function OpenDraftButton({
 }: Props) {
   return (
     <>
-      {blocker ? <p className="mt-4">{blocker}</p> : null}
+      {blocker ? <p className={`${reviewMuted} mt-4`}>{blocker}</p> : null}
       {failure ? (
-        <p className="mt-4 text-red-800" role="alert">
+        <p className={`${reviewFailureBox} mt-3`} role="alert">
           {failure}
         </p>
       ) : null}
       <button
-        className="bg-foreground text-background mt-4 rounded-md px-4 py-2 font-medium disabled:opacity-50"
+        aria-busy={isOpening || undefined}
+        className="bg-action hover:bg-action-hover disabled:bg-surface-track disabled:text-text-muted mt-4 inline-flex items-center gap-2 rounded-md px-4 py-2 text-sm font-medium text-white transition-colors motion-reduce:transition-none"
         disabled={!canOpen || isOpening}
         onClick={onOpen}
         type="button"
       >
+        {/* The spinner turns until the requests settle, and stands still with reduced motion. */}
+        {isOpening ? (
+          <span
+            aria-hidden="true"
+            className="size-4 shrink-0 animate-spin rounded-full border-2 border-white/30 border-t-white motion-reduce:animate-none"
+          />
+        ) : null}
         {isOpening ? "Abrindo…" : "Abrir na montagem"}
       </button>
     </>
