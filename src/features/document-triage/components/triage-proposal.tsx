@@ -101,12 +101,13 @@ export function TriageProposal({
   result: TriageResult;
   registration: ContractRegistration | undefined;
 }) {
-  // Once the contract of this result is saved, "nothing was saved" is false.
-  const [isContractSaved, setIsContractSaved] = useState(false);
+  // Once the contract of this result is stored, or may be, "nothing was saved"
+  // is no longer true, and stays so whatever a later save answers.
+  const [mayBeStored, setMayBeStored] = useState(false);
 
   return (
     <div className="mt-6 break-words">
-      {isContractSaved ? null : (
+      {mayBeStored ? null : (
         <p className="text-sm">
           Esta é uma proposta para você conferir. Nada foi salvo.
         </p>
@@ -121,10 +122,17 @@ export function TriageProposal({
       {result.contractProposal ? (
         // The contract's customer is the contracting party of the proposal.
         <ContractProposalView
-          isSaved={isContractSaved}
-          onSaved={() => setIsContractSaved(true)}
+          mayBeStored={mayBeStored}
           proposal={result.contractProposal}
-          registration={registration}
+          registration={
+            registration && {
+              ...registration,
+              onContractRegistered: () => {
+                setMayBeStored(true);
+                registration.onContractRegistered();
+              },
+            }
+          }
         />
       ) : (
         <>

@@ -615,19 +615,55 @@ describe("nothing-saved notices", () => {
   });
 
   it.each([
-    ["a failed save", problem(500), SERVER_FAILURE],
     [
-      "a 201 outside the contract",
-      () => HttpResponse.json({ unexpected: true }, { status: 201 }),
-      "O contrato pode ter sido salvo, mas a resposta veio incompleta. Confira a lista de contratos antes de tentar de novo.",
+      "a 400",
+      problem(400),
+      "Não foi possível salvar o contrato. Confira os campos e tente novamente.",
     ],
+    ["a 409", problem(409), DUPLICATE],
+    ["a 500", problem(500), SERVER_FAILURE],
+    ["no connection", () => HttpResponse.error(), CONNECTION_FAILURE],
   ])("keeps both after %s", async (_, respond, message) => {
     stubRegistration(respond);
     const { actor } = await showContractForm();
 
     await actor.click(fields.save());
 
-    await expectAlert(message);
+    expect(await screen.findByText(message)).toBeInTheDocument();
     expectNotices();
+  });
+
+  const incomplete = () =>
+    HttpResponse.json({ unexpected: true }, { status: 201 });
+  const MAY_BE_SAVED =
+    "O contrato pode ter sido salvo, mas a resposta veio incompleta. Confira a lista de contratos antes de tentar de novo.";
+
+  function expectNoNotices() {
+    for (const notice of notices) {
+      expect(screen.queryByText(notice)).toBeNull();
+    }
+    expect(document.body).not.toHaveTextContent("Nada foi salvo");
+  }
+
+  it("shows neither after a 201 outside the contract", async () => {
+    stubRegistration(incomplete);
+    const { actor } = await showContractForm();
+
+    await actor.click(fields.save());
+
+    await expectAlert(MAY_BE_SAVED);
+    expectNoNotices();
+  });
+
+  it("does not bring them back when saving again fails", async () => {
+    stubRegistration(incomplete, problem(409));
+    const { actor } = await showContractForm();
+    await actor.click(fields.save());
+    await expectAlert(MAY_BE_SAVED);
+
+    await actor.click(fields.save());
+
+    expect(await screen.findByText(DUPLICATE)).toBeInTheDocument();
+    expectNoNotices();
   });
 });

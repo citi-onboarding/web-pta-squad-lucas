@@ -30,6 +30,7 @@ to date as the change evolves.
 
 | Change ID                                                               | Title                                                     | Status      | Related ADRs                 |
 | ----------------------------------------------------------------------- | --------------------------------------------------------- | ----------- | ---------------------------- |
+| [s3-04-web-contract-proposal](s3-04-web-contract-proposal.md)           | Contract proposal and registration on the triage screen   | in-progress | —                            |
 | [s2-02-web-customer-search](s2-02-web-customer-search.md)               | Customer search and customer card                         | in-progress | —                            |
 | [s2-07-revenue-dashboard](s2-07-revenue-dashboard.md)                   | Weekly commercial revenue dashboard                       | in-progress | —                            |
 | [s2-06-fix-order-send-outcomes](s2-06-fix-order-send-outcomes.md)       | Follow ERP order recovery after reload                    | in-progress | —                            |

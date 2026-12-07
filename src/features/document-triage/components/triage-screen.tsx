@@ -1,5 +1,5 @@
 import { useMutation } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import type { FormEvent } from "react";
 
 import type { ApiClient } from "@/shared/lib/api/create-client";
@@ -26,6 +26,7 @@ type TriageScreenProps = {
   // The contract is, or may be, stored: the application refreshes its list.
   onContractRegistered?: () => void;
   // Lets the application ask before the person leaves with unsaved changes.
+  // Must keep its identity between renders.
   onUnsavedChange?: (hasUnsavedChanges: boolean) => void;
 };
 
@@ -54,9 +55,15 @@ export function TriageScreen({
   const [hasUnsavedContract, setHasUnsavedContract] = useState(false);
   const guard = useUnsavedGuard(hasUnsavedContract);
 
-  useEffect(() => {
-    onUnsavedChange?.(hasUnsavedContract);
-  }, [hasUnsavedContract, onUnsavedChange]);
+  // Passed on in the same call: waiting for another render would let the person
+  // leave before the application knows about the change.
+  const reportUnsaved = useCallback(
+    (hasUnsavedChanges: boolean) => {
+      setHasUnsavedContract(hasUnsavedChanges);
+      onUnsavedChange?.(hasUnsavedChanges);
+    },
+    [onUnsavedChange],
+  );
 
   function chooseFile(chosen: File | undefined) {
     return guard.runUnlessUnsaved(() => {
@@ -94,7 +101,7 @@ export function TriageScreen({
           reader,
           onUnauthorized,
           onContractRegistered,
-          onUnsavedChange: setHasUnsavedContract,
+          onUnsavedChange: reportUnsaved,
         }
       : undefined;
 

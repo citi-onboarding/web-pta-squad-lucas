@@ -54,12 +54,7 @@ export function ContractForm({
   onUnauthorized,
   onContractRegistered,
   onUnsavedChange,
-  onSaved,
-}: ContractRegistration & {
-  proposal: ContractProposal;
-  // The server confirmed the contract of this result.
-  onSaved: () => void;
-}) {
+}: ContractRegistration & { proposal: ContractProposal }) {
   const [initial] = useState(() => formValuesFromProposal(proposal.proposed));
   const [values, setValues] = useState(initial);
   const [errors, setErrors] = useState<FieldError[]>([]);
@@ -71,10 +66,7 @@ export function ContractForm({
 
   const { mutate, data, isPending } = useMutation({
     ...registerContractMutationOptions(apiClient),
-    onSuccess: () => {
-      onContractRegistered();
-      onSaved();
-    },
+    onSuccess: () => onContractRegistered(),
     onError: (error) => {
       const failure = registrationFailure(error);
       const [first] = failure.fields;
@@ -141,6 +133,9 @@ export function ContractForm({
     const field: ContractField = key === "minVolume" ? "minVolumeCents" : key;
     setValues((current) => ({ ...current, [key]: value }));
     setErrors((current) => current.filter((error) => error.field !== field));
+    // Reported within the person's own action, so that it is in force before
+    // their next one. The effect above covers saving and leaving the screen.
+    onUnsavedChange(hasFormChanged(initial, { ...values, [key]: value }));
   }
 
   function save(event: FormEvent) {

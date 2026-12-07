@@ -31,7 +31,7 @@ The triage answer SHALL carry `contractProposal`. It SHALL be an object with `as
 
 ### Requirement: Contract proposal values
 
-For a contract, the system SHALL show a section headed "Proposta de cadastro do contrato" with the notice "Confira os valores. Nada foi salvo." (until the contract is saved, see "Successful registration"), and the proposed values under these labels: "Número do contrato", "Cliente", "Início da vigência", "Fim da vigência", "Aviso prévio (dias)", "Data limite de aviso", "Renovação automática", "Contrato com termo aditivo", "Condições de pagamento", and "Volume mínimo mensal". Calendar dates SHALL be shown as `dd/mm/aaaa` from the `YYYY-MM-DD` received, without any time-zone shift. Read-only amounts SHALL be shown in reais in the pt-BR format (`R$ 35.000,00`). Read-only booleans SHALL be shown as "Sim" or "Não". A proposed value that is `null` SHALL be shown as "Não informado" when read-only and as an empty field in the manager's form.
+For a contract, the system SHALL show a section headed "Proposta de cadastro do contrato" with the notice "Confira os valores. Nada foi salvo." (until the contract is saved or may have been saved, see "Successful registration"), and the proposed values under these labels: "Número do contrato", "Cliente", "Início da vigência", "Fim da vigência", "Aviso prévio (dias)", "Data limite de aviso", "Renovação automática", "Contrato com termo aditivo", "Condições de pagamento", and "Volume mínimo mensal". Calendar dates SHALL be shown as `dd/mm/aaaa` from the `YYYY-MM-DD` received, without any time-zone shift. Read-only amounts SHALL be shown in reais in the pt-BR format (`R$ 35.000,00`). Read-only booleans SHALL be shown as "Sim" or "Não". A proposed value that is `null` SHALL be shown as "Não informado" when read-only and as an empty field in the manager's form.
 
 #### Scenario: Ipojuca proposal
 
@@ -292,7 +292,7 @@ Selecting "Salvar contrato" SHALL first check every field and, when any check fa
 
 ### Requirement: Successful registration
 
-When the registration answers `201` with a contract list entry, the system SHALL replace the form with "Contrato cadastrado", the saved number, the customer's name, and "Data limite de aviso:" followed by the deadline received as `dd/mm/aaaa`, with a link "Ver em Contratos e avisos" to `/contratos`, and SHALL move focus to "Contrato cadastrado". The save action SHALL no longer be offered for that result. The contracts list SHALL be requested again the next time it is shown, so that it holds the new contract with the status computed by the server, without reloading the page. After a successful save, the notices "Esta é uma proposta para você conferir. Nada foi salvo." of the result and "Confira os valores. Nada foi salvo." of the contract proposal SHALL be replaced by the confirmation; every other state, including a failed save and a `201` with a body outside the contract, SHALL keep them.
+When the registration answers `201` with a contract list entry, the system SHALL replace the form with "Contrato cadastrado", the saved number, the customer's name, and "Data limite de aviso:" followed by the deadline received as `dd/mm/aaaa`, with a link "Ver em Contratos e avisos" to `/contratos`, and SHALL move focus to "Contrato cadastrado". The save action SHALL no longer be offered for that result. The contracts list SHALL be requested again the next time it is shown, so that it holds the new contract with the status computed by the server, without reloading the page. After a successful save, the notices "Esta é uma proposta para você conferir. Nada foi salvo." of the result and "Confira os valores. Nada foi salvo." of the contract proposal SHALL be replaced by the confirmation; After a `201` with a body outside the contract, neither notice SHALL be shown for that result, because the contract may be stored: the message about the incomplete answer takes their place, and a later save of the same result SHALL NOT bring them back, whatever it answers. Every other state without a successful save, including a failed save, SHALL keep them.
 
 #### Scenario: Ipojuca saved
 
@@ -317,7 +317,12 @@ When the registration answers `201` with a contract list entry, the system SHALL
 #### Scenario: Created answer outside the contract
 
 - **WHEN** the save answers `201` with a body outside the contract
-- **THEN** "O contrato pode ter sido salvo, mas a resposta veio incompleta. Confira a lista de contratos antes de tentar de novo." is shown, the form keeps its values, and the contracts list is requested again the next time it is shown
+- **THEN** "O contrato pode ter sido salvo, mas a resposta veio incompleta. Confira a lista de contratos antes de tentar de novo." is shown, the form keeps its values, neither nothing-saved notice is shown, and the contracts list is requested again the next time it is shown
+
+#### Scenario: Saving again after an incomplete answer
+
+- **WHEN** a save answered `201` with a body outside the contract and the manager saves again, which answers `409`
+- **THEN** the `409` message is shown and neither nothing-saved notice comes back
 
 ### Requirement: Registration failures
 
@@ -373,7 +378,7 @@ The fields named by a `400` SHALL be read only from the paths of its problem bod
 
 ### Requirement: Unsaved changes
 
-When a manager has changed any value of the form or the chosen customer from what the proposal filled in, and has not saved it successfully, the system SHALL ask before discarding those changes: leaving the page inside the application (menu, link, back, or forward), choosing another file, and sending the document again SHALL open a dialog "Descartar as alterações do contrato?" with "As alterações feitas na proposta ainda não foram salvas.", "Continuar editando" (focused first, also chosen by Escape), and "Descartar alterações". Continuing SHALL keep the page, the file, and every value; discarding SHALL carry out the action. Reloading or closing the page SHALL ask through the browser's own confirmation. Nothing SHALL be asked for an unchanged form, after a successful save, for a seller, or when the session ends or the user signs out.
+When a manager has changed any value of the form or the chosen customer from what the proposal filled in, and has not saved it successfully, the system SHALL ask before discarding those changes: leaving the page inside the application (menu, link, back, or forward), choosing another file, and sending the document again SHALL open a dialog "Descartar as alterações do contrato?" with "As alterações feitas na proposta ainda não foram salvas.", "Continuar editando" (focused first, also chosen by Escape), and "Descartar alterações". Dismissing the file selection in a way that leaves no file chosen counts as choosing another file. Continuing SHALL keep the page, the file, and every value; discarding SHALL carry out the action. Reloading or closing the page SHALL ask through the browser's own confirmation. Nothing SHALL be asked for an unchanged form, after a successful save, for a seller, or when the session ends or the user signs out.
 
 #### Scenario: Leaving with changes
 
@@ -389,6 +394,16 @@ When a manager has changed any value of the form or the chosen customer from wha
 
 - **WHEN** the manager changed a value and chooses another file
 - **THEN** the dialog opens, and continuing keeps the earlier file, result, and values
+
+#### Scenario: File selection dismissed with changes
+
+- **WHEN** the manager changed a value and dismisses the file selection, leaving no file chosen
+- **THEN** the dialog opens; continuing keeps the file, the result, and the values, and discarding removes them
+
+#### Scenario: Acting right after a change
+
+- **WHEN** the manager changes a value and at once leaves the page, sends the document again, or reloads
+- **THEN** the confirmation is asked
 
 #### Scenario: Leaving without changes
 
@@ -428,7 +443,7 @@ Every field of the manager's form SHALL have a visible label that is its accessi
 
 ### Requirement: Classification result
 
-On success the system SHALL show the document type as "Pedido" (`order`), "Contrato" (`contract`), or "Outro documento" (`other`), together with the reason received. It SHALL state that this is a proposal to be checked and that nothing was saved, until a contract of that result is saved as defined by "Successful registration".
+On success the system SHALL show the document type as "Pedido" (`order`), "Contrato" (`contract`), or "Outro documento" (`other`), together with the reason received. It SHALL state that this is a proposal to be checked and that nothing was saved, until a contract of that result is saved or may have been saved, as defined by "Successful registration".
 
 #### Scenario: Order
 

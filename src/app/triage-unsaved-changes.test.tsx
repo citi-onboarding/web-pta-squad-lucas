@@ -289,6 +289,36 @@ describe("another file or sending again with unsaved changes", () => {
     expect(asksOnReload()).toBe(false);
   });
 
+  // What a browser reports when dismissing the picker leaves no file chosen.
+  const dismissFileSelection = () =>
+    fireEvent.change(fileInput(), { target: { files: [] } });
+
+  it("asks when the file selection is dismissed, and keeps all on Continuar editando", async () => {
+    const { router, triageRequests } = await openChangedForm();
+
+    dismissFileSelection();
+
+    await expectDialog();
+    await choose(KEEP);
+    expectFormKept(router);
+    expect(screen.getAllByText("contrato.pdf").length).toBeGreaterThan(0);
+    expect(triageRequests).toHaveLength(1);
+  });
+
+  it("removes the file and the result when a dismissed selection is discarded", async () => {
+    await openChangedForm();
+    dismissFileSelection();
+    await expectDialog();
+
+    await choose(DISCARD);
+
+    expect(screen.queryByText("contrato.pdf")).toBeNull();
+    expect(screen.getByText("Nenhum arquivo escolhido.")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Salvar contrato" }),
+    ).toBeNull();
+  });
+
   it("does not send again until the changes are discarded", async () => {
     const { actor, router, triageRequests } = await openChangedForm();
 
@@ -415,5 +445,68 @@ describe("nothing to protect", () => {
     expect(router.state.location.search).toBe("");
     expect(router.state.location.hash).toBe("");
     expect(triageRequests).toHaveLength(1);
+  });
+});
+
+// A browser can deliver the next action before React has run the work it left
+// for later. act() would run all of it first, so these tests change the field
+// and act in the same task, without it.
+describe("acting right after the first change", () => {
+  function changeNumberAndAtOnce(action: () => void) {
+    const environment = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
+    const before = environment.IS_REACT_ACT_ENVIRONMENT;
+    environment.IS_REACT_ACT_ENVIRONMENT = false;
+
+    try {
+      const input = numberField();
+      Object.getOwnPropertyDescriptor(
+        HTMLInputElement.prototype,
+        "value",
+      )!.set!.call(input, "CF-2025-019-X");
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      action();
+    } finally {
+      environment.IS_REACT_ACT_ENVIRONMENT = before;
+    }
+  }
+
+  async function openForm() {
+    handleSession("MANAGER");
+    const triageRequests = handleServer();
+    const router = renderAt("/triagem");
+    await triage();
+
+    return { router, triageRequests };
+  }
+
+  it("asks before leaving by the menu", async () => {
+    const { router } = await openForm();
+    const link = menuLink("Contratos e avisos");
+
+    changeNumberAndAtOnce(() => link.click());
+
+    await expectDialog();
+    expect(router.state.location.pathname).toBe("/triagem");
+  });
+
+  it("asks before sending again", async () => {
+    const { triageRequests } = await openForm();
+    const send = sendButton();
+
+    changeNumberAndAtOnce(() => send.click());
+
+    await expectDialog();
+    expect(triageRequests).toHaveLength(1);
+  });
+
+  it("has the browser ask before a reload", async () => {
+    await openForm();
+    let asked = false;
+
+    changeNumberAndAtOnce(() => {
+      asked = asksOnReload();
+    });
+
+    expect(asked).toBe(true);
   });
 });
