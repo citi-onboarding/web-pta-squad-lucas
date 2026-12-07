@@ -1,15 +1,26 @@
+import { SectionHeader } from "@/shared/components/section-header";
+
 import { cardTexts } from "../lib/texts";
-import { CardSection } from "./card-section";
-import { cardSurface } from "./card-surface";
 
 // Reserved for the churn risk band (F27). The answer's `risk` is not read yet.
+// No evaluation is shown as such, never as a low risk.
 export function RiskBlock() {
   return (
-    <CardSection
-      className={`${cardSurface} flex flex-col gap-1.5 px-6 py-5`}
-      title={cardTexts.risk}
+    <section
+      aria-labelledby="risk-title"
+      className="border-border-default bg-surface-card min-w-0 overflow-hidden rounded-lg border"
     >
-      <p className="text-muted text-[15px]">{cardTexts.riskUnavailable}</p>
-    </CardSection>
+      <SectionHeader
+        icon="triangleAlert"
+        title={cardTexts.risk}
+        titleId="risk-title"
+      />
+      <div className="px-4 py-5">
+        <p className="text-text-primary text-sm font-medium">
+          {cardTexts.riskUnavailable}
+        </p>
+        <p className="text-text-secondary mt-1 text-sm">{cardTexts.riskNote}</p>
+      </div>
+    </section>
   );
 }

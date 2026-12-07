@@ -33,7 +33,7 @@ const editorPath = `/pedidos/${firstDraft.id}/editar`;
 const entryPath = `/pedidos/novo?clienteId=${customerId}`;
 
 const releaseText = /Crédito liberado/;
-const excessWords = /exced|acima do|ultrapass/i;
+const excessWords = /^Pedido bloqueado:.*excede/i;
 const submitName = /enviar ao erp/i;
 
 // Matches an amount in reais that is labelled as the excess over the limit.
@@ -117,7 +117,7 @@ function creditArea(decision: HTMLElement) {
   }
 
   expect(area).not.toContainElement(
-    screen.getByRole("heading", { name: "Itens" }),
+    screen.getByRole("heading", { name: "Itens do pedido" }),
   );
 
   return area;
@@ -131,16 +131,20 @@ function expectAnnounced(decision: HTMLElement) {
 }
 
 function expectNoSubmitAction() {
-  expect(
-    screen.queryByRole("button", { name: submitName }),
-  ).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: submitName })).toHaveAttribute(
+    "aria-disabled",
+    "true",
+  );
   expect(
     screen.queryByRole("link", { name: submitName }),
   ).not.toBeInTheDocument();
 }
 
 function expectSubmitAction() {
-  expect(screen.getByRole("button", { name: submitName })).toBeEnabled();
+  expect(screen.getByRole("button", { name: submitName })).not.toHaveAttribute(
+    "aria-disabled",
+    "true",
+  );
 }
 
 async function findRelease() {
@@ -164,7 +168,10 @@ async function findExcess(amount: string) {
 }
 
 function expectAmounts(total: RegExp, credit: RegExp) {
-  const [totalTerm, creditTerm] = Array.from(amounts().children);
+  const totalTerm = screen.getByText("Total do pedido").nextElementSibling;
+  const creditTerm = screen.getByText(
+    "Crédito disponível atual",
+  ).nextElementSibling;
 
   expect(totalTerm).toHaveTextContent(total);
   expect(creditTerm).toHaveTextContent(credit);
@@ -456,5 +463,162 @@ describe("manager credit decision", () => {
     expect(screen.getByText(customerStatuses[0].reason)).toBeInTheDocument();
     expect(screen.queryByText(excessWords)).not.toBeInTheDocument();
     expectNoSubmitAction();
+  });
+});
+
+// The customer card carries the limit and what is committed; the draft does not.
+function handleCard(
+  credit: {
+    limitCents: number;
+    openCents: number;
+    overdueCents: number;
+    availableCents: number;
+  } | null,
+) {
+  server.use(
+    http.get(apiUrl("api/v1/customers/:id"), () =>
+      credit
+        ? HttpResponse.json({
+            id: customerId,
+            erpId: "C0101",
+            name: "Construções Sobral",
+            cnpj: "61636375000137",
+            city: "Recife",
+            state: "PE",
+            segment: "Construção",
+            status: "ACTIVE",
+            seller: null,
+            erpSellerName: null,
+            credit,
+            overdueReceivables: [],
+            newOrder: { allowed: true, reason: null },
+            risk: null,
+          })
+        : problem(404),
+    ),
+  );
+}
+
+const remainingCredit = () =>
+  screen.getByText("Crédito restante após o pedido").nextElementSibling;
+const creditLimit = () =>
+  screen.getByText("Limite de crédito").nextElementSibling;
+const projectedBar = (name: string | RegExp) =>
+  screen.findByRole("img", { name }, { timeout: 3000 });
+
+describe("projected credit of the order being built", () => {
+  it("projects an order within the limit", async () => {
+    handleCard({
+      limitCents: 1_000_000,
+      openCents: 300_000,
+      overdueCents: 100_000,
+      availableCents: 600_000,
+    });
+    // 400 soaps at R$ 5,00: an order of R$ 2.000,00.
+    handleDraft(creditDraft(400, 600_000, allowed));
+    renderAt(editorPath);
+
+    const bar = await projectedBar(
+      "Comprometimento projetado de 60% do limite.",
+    );
+
+    await waitFor(() =>
+      expect(creditLimit()).toHaveTextContent(/R\$\s*10\.000,00/),
+    );
+    expect(remainingCredit()).toHaveTextContent(/R\$\s*4\.000,00/);
+    expect(
+      screen.getByText(
+        "Projeção deste pedido: não reserva crédito nem atualiza o ERP.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Em aberto")).toBeInTheDocument();
+    expect(screen.getByText("Vencido")).toBeInTheDocument();
+    expect(screen.getByText("Este pedido")).toBeInTheDocument();
+    expect(screen.getByText("Restante")).toBeInTheDocument();
+    const widths = Array.from(bar.children).map((part) =>
+      Number.parseFloat((part as HTMLElement).style.width),
+    );
+    expect(widths).toEqual([30, 10, 20]);
+  });
+
+  it("shows a negative remainder and keeps the bar inside its track over the available credit", async () => {
+    handleCard({
+      limitCents: 1_000_000,
+      openCents: 300_000,
+      overdueCents: 100_000,
+      availableCents: 100_000,
+    });
+    // 1.400 soaps at R$ 5,00: an order of R$ 7.000,00 against R$ 1.000,00.
+    handleDraft(creditDraft(1400, 100_000, insufficient(600_000)));
+    renderAt(editorPath);
+
+    const bar = await projectedBar(
+      "Comprometimento projetado de 110% do limite.",
+    );
+
+    expect(remainingCredit()).toHaveTextContent(/-R\$\s*6\.000,00/);
+    const widths = Array.from(bar.children).map((part) =>
+      Number.parseFloat((part as HTMLElement).style.width),
+    );
+    expect(widths.reduce((sum, width) => sum + width, 0)).toBeLessThanOrEqual(
+      100.000001,
+    );
+    // The decision shown is the one the server saved.
+    expect(screen.getByText("Crédito insuficiente")).toBeInTheDocument();
+    expect(screen.getByText(excessWords)).toBeInTheDocument();
+  });
+
+  it("measures the order against the available credit when the limit cannot be read", async () => {
+    handleCard(null);
+    handleDraft(creditDraft(400, 500_000, allowed));
+    renderAt(editorPath);
+
+    await projectedBar(/^Comprometimento projetado de 40%/);
+
+    expect(creditLimit()).toHaveTextContent("indisponível agora");
+    expect(screen.getByText("40% do disponível")).toBeInTheDocument();
+    expect(remainingCredit()).toHaveTextContent(/R\$\s*3\.000,00/);
+    expect(screen.getByText("Este pedido")).toBeInTheDocument();
+    expect(screen.getByText("Restante")).toBeInTheDocument();
+    expect(screen.queryByText("Em aberto")).not.toBeInTheDocument();
+    expect(screen.queryByText("Vencido")).not.toBeInTheDocument();
+  });
+
+  it("has nothing to measure without a limit or available credit", async () => {
+    handleCard(null);
+    handleDraft(creditDraft(3, 0, insufficient(1500)));
+    renderAt(editorPath);
+
+    await projectedBar("Sem limite para medir o comprometimento.");
+
+    expect(creditLimit()).toHaveTextContent("indisponível agora");
+    expect(screen.getByText("—")).toBeInTheDocument();
+  });
+
+  it("shows neither the bar nor the remaining credit for a customer status block", async () => {
+    handleCard({
+      limitCents: 1_000_000,
+      openCents: 300_000,
+      overdueCents: 100_000,
+      availableCents: 600_000,
+    });
+    handleDraft(
+      creditDraft(400, 600_000, {
+        kind: "customer-not-active",
+        customerStatus: "BLOCKED",
+      }),
+    );
+    renderAt(editorPath);
+
+    await screen.findByText(customerStatuses[0].reason);
+    await waitFor(() =>
+      expect(creditLimit()).toHaveTextContent(/R\$\s*10\.000,00/),
+    );
+
+    expect(
+      screen.queryByRole("img", { name: /Comprometimento|Sem limite/ }),
+    ).toBeNull();
+    expect(screen.queryByText("Comprometimento projetado")).toBeNull();
+    expect(screen.queryByText("Crédito restante após o pedido")).toBeNull();
   });
 });

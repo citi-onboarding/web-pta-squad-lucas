@@ -137,8 +137,11 @@ describe("credit usage bar", () => {
       availableCents: -50_000,
     });
 
-    expect(screen.getByRole("heading", { name: "Crédito" })).toBeVisible();
+    expect(
+      screen.getByRole("heading", { name: "Situação de crédito" }),
+    ).toBeVisible();
     expect(queryAnyBar()).not.toBeInTheDocument();
+    expect(screen.getByText("Sem limite de crédito cadastrado.")).toBeVisible();
   });
 
   it("keeps a small nonzero open amount at least 4 px wide", async () => {

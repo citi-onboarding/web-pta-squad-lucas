@@ -14,6 +14,7 @@ import {
   withCredit,
 } from "../src/features/orders/__tests__/fixtures";
 import { snapshot } from "../src/features/orders/__tests__/send-fixtures";
+import { waitForSettledAnimations } from "./support/settled-animations";
 
 const seller = {
   id: sellerId,
@@ -99,6 +100,7 @@ async function mockApi(page: Page) {
 }
 
 async function expectUsableAtViewport(page: Page) {
+  await waitForSettledAnimations(page);
   const accessibility = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
     .analyze();
@@ -132,10 +134,10 @@ test("edits a resumed draft at 390 px and keeps it after a reload", async ({
   const api = await mockApi(page);
   await page.goto(`/pedidos/novo?clienteId=${customerId}`);
 
-  const name = /R\$\s*63,00/;
   const draft = page
-    .getByRole("link", { name })
-    .or(page.getByRole("button", { name }));
+    .getByRole("row")
+    .filter({ hasText: /R\$\s*63,00/ })
+    .getByRole("link", { name: /Pedido/ });
   await expect(draft).toBeVisible();
   await expectUsableAtViewport(page);
   await draft.click();
@@ -253,7 +255,7 @@ test("lets a manager create, edit and reopen an unassigned draft at 390 px", asy
   const api = await mockManagerApi(page);
   await page.goto(`/pedidos/novo?clienteId=${customerId}`);
 
-  const create = page.getByRole("button", { name: /criar novo rascunho/i });
+  const create = page.getByRole("button", { name: /novo pedido/i });
   await expect(create).toBeVisible();
   await expectUsableAtViewport(page);
   await create.click();

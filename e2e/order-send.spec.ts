@@ -24,6 +24,7 @@ import {
   uncertain,
 } from "../src/features/orders/__tests__/send-fixtures";
 import type { Snapshot } from "../src/features/orders/__tests__/send-fixtures";
+import { waitForSettledAnimations } from "./support/settled-animations";
 
 const seller = {
   id: sellerId,
@@ -98,6 +99,7 @@ const accept =
   };
 
 async function expectUsableAtViewport(page: Page) {
+  await waitForSettledAnimations(page);
   const accessibility = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
     .analyze();
@@ -170,7 +172,7 @@ test("reviews changed prices by keyboard at 390 px", async ({ page }) => {
 
   await expect(announced(page, String(erpOrderNumber)).first()).toBeVisible();
   await expect(page.getByRole("main")).toContainText(
-    /Total final no ERP:\s*R\$\s*24,00/,
+    /Total final no ERP\s*R\$\s*24,00/,
   );
   expect(posts[1]).toEqual({
     draftRevision: nextRevision,
@@ -207,7 +209,7 @@ test("recovers a failed and uncertain send at 390 px", async ({ page }) => {
 
   await expect(announced(page, String(erpOrderNumber)).first()).toBeVisible();
   await expect(page.getByRole("main")).toContainText(
-    /Total final no ERP:\s*R\$\s*15,00/,
+    /Total final no ERP\s*R\$\s*15,00/,
   );
   expect(posts).toEqual([{}, {}]);
   await expectUsableAtViewport(page);
@@ -228,7 +230,7 @@ test("sends the saved draft by keyboard at 390 px", async ({ page }) => {
 
   await expect(announced(page, String(erpOrderNumber)).first()).toBeVisible();
   const main = page.getByRole("main");
-  await expect(main).toContainText(/Total final no ERP:\s*R\$\s*16,50/);
+  await expect(main).toContainText(/Total final no ERP\s*R\$\s*16,50/);
   await expect(main).toContainText(/Total revisado:\s*R\$\s*15,00/);
   await expect(main).toContainText(/Diferença:\s*\+\s*R\$\s*1,50/);
   await expect(page.getByRole("spinbutton")).toHaveCount(0);
@@ -270,7 +272,9 @@ test("shows status chips and the retry note at 390 px", async ({ page }) => {
 
   await activateByKeyboard(page, retry);
 
-  await expect(main.getByText("Enviado ao ERP", { exact: true })).toBeVisible();
+  await expect(
+    main.getByText("Pedido registrado com sucesso", { exact: true }),
+  ).toBeVisible();
   await expect(main).toContainText(String(erpOrderNumber));
   await expectUsableAtViewport(page);
 });
@@ -328,7 +332,7 @@ test("follows a recovery after a reload at 390 px", async ({ page }) => {
   };
   const posts = await mockApi(page, state, []);
   const main = page.getByRole("main");
-  const progress = main.getByText("Enviando", { exact: true });
+  const progress = main.getByText("Consultando o ERP", { exact: true });
   const retry = page.getByRole("button", { name: "Tentar de novo" });
   await page.goto(`/pedidos/${firstDraft.id}/editar`);
   await page.reload();
@@ -339,7 +343,9 @@ test("follows a recovery after a reload at 390 px", async ({ page }) => {
 
   state.snapshot = sent;
 
-  await expect(main.getByText("Enviado ao ERP", { exact: true })).toBeVisible();
+  await expect(
+    main.getByText("Pedido registrado com sucesso", { exact: true }),
+  ).toBeVisible();
   await expect(main).toContainText(String(erpOrderNumber));
   await expect(progress).toBeHidden();
   expect(posts).toEqual([]);
@@ -364,7 +370,7 @@ test("explains a rate-limited send by keyboard at 390 px", async ({ page }) => {
   await activateByKeyboard(page, send);
 
   await expect(
-    announced(page, /Muitas tentativas em pouco tempo/),
+    announced(page, /Muitas tentativas em pouco tempo/).first(),
   ).toBeVisible();
   await expect(main).toContainText("Erro de envio");
   await expect(main.getByText(/concluir a verificação/)).toBeHidden();

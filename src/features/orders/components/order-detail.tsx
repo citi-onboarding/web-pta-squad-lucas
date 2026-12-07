@@ -16,7 +16,7 @@ function OrderHeader({ order }: { order: TrackedOrder }) {
       <p className="text-sm">{customerCode(order.customer.erpId)}</p>
       {/* The chip's tones are made for the page background. */}
       <p className="mt-2">
-        <span className="bg-background inline-block rounded-full">
+        <span className="bg-surface-card inline-block rounded-full">
           <OrderStatusChip status={order.status} />
         </span>
       </p>

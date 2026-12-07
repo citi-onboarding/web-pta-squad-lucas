@@ -231,9 +231,17 @@ function handleOrders() {
 }
 
 function queryControl(name: RegExp) {
+  const draftRow = screen
+    .queryAllByRole("row")
+    .find(
+      (row) =>
+        within(row).queryByText(name) &&
+        within(row).queryByRole("link", { name: /^Pedido / }),
+    );
   return (
     screen.queryByRole("link", { name }) ??
-    screen.queryByRole("button", { name })
+    screen.queryByRole("button", { name }) ??
+    (draftRow ? within(draftRow).getByRole("link", { name: /^Pedido / }) : null)
   );
 }
 
@@ -1127,4 +1135,248 @@ describe("order builder access for other roles", () => {
       expect(api.replacements).toHaveLength(0);
     },
   );
+});
+
+// The customer card names the customer in the list of drafts.
+function handleCard(readable: boolean) {
+  server.use(
+    http.get(apiUrl("api/v1/customers/:id"), () =>
+      readable
+        ? HttpResponse.json({
+            id: customerId,
+            erpId: "C0101",
+            name: "Construções Sobral",
+            cnpj: "61636375000137",
+            city: "Recife",
+            state: "PE",
+            segment: "Construção",
+            status: "ACTIVE",
+            seller: null,
+            erpSellerName: null,
+            credit: {
+              limitCents: 1_000_000,
+              openCents: 0,
+              overdueCents: 0,
+              availableCents: 1_000_000,
+            },
+            overdueReceivables: [],
+            newOrder: { allowed: true, reason: null },
+            risk: null,
+          })
+        : problem(404),
+    ),
+  );
+}
+
+describe("customer named in the list of drafts", () => {
+  beforeEach(() => {
+    handleIdentity(() => HttpResponse.json(buildUser("SELLER")));
+  });
+
+  it("follows the title with the customer's name and code and lists each draft", async () => {
+    handleOrders();
+    handleCard(true);
+    renderAt(entryPath);
+
+    const title = await screen.findByRole("heading", {
+      level: 1,
+      name: "Rascunhos do cliente",
+    });
+    const name = await screen.findByText(/Construções Sobral/);
+
+    expect(name).toHaveTextContent("Construções Sobral · C0101");
+    expect(
+      title.compareDocumentPosition(name) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    const link = await screen.findByRole("link", { name: "Pedido 10000000" });
+    const row = link.closest("tr") as HTMLElement;
+    expect(row).toHaveTextContent(/R\$\s*15,00/);
+    expect(row).toHaveTextContent(/\d{2}\/\d{2}\/\d{4}/);
+    expect(
+      screen.getByRole("link", { name: "Pedido 20000000" }),
+    ).toBeInTheDocument();
+  });
+
+  it("leaves the list usable without the name when the card cannot be read", async () => {
+    handleOrders();
+    handleCard(false);
+    renderAt(entryPath);
+
+    expect(
+      await screen.findByRole("link", { name: "Pedido 10000000" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Rascunhos do cliente" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Construções Sobral/)).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Novo pedido" }),
+    ).toBeInTheDocument();
+  });
+
+  it("shows the current submission state when a retried creation finds an order being sent", async () => {
+    const api = handleOrders();
+    const { draftId, retry } = await createWithLostResponse(api);
+    api.drafts.set(draftId, buildDraft(draftId, [buildItem(soap, 3)]));
+    api.notEditableIds.add(draftId);
+    server.use(
+      http.get(`${ordersUrl}/:id/send`, ({ params }) =>
+        HttpResponse.json(
+          snapshot({
+            orderId: String(params.id),
+            status: "SENDING",
+            draftRevision: null,
+            nextAction: "wait",
+          }),
+        ),
+      ),
+    );
+
+    await retry();
+
+    expect(await screen.findByText("Enviando ao ERP")).toBeInTheDocument();
+    expect(
+      screen.getByText("Aguardando a confirmação do ERP."),
+    ).toBeInTheDocument();
+    expectNoItemControls();
+  });
+});
+
+describe("product suggestions while typing", () => {
+  beforeEach(() => {
+    handleIdentity(() => HttpResponse.json(buildUser("SELLER")));
+  });
+
+  const findSearchField = () =>
+    screen.findByRole("searchbox", {
+      name: "Buscar produto por código ou descrição",
+    });
+  const sleep = (ms: number) =>
+    new Promise((resolve) => setTimeout(resolve, ms));
+
+  it("suggests 200 ms after the last keystroke without pressing Buscar", async () => {
+    const api = handleOrders();
+    renderAt(editorPath(firstDraft.id));
+    const field = await findSearchField();
+    const user = userEvent.setup();
+
+    await user.type(field, "spo");
+    const typedAt = Date.now();
+
+    expect(api.productQueries).toEqual([]);
+    await sleep(120);
+    expect(api.productQueries).toEqual([]);
+    await waitFor(() => expect(api.productQueries).toEqual(["spo"]));
+    expect(Date.now() - typedAt).toBeGreaterThanOrEqual(190);
+    expect(await findEntry(sponge.description, addName)).toBeInTheDocument();
+  });
+
+  it("makes no request for one character, keeps the suggestions and searches on Enter", async () => {
+    const api = handleOrders();
+    renderAt(editorPath(firstDraft.id));
+    const field = await findSearchField();
+    const user = userEvent.setup();
+    await user.type(field, "spo");
+    await findEntry(sponge.description, addName);
+
+    await user.type(field, "{Backspace}{Backspace}");
+    await sleep(400);
+
+    expect(field).toHaveValue("s");
+    expect(api.productQueries).toEqual(["spo"]);
+    expect(queryEntries(sponge.description, addName)).toHaveLength(1);
+
+    await user.type(field, "{Enter}");
+
+    await waitFor(() => expect(api.productQueries).toEqual(["spo", "s"]));
+  });
+
+  it("clears the suggestions and shows the hint when the field is emptied", async () => {
+    handleOrders();
+    renderAt(editorPath(firstDraft.id));
+    const field = await findSearchField();
+    const hint =
+      "Digite o código ou a descrição para ver sugestões de produtos ativos do ERP.";
+    const user = userEvent.setup();
+    await user.type(field, "spo");
+    await findEntry(sponge.description, addName);
+    expect(screen.queryByText(hint)).not.toBeInTheDocument();
+
+    await user.clear(field);
+
+    expect(await screen.findByText(hint)).toBeInTheDocument();
+    expect(queryEntries(sponge.description, addName)).toHaveLength(0);
+  });
+});
+
+describe("items section and save status", () => {
+  beforeEach(() => {
+    handleIdentity(() => HttpResponse.json(buildUser("SELLER")));
+  });
+
+  it("counts the items, names the columns and the remove action", async () => {
+    handleOrders();
+    renderAt(editorPath(firstDraft.id));
+
+    expect(
+      await screen.findByRole("heading", { name: "Itens do pedido" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("1 de 50 itens")).toBeInTheDocument();
+    for (const column of [
+      "Produto",
+      "Preço unitário",
+      "Quantidade",
+      "Subtotal",
+    ]) {
+      expect(
+        screen.getByRole("columnheader", { name: column }),
+      ).toBeInTheDocument();
+    }
+    expect(
+      screen.getByRole("button", { name: "Remover Sample Soap" }),
+    ).toBeInTheDocument();
+  });
+
+  it("guides the person to the search when there are no items", async () => {
+    const api = handleOrders();
+    api.drafts.set(firstDraft.id, buildDraft(firstDraft.id, []));
+    renderAt(editorPath(firstDraft.id));
+
+    expect(
+      await screen.findByText("Nenhum item no pedido."),
+    ).toBeInTheDocument();
+    expect(screen.getByText("0 de 50 itens")).toBeInTheDocument();
+    expect(
+      screen.getByText("Use a busca acima para incluir produtos."),
+    ).toBeInTheDocument();
+  });
+
+  it("shows Salvando alterações… while a save is open and Alterações salvas after it", async () => {
+    const api = handleOrders();
+    const gate = createGate();
+    api.saveGates.push(gate.promise);
+    renderAt(editorPath(firstDraft.id));
+    const line = await findEntry(soap.description, removeName);
+
+    await enterQuantity(quantityIn(line), "5");
+
+    expect(await screen.findByText("Salvando alterações…")).toBeInTheDocument();
+    gate.release();
+    expect(await screen.findByText("Alterações salvas")).toBeInTheDocument();
+    expect(screen.queryByText("Salvando alterações…")).not.toBeInTheDocument();
+  });
+
+  it("shows Há alterações pendentes. when a save fails", async () => {
+    const api = handleOrders();
+    api.failSave = true;
+    renderAt(editorPath(firstDraft.id));
+    const line = await findEntry(soap.description, removeName);
+
+    await enterQuantity(quantityIn(line), "5");
+
+    expect(
+      await screen.findByText("Há alterações pendentes."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Alterações salvas")).not.toBeInTheDocument();
+  });
 });

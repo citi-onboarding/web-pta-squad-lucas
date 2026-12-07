@@ -13,6 +13,12 @@ import {
   sellerId,
 } from "../src/features/orders/__tests__/fixtures";
 import { snapshot } from "../src/features/orders/__tests__/send-fixtures";
+import { waitForSettledAnimations } from "./support/settled-animations";
+import {
+  appearances,
+  chooseAppearance,
+  expectAppearance,
+} from "./support/appearance";
 
 const seller = {
   id: sellerId,
@@ -79,6 +85,7 @@ async function mockApi(
 }
 
 async function expectUsableAtViewport(page: Page) {
+  await waitForSettledAnimations(page);
   const accessibility = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
     .analyze();
@@ -148,12 +155,8 @@ test("blocks by amount and recovers through keyboard saves at 390 px", async ({
   await expect(excess).toBeVisible();
   await expect(page.getByText(/R\$\s*25,00/).first()).toBeVisible();
   await expect(page.getByText(/R\$\s*20,00/).first()).toBeVisible();
-  // The unit price is also R$ 5,00, so the excess is matched with its label.
-  await expect(
-    page
-      .getByText(/(exced|acima|ultrapass)\D{0,60}R\$\s*5,00/i)
-      .or(page.getByText(/R\$\s*5,00\D{0,60}(exced|acima|ultrapass)/i)),
-  ).toBeVisible();
+  const summary = page.getByRole("region", { name: "Resumo do pedido" });
+  await expect(summary.getByText(/^Excedente:\s*R\$\s*5,00/)).toBeVisible();
   await expectUsableAtViewport(page);
 
   await page.reload();
@@ -189,3 +192,24 @@ test("explains a customer status block at 390 px and keeps saving", async ({
   ).toBeVisible();
   await expect(page.getByText(releaseText)).toHaveCount(0);
 });
+
+for (const appearance of appearances) {
+  for (const width of [1280, 390]) {
+    for (const [state, draft] of [
+      ["released", creditDraft(3, 2000, allowed)],
+      ["blocked by amount", creditDraft(5, 2000, insufficient(500))],
+    ] as const) {
+      test(`shows the ${state} credit summary at ${width} px, ${appearance}`, async ({
+        page,
+      }) => {
+        await page.setViewportSize({ width, height: 900 });
+        await chooseAppearance(page, appearance);
+        await mockApi(page, draft, []);
+        await page.goto(editorPath);
+        await expect(page.getByRole("spinbutton")).toBeVisible();
+        await expectAppearance(page, appearance);
+        await expectUsableAtViewport(page);
+      });
+    }
+  }
+}

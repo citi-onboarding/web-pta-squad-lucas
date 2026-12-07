@@ -344,12 +344,12 @@ describe("credit and item refusals", () => {
 
     await click(submitName);
 
-    const result = await findAnnounced(/envio bloqueado/i);
-    expect(result).toHaveTextContent(/disponível\D{0,40}R\$\s*9,00/i);
-    expect(result).toHaveTextContent(/total\D{0,40}R\$\s*15,00/i);
-    expect(result).toHaveTextContent(/excedente\D{0,40}R\$\s*6,00/i);
-    expect(screen.queryByText("Crédito disponível")).not.toBeInTheDocument();
-    expect(querySubmit()).not.toBeInTheDocument();
+    await findAnnounced(/envio bloqueado/i);
+    const summary = screen.getByRole("region", { name: "Resumo do pedido" });
+    expect(summary).toHaveTextContent(/Crédito disponível atual\s*R\$\s*9,00/i);
+    expect(summary).toHaveTextContent(/Total do pedido\s*R\$\s*15,00/i);
+    expect(summary).toHaveTextContent(/Excedente\s*:\s*R\$\s*6,00/i);
+    expect(querySubmit()).toHaveAttribute("aria-disabled", "true");
     expect(queryEditor()).toBeInTheDocument();
 
     const user = userEvent.setup();
@@ -357,7 +357,9 @@ describe("credit and item refusals", () => {
     await user.paste("4");
     await user.tab();
 
-    expect(await screen.findByText("Crédito disponível")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Crédito disponível atual"),
+    ).toBeInTheDocument();
     expect(screen.queryByText(/envio bloqueado/i)).not.toBeInTheDocument();
   });
 
@@ -378,7 +380,7 @@ describe("credit and item refusals", () => {
     expect(await findAnnounced(/envio bloqueado/i)).toHaveTextContent(
       /cliente[^.]{0,40}bloquead/i,
     );
-    expect(querySubmit()).not.toBeInTheDocument();
+    expect(querySubmit()).toHaveAttribute("aria-disabled", "true");
     expect(api.posts).toEqual([]);
   });
 
@@ -765,7 +767,7 @@ describe("status chip and retry guidance", () => {
     renderAt(editorPath);
 
     await findAnnounced(erpNumber);
-    expect(chip("Enviado ao ERP")).toBeInTheDocument();
+    expect(chip("Pedido registrado com sucesso")).toBeInTheDocument();
     expect(queryChip("Erro de envio")).not.toBeInTheDocument();
     expect(screen.getByRole("main")).toHaveTextContent(/Total final/);
   });
@@ -775,8 +777,8 @@ describe("status chip and retry guidance", () => {
     renderAt(editorPath);
 
     await findAnnounced(sendingText);
-    expect(chip("Enviando")).toBeInTheDocument();
-    expect(queryChip("Enviado ao ERP")).not.toBeInTheDocument();
+    expect(chip("Enviando ao ERP")).toBeInTheDocument();
+    expect(queryChip("Pedido registrado com sucesso")).not.toBeInTheDocument();
   });
 
   it("shows Erro de envio and the note when the order was not created", async () => {
@@ -807,8 +809,8 @@ describe("status chip and retry guidance", () => {
     await findSubmit();
     for (const name of [
       "Rascunho",
-      "Enviando",
-      "Enviado ao ERP",
+      "Enviando ao ERP",
+      "Pedido registrado com sucesso",
       "Erro de envio",
     ]) {
       expect(queryChip(name)).not.toBeInTheDocument();
@@ -943,7 +945,10 @@ describe("reading the submission state", () => {
     api.snapshot = sent;
 
     await waitFor(
-      () => expect(screen.getByRole("main")).toHaveTextContent(erpNumber),
+      () =>
+        expect(screen.getByRole("main")).toHaveTextContent(
+          new RegExp(`Número no ERP\\s*${erpOrderNumber}`),
+        ),
       { timeout: 10_000 },
     );
     const reads = api.statusReads;
@@ -988,8 +993,10 @@ describe("reload during a recovery from a send error", () => {
       "the accepted order",
       sent,
       () => {
-        expect(chip("Enviado ao ERP")).toBeInTheDocument();
-        expect(screen.getByRole("main")).toHaveTextContent(erpNumber);
+        expect(chip("Pedido registrado com sucesso")).toBeInTheDocument();
+        expect(screen.getByRole("main")).toHaveTextContent(
+          new RegExp(`Número no ERP\\s*${erpOrderNumber}`),
+        );
         expect(queryRetry()).not.toBeInTheDocument();
       },
     ],
@@ -1009,7 +1016,7 @@ describe("reload during a recovery from a send error", () => {
       await screen.findByRole("heading", { name: /^Pedido / });
 
       // Soft, so one run reports both the missing progress and the polling.
-      expect.soft(queryChip("Enviando")).toBeInTheDocument();
+      expect.soft(queryChip("Consultando o ERP")).toBeInTheDocument();
       expect.soft(queryChip("Erro de envio")).not.toBeInTheDocument();
       expect.soft(queryRetry()).not.toBeInTheDocument();
       const initialReads = api.statusReads;
@@ -1020,7 +1027,7 @@ describe("reload during a recovery from a send error", () => {
 
       await waitFor(
         () => {
-          expect(queryChip("Enviando")).not.toBeInTheDocument();
+          expect(queryChip("Enviando ao ERP")).not.toBeInTheDocument();
           expectOutcome();
         },
         { timeout: 5000 },
@@ -1191,7 +1198,7 @@ describe("status that contradicts progress", () => {
 
     await findAnnounced(errorText);
     expect(chip("Erro de envio")).toBeInTheDocument();
-    expect(queryChip("Enviando")).not.toBeInTheDocument();
+    expect(queryChip("Enviando ao ERP")).not.toBeInTheDocument();
     expect(screen.queryByText(sendingText)).not.toBeInTheDocument();
     expect(screen.getByText(retryNote)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: retryName })).toBeEnabled();
@@ -1205,7 +1212,7 @@ describe("status that contradicts progress", () => {
     await click(submitName);
 
     await findAnnounced(sendingText);
-    expect(chip("Enviando")).toBeInTheDocument();
+    expect(chip("Enviando ao ERP")).toBeInTheDocument();
   });
 });
 
@@ -1233,7 +1240,7 @@ describe("unreadable details", () => {
         ),
       unreadable,
     );
-    expect(querySubmit()).not.toBeInTheDocument();
+    expect(querySubmit()).toHaveAttribute("aria-disabled", "true");
     api.statusAnswer = null;
 
     await click(consultName);
@@ -1280,6 +1287,101 @@ describe("repeated refusal reasons", () => {
     expect(notice.textContent?.match(/Motivo:/g)).toHaveLength(1);
     expect(notice).toHaveTextContent(
       "Motivo: o produto um dos itens não foi aceito pelo ERP.",
+    );
+  });
+});
+
+describe("submission screen", () => {
+  it("takes the screen from the editor on the first send until it is answered", async () => {
+    const api = handleOrder();
+    api.postAnswers = [never];
+    renderAt(editorPath);
+
+    await click(submitName);
+
+    await findAnnounced(sendingText);
+    await findAnnounced(/Aguardando a confirmação do ERP\./);
+    expect(
+      screen.getByRole("heading", { level: 1, name: /^Pedido 10000000$/ }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Envio ao ERP")).toBeInTheDocument();
+    expect(queryEditor()).not.toBeInTheDocument();
+    expect(screen.queryByText("Resumo do pedido")).not.toBeInTheDocument();
+    // No second request can be sent from the screen.
+    expect(querySubmit()).not.toBeInTheDocument();
+    await settle();
+    expect(api.posts).toHaveLength(1);
+  });
+
+  it("replaces the editor and its send action while the first send is in progress", async () => {
+    const api = handleOrder();
+    api.postAnswers = [never];
+    renderAt(editorPath);
+
+    await click(submitName);
+
+    await findAnnounced(sendingText);
+    expect(screen.queryByRole("button", { name: submitName })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Enviando…" })).toBeNull();
+    expect(screen.queryByRole("spinbutton")).toBeNull();
+  });
+
+  it.each([
+    ["a send that can be tried again", retryable, "Envio não concluído"],
+    [
+      "a send whose result must be consulted",
+      uncertain,
+      "Resultado ainda não confirmado",
+    ],
+  ])("titles %s", async (_case, state, expected) => {
+    handleOrder({ snapshot: state });
+    renderAt(editorPath);
+
+    await findAnnounced(new RegExp(expected));
+
+    expect(screen.getByText(expected, { exact: true })).toBeInTheDocument();
+    const note =
+      "O pedido pode ou não ter sido criado no ERP. Consulte a situação antes de tentar de novo.";
+
+    if (state === uncertain) {
+      expect(screen.getByText(note)).toBeInTheDocument();
+      expect(screen.queryByText("Envio não concluído")).not.toBeInTheDocument();
+    } else {
+      expect(screen.queryByText(note)).not.toBeInTheDocument();
+      expect(
+        screen.queryByText("Resultado ainda não confirmado"),
+      ).not.toBeInTheDocument();
+    }
+  });
+
+  it("goes back to the previous screen of the portal", async () => {
+    handleOrder({ snapshot: sent });
+    const router = renderAt("/pedidos/novo");
+    await screen.findByText(/Escolha um cliente/);
+    await act(() => router.navigate(editorPath));
+    await findAnnounced(erpNumber);
+
+    await click("Voltar");
+
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe("/pedidos/novo"),
+    );
+  });
+
+  it("opens /clientes when the screen was opened from a typed address", async () => {
+    handleOrder({ snapshot: sent });
+    server.use(
+      http.get(apiUrl("api/v1/customers"), () =>
+        HttpResponse.json({ customers: [] }),
+      ),
+    );
+    const router = renderAt(editorPath);
+    await findAnnounced(erpNumber);
+
+    await click("Voltar");
+
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe("/clientes"),
     );
   });
 });

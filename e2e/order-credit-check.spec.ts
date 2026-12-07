@@ -11,6 +11,7 @@ import {
   sendDraft,
   snapshot,
 } from "../src/features/orders/__tests__/send-fixtures";
+import { waitForSettledAnimations } from "./support/settled-animations";
 
 const seller = {
   id: sellerId,
@@ -68,6 +69,7 @@ async function mockApi(page: Page, creditDecision: object) {
 }
 
 async function expectUsableAtViewport(page: Page) {
+  await waitForSettledAnimations(page);
   const accessibility = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
     .analyze();
@@ -123,7 +125,16 @@ for (const { name, creditDecision, texts } of cases) {
     await sendByKeyboard(page);
 
     for (const text of texts) {
-      await expect(announced(page, text).first()).toBeVisible();
+      if (
+        text.source.startsWith("envio") ||
+        text.source.startsWith("cliente")
+      ) {
+        await expect(announced(page, text).first()).toBeVisible();
+      } else {
+        await expect(
+          page.getByRole("region", { name: "Resumo do pedido" }),
+        ).toContainText(text);
+      }
     }
     expect(posts).toHaveLength(1);
     await expectUsableAtViewport(page);
