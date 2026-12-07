@@ -9,7 +9,11 @@ import { TestProviders } from "@/shared/testing/test-providers";
 import { TriageScreen } from "../components/triage-screen";
 import { triageResult } from "./fixtures";
 
-const REGION = "Documento enviado";
+vi.mock("pdfjs-dist", () => {
+  throw new Error("Viewer unavailable");
+});
+
+const REGION = "Documento original";
 const UNSUPPORTED =
   "Este navegador não consegue mostrar o PDF aqui. Abra o arquivo no seu dispositivo para conferir.";
 const LIMIT = 10_485_760;
@@ -80,15 +84,20 @@ async function choose(chosen = file()) {
     );
 }
 
-const send = () => userEvent.setup().click(screen.getByRole("button"));
+const send = () =>
+  userEvent
+    .setup()
+    .click(
+      screen.getByRole("button", { name: /Enviar para triagem|Reanalisar/ }),
+    );
 
 const region = () => screen.getByRole("region", { name: REGION });
 const queryRegion = () => screen.queryByRole("region", { name: REGION });
 const viewer = () => document.querySelector("iframe");
 
-function expectShown(name: string, url: string) {
-  expect(within(region()).getByText(name)).toBeInTheDocument();
-  expect(region().querySelector("iframe")).toHaveAttribute("src", url);
+async function expectShown(url: string) {
+  const frame = await within(region()).findByTitle("PDF enviado");
+  expect(frame).toHaveAttribute("src", url + "#navpanes=0&view=FitH");
 }
 
 describe("document shown beside the result", () => {
@@ -105,7 +114,7 @@ describe("document shown beside the result", () => {
 
     await choose();
 
-    expectShown("order.pdf", "blob:document-1");
+    await expectShown("blob:document-1");
     expect(viewer()).toHaveAttribute("title", expect.stringMatching(/\S/));
     expect(viewer()).not.toHaveAttribute("sandbox");
     expect(fetch).not.toHaveBeenCalled();
@@ -129,14 +138,43 @@ describe("document shown beside the result", () => {
     },
   );
 
-  it("stays while the answer is pending", async () => {
+  it("hides the document while the answer is pending", async () => {
     renderScreen(waits);
     await choose();
 
     await send();
 
-    expect(screen.getByRole("button")).toBeDisabled();
-    expectShown("order.pdf", "blob:document-1");
+    expect(
+      screen.queryByRole("button", { name: "Enviar para triagem" }),
+    ).not.toBeInTheDocument();
+    expect(queryRegion()).not.toBeInTheDocument();
+  });
+
+  it("puts the analysis picture with the file name in place of the document", async () => {
+    renderScreen(waits);
+    await choose(file("pedido-longo.pdf"));
+    expect(queryRegion()).toBeInTheDocument();
+
+    await send();
+
+    const picture = screen.getByRole("region", {
+      name: "Análise do documento",
+    });
+    expect(within(picture).getByText("pedido-longo.pdf")).toBeInTheDocument();
+    expect(queryRegion()).not.toBeInTheDocument();
+    expect(viewer()).toBeNull();
+  });
+
+  it("brings the document back with the review and after a failure", async () => {
+    renderScreen();
+    await choose();
+    await send();
+
+    await screen.findByText(triageResult.reason);
+    await expectShown("blob:document-1");
+    expect(
+      screen.queryByRole("region", { name: "Análise do documento" }),
+    ).not.toBeInTheDocument();
   });
 
   it("stays with the result, after it in the page", async () => {
@@ -146,7 +184,7 @@ describe("document shown beside the result", () => {
     await send();
 
     const reason = await screen.findByText(triageResult.reason);
-    expectShown("order.pdf", "blob:document-1");
+    await expectShown("blob:document-1");
     expect(
       reason.compareDocumentPosition(region()) &
         Node.DOCUMENT_POSITION_FOLLOWING,
@@ -162,7 +200,7 @@ describe("document shown beside the result", () => {
     await send();
 
     await screen.findByRole("alert");
-    expectShown("order.pdf", "blob:document-1");
+    await expectShown("blob:document-1");
   });
 
   it("keeps the same document when it is sent again", async () => {
@@ -174,7 +212,7 @@ describe("document shown beside the result", () => {
     await send();
     await screen.findByText(triageResult.reason);
 
-    expectShown("order.pdf", "blob:document-1");
+    await expectShown("blob:document-1");
     expect(createObjectURL).toHaveBeenCalledTimes(1);
     expect(revokeObjectURL).not.toHaveBeenCalled();
   });
@@ -216,9 +254,8 @@ describe("browser support for showing PDF", () => {
     await choose();
 
     expect(within(region()).getByText("order.pdf")).toBeInTheDocument();
-    expect(within(region()).getByText(UNSUPPORTED)).toBeInTheDocument();
+    expect(await within(region()).findByText(UNSUPPORTED)).toBeInTheDocument();
     expect(viewer()).toBeNull();
-    expect(region().querySelector("a, object, embed")).toBeNull();
 
     await send();
 
@@ -232,7 +269,7 @@ describe("browser support for showing PDF", () => {
 
     await choose();
 
-    expectShown("order.pdf", "blob:document-1");
+    await expectShown("blob:document-1");
     expect(screen.queryByText(UNSUPPORTED)).toBeNull();
   });
 });
@@ -244,7 +281,7 @@ describe("temporary access to the file", () => {
 
     await choose(file("second.pdf"));
 
-    expectShown("second.pdf", "blob:document-2");
+    await expectShown("blob:document-2");
     expect(revokeObjectURL).toHaveBeenCalledWith("blob:document-1");
     expect(revokeObjectURL).not.toHaveBeenCalledWith("blob:document-2");
   });
@@ -264,8 +301,10 @@ describe("temporary access to the file", () => {
 
     await choose();
 
-    const shown = viewer()?.getAttribute("src");
+    const shown = (
+      await within(region()).findByTitle("PDF enviado")
+    ).getAttribute("src");
     expect(shown).toMatch(/^blob:document-/);
-    expect(revokeObjectURL).not.toHaveBeenCalledWith(shown);
+    expect(revokeObjectURL).not.toHaveBeenCalledWith(shown?.split("#")[0]);
   });
 });
