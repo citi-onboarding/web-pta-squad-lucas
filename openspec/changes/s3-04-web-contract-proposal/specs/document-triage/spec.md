@@ -422,7 +422,7 @@ When a manager has changed any value of the form or the chosen customer from wha
 
 ### Requirement: Contract proposal usable by keyboard, screen readers, and small screens
 
-Every field of the manager's form SHALL have a visible label that is its accessible name; its hint, document texts, warnings, and error SHALL be part of its accessible description. The whole flow, including choosing and searching the customer, saving, the confirmation, and the unsaved-changes dialog, SHALL be operable by keyboard with visible focus. The page SHALL have no horizontal page scroll and no automatically detectable WCAG 2.1 A or AA violation at 375 px and at 1040 px wide, for the manager's form, the seller's proposal, the form with errors, the confirmation, and the dialog. At 1040 px the proposal SHALL be beside the document; at 375 px, above it. The content drawn by the browser's own PDF viewer is outside this check.
+Every field of the manager's form SHALL have a visible label that is its accessible name; its hint, document texts, warnings, and error SHALL be part of its accessible description. The whole flow, including choosing and searching the customer, saving, the confirmation, and the unsaved-changes dialog, SHALL be operable by keyboard with visible focus: a 2 px outline in the text color, and in amber on the dark surfaces of the summary and the confirmation. The page SHALL have no horizontal page scroll and no automatically detectable WCAG 2.1 A or AA violation at 375 px and at 1040 px wide, for the manager's form, the seller's proposal, the form with errors, the confirmation, and the dialog. At 1040 px the proposal SHALL be beside the document; at 375 px, above it. The content drawn by the browser's own PDF viewer is outside this check.
 
 #### Scenario: Keyboard only
 
@@ -439,11 +439,152 @@ Every field of the manager's form SHALL have a visible label that is its accessi
 - **WHEN** a long contract proposal with warnings and amendments is shown at 375 px and at 1040 px
 - **THEN** there is no horizontal page scroll and no detected violation
 
+### Requirement: Contract proposal summary
+
+The contract proposal SHALL start with a summary that shows, under the heading "Proposta de cadastro do contrato", the contract number in large fixed-width type and, below it, the name of the chosen customer followed by a line with its ERP code and formatted CNPJ ("código C0093 · CNPJ 39.098.671/0001-72"). For a manager the summary SHALL follow the form: the number as typed (or "Não informado" when the field is blank) and the customer chosen at that moment. For a seller it SHALL show the proposed number and the confirmed customer. When no customer is chosen or confirmed, no customer name SHALL be shown. The summary SHALL hold the notices "Confira os valores. Nada foi salvo." and "Somente o gerente comercial pode cadastrar este contrato." under the rules already defined for them, each after a decorative mark (a dot, and a lock for the seller's notice), and SHALL count the values of the proposal as a list:
+
+- "Do documento" followed by the number of values taken from the document;
+- "Calculado" followed by the number of values calculated from other values;
+- "Atenção" followed by the number of values that need attention;
+- for a manager, once any value or the customer differs from the proposal, "Alterado" followed by the number of changed values.
+
+The ten values counted are those of "Contract proposal values". A value is calculated when it is the notice deadline, the start taken from the signing date (warning `start_date_from_signing`), or the end computed from a term (warning `end_date_from_term`). A value is taken from the document when it is not calculated and the document supplied it: a proposed value that is not `null`, a confirmed customer, automatic renewal when the document has a renewal clause, and the amendment flag. Any other value is counted in neither group. A value needs attention when a warning names it, or, for the customer, when the outcome is not `confirmed`. A bar SHALL show the share of each group; it SHALL be decorative and hidden from assistive technology.
+
+For a contract result, the summary SHALL be the first part of the result, before "Tipo de documento" (see "Classification result").
+
+#### Scenario: Ipojuca summary
+
+- **WHEN** the Ipojuca proposal is shown
+- **THEN** the summary shows "CF-2025-019", "Construções Ipojuca S.A.", "código C0093 · CNPJ 39.098.671/0001-72", "Do documento 7", "Calculado 3", and "Atenção 2", and no "Alterado" count
+
+#### Scenario: Seller's notice in the summary
+
+- **WHEN** a seller sees a proposal
+- **THEN** "Somente o gerente comercial pode cadastrar este contrato." is shown inside the summary
+
+#### Scenario: Customer to choose
+
+- **WHEN** the proposal's customer is `needs_choice` and nothing is chosen
+- **THEN** the summary shows no customer name and the customer is counted as needing attention
+
+#### Scenario: Changed values counted
+
+- **WHEN** a manager changes the notice days and chooses another customer
+- **THEN** the summary shows "Alterado 2" and the typed number follows the form
+
+### Requirement: Marks of each value
+
+Each value of the proposal, for a seller and for a manager, SHALL carry the visible marks of its source and state: "Do documento" or "Calculado" as defined by "Contract proposal summary" (no source mark otherwise), "Atenção" when it needs attention, and, for a manager, "Alterado" when it differs from the proposal. Each mark SHALL be a small decorative dot followed by its word, with no outline and no fill; "Do documento" SHALL be quieter than the other marks. A value that needs attention SHALL be shown on a card tinted in the cool check tone, never in amber; a value with a check or registration message SHALL be shown in the error state; a changed value in the changed state. The marks SHALL NOT change the value's label, accessible name, or accessible description.
+
+#### Scenario: Marks of the Ipojuca values
+
+- **WHEN** the Ipojuca proposal is shown
+- **THEN** "Início da vigência", "Fim da vigência", and "Data limite de aviso" are marked "Calculado", the start and end are marked "Atenção" on a tinted card, and "Número do contrato" is marked "Do documento"
+
+#### Scenario: Changed value
+
+- **WHEN** a manager changes the notice days
+- **THEN** "Aviso prévio (dias)" is marked "Alterado" and shown in the changed state
+
+#### Scenario: Value refused
+
+- **WHEN** the save answers `409`
+- **THEN** "Número do contrato" is shown in the error state with its message
+
+### Requirement: Proposal sections
+
+The values SHALL be grouped, in form order, into four sections, each a card with a title bar holding a decorative picture and its title, and no number: "Dados do contrato" (number), "Cliente" (customer), "Vigência e prazos" (start, end, notice days, notice deadline, automatic renewal, amendment flag), and "Pagamento e volume" (payment terms and minimum monthly volume). Inside a section the values SHALL stand in one column at every width, and no word SHALL be broken in the middle. The customer group of the manager's form SHALL keep the accessible name "Cliente". The warnings list "Avisos para conferir" SHALL stand between the summary and the sections. The contract number, the dates, the notice deadline, and the minimum monthly volume SHALL be shown in large type, the number, the dates, and the deadline in fixed-width digits ("Calculada ao salvar." included). Each document text SHALL follow a decorative document picture.
+
+#### Scenario: Sections in order
+
+- **WHEN** a proposal is shown to a seller or a manager
+- **THEN** "Dados do contrato", "Cliente", "Vigência e prazos", and "Pagamento e volume" are shown in this order, each with its values, and no section number is shown
+
+#### Scenario: One column
+
+- **WHEN** the proposal is shown in a panel 375, 460, 540, or 700 px wide
+- **THEN** every value of a section takes the section's whole width
+
+### Requirement: Long document texts
+
+When the document texts of a value add up to more than 160 characters, they SHALL be shown shortened to two lines, followed by a control "ver completo" that shows them whole and then reads "ver menos". The control SHALL state whether the texts are expanded. Shortening SHALL be visual only: the whole texts SHALL stay in the value's accessible description and in the page text. Shorter texts SHALL be shown whole, with no control.
+
+#### Scenario: Long renewal clause
+
+- **WHEN** the renewal clause of the document has 300 characters
+- **THEN** it is shortened with "ver completo", which shows it whole and becomes "ver menos"
+
+#### Scenario: Short text
+
+- **WHEN** every document text of a value is short
+- **THEN** no "ver completo" is shown for that value
+
+### Requirement: Term timeline
+
+Under "Vigência e prazos" a timeline SHALL show, from left to right, the start, the notice deadline at its place in the term, and the end, labelled "Início", "Aviso", and "Fim" with their dates as `dd/mm/aaaa`, while the start, the end, and the notice days are those of the proposal. Once the manager changes any of the three, the timeline SHALL show only the start and the end of the form, as `dd/mm/aaaa`, because the deadline is calculated at saving. The timeline SHALL NOT be shown when the start or the end is missing or not a valid day, or when the end is before the start. Its drawing and labels SHALL be decorative and hidden from assistive technology, because the values below repeat them; the status described next SHALL be read by assistive technology, because no other element shows it.
+
+While the timeline shows the notice deadline, a status SHALL be shown under it, from the browser's calendar day ("today") and the proposal's end and notice deadline: "Vencido" when today is after the end; otherwise "Prazo de aviso vencido" when today is after the notice deadline; otherwise "Avisar até" followed by the deadline as `dd/mm/aaaa` when the deadline is 30 days or fewer after today; otherwise "Em dia". The status is a presentation of the dates received: it SHALL change no value, it is not sent, and it SHALL NOT replace the contract status of "Contratos e avisos".
+
+#### Scenario: Proposal timeline
+
+- **WHEN** the Ipojuca proposal is shown
+- **THEN** the timeline shows "10/12/2025", "24/11/2026", and "09/12/2026" in this order
+
+#### Scenario: Timeline after a change
+
+- **WHEN** the manager changes the end date to "10/12/2026"
+- **THEN** the timeline shows "10/12/2025" and "10/12/2026", no notice deadline, and no status
+
+#### Scenario: Missing end
+
+- **WHEN** the proposed end date is `null`
+- **THEN** no timeline is shown
+
+#### Scenario: Status of the dates
+
+- **WHEN** the Ipojuca proposal (deadline 24/11/2026, end 09/12/2026) is shown on 01/10/2026, 10/11/2026, 07/12/2026, and 15/12/2026
+- **THEN** the status reads "Em dia", "Avisar até 24/11/2026", "Prazo de aviso vencido", and "Vencido" respectively
+
+### Requirement: Save action and outcomes on screen
+
+"Salvar contrato" SHALL stay visible at the bottom of the window while the manager's form is on screen, without covering the focused control: an amber button with a check picture, aligned to the right, with no bar across the panel; while saving it SHALL look unavailable and show the waiting pointer. A message shown above "Salvar contrato" SHALL be shown as an error notice, except the message for a `201` with a body outside the contract, which SHALL be shown as an attention notice, because the contract may have been saved. The confirmation "Contrato cadastrado" SHALL keep its texts, link, and focus.
+
+#### Scenario: Incomplete answer
+
+- **WHEN** the save answers `201` with a body outside the contract
+- **THEN** its message is shown as an attention notice
+
+#### Scenario: Other failures
+
+- **WHEN** the save answers `400` naming no field, `401`, `403`, `500`, or cannot reach the server
+- **THEN** its message is shown as an error notice
+
+#### Scenario: Save action on a small screen
+
+- **WHEN** the manager's form is shown at 375 px and the top of the form is in view
+- **THEN** "Salvar contrato" is visible at the bottom of the window
+
+### Requirement: Motion of the contract proposal
+
+After a triage result with a proposal arrives, the summary and the sections SHALL appear one after another; the summary bar, the timeline, the "Alterado" mark, the confirmation, and the dialog MAY also move. When the person's system asks for reduced motion, nothing of the contract proposal SHALL move: every element SHALL be shown at once in its final state.
+
+#### Scenario: Reduced motion
+
+- **WHEN** reduced motion is requested and a proposal is shown, changed, and saved
+- **THEN** no animation runs on the page
+
+#### Scenario: Entrance
+
+- **WHEN** reduced motion is not requested and a proposal is shown
+- **THEN** the sections start appearing one after another
+
 ## MODIFIED Requirements
 
 ### Requirement: Classification result
 
 On success the system SHALL show the document type as "Pedido" (`order`), "Contrato" (`contract`), or "Outro documento" (`other`), together with the reason received. It SHALL state that this is a proposal to be checked and that nothing was saved, until a contract of that result is saved or may have been saved, as defined by "Successful registration".
+
+For a contract result with a proposal, the result SHALL show, in this order: the proposal summary; "Tipo de documento" as a small label with "Contrato" and the reason, the reason shortened to two lines with "ver completo" (then "ver menos") when it is longer than 160 characters, followed by the proposal notice; the rest of the proposal; "Observações" in a box; and "Passo a passo" folded, opened and closed by its title, with the steps unchanged. The results of other types keep their layout.
 
 #### Scenario: Order
 
@@ -454,6 +595,11 @@ On success the system SHALL show the document type as "Pedido" (`order`), "Contr
 
 - **WHEN** the answer classifies the document as `contract` or `other`
 - **THEN** "Contrato" or "Outro documento" respectively is shown with the reason
+
+#### Scenario: Contract result layout
+
+- **WHEN** a contract result with a proposal is shown
+- **THEN** the summary comes before "Tipo de documento", and the steps are shown only after "Passo a passo" is opened
 
 ### Requirement: Customer outcome
 

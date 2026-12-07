@@ -11,6 +11,8 @@ export type RegistrationFailure = {
   checksSession: boolean;
   // A 201 outside the contract: the contract may be stored.
   mayBeSaved: boolean;
+  // How a message above "Salvar contrato" is shown.
+  tone: "error" | "attention";
 };
 
 const SERVER_FAILURE =
@@ -29,6 +31,8 @@ function failure(
     checksSession: false,
     mayBeSaved: false,
     ...flags,
+    // The contract may be stored, which is not an error to fix.
+    tone: flags.mayBeSaved ? "attention" : "error",
   };
 }
 

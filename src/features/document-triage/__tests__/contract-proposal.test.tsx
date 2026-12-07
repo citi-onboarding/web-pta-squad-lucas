@@ -475,7 +475,10 @@ describe("customer of a contract", () => {
       });
 
       expect(document.body).not.toHaveTextContent("Example Customer");
-      expect(screen.queryByRole("heading", { name: "Cliente" })).toBeNull();
+      // The triage's own customer part; "Cliente" is now a proposal section.
+      expect(
+        screen.queryByRole("heading", { name: "Cliente", level: 2 }),
+      ).toBeNull();
       expect(
         screen.getByText("Confirmado pelo CNPJ do contratante."),
       ).toBeInTheDocument();

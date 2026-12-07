@@ -1,7 +1,9 @@
 import { useId } from "react";
 import type { ReactNode } from "react";
 
+import { notesDescription } from "../lib/field-notes";
 import { FieldErrorText } from "./field-error-text";
+import { fieldLabel, hintText } from "./proposal-styles";
 
 type ControlProps = {
   id: string;
@@ -12,7 +14,8 @@ type ControlProps = {
 type FormFieldProps = {
   label: string;
   hint?: string | undefined;
-  notes: ReactNode;
+  // Given the id that the description refers to.
+  notes: (id: string) => ReactNode;
   error: string | undefined;
   // A checkbox stands before its label.
   isCheckbox?: boolean;
@@ -35,13 +38,17 @@ export function FormField({
   const errorId = `${id}-error`;
   const control = children({
     id,
-    "aria-describedby": [hint && hintId, notesId, error && errorId]
+    "aria-describedby": [
+      hint && hintId,
+      notesDescription(notesId),
+      error && errorId,
+    ]
       .filter(Boolean)
       .join(" "),
     "aria-invalid": error ? true : undefined,
   });
   const labelElement = (
-    <label className="font-semibold" htmlFor={id}>
+    <label className={`${fieldLabel} mb-1.5`} htmlFor={id}>
       {label}
     </label>
   );
@@ -49,7 +56,7 @@ export function FormField({
   return (
     <div className="min-w-0">
       {isCheckbox ? (
-        <div className="flex items-start gap-2">
+        <div className="flex items-start gap-2.5">
           {control}
           {labelElement}
         </div>
@@ -57,15 +64,16 @@ export function FormField({
         <>
           {labelElement}
           {hint ? (
-            <p className="text-ink-soft text-sm" id={hintId}>
+            <p className={hintText} id={hintId}>
               {hint}
             </p>
           ) : null}
           {control}
         </>
       )}
-      <div id={notesId}>{notes}</div>
+      {/* The prototype shows the error right under the control. */}
       <FieldErrorText id={errorId} message={error} />
+      {notes(notesId)}
     </div>
   );
 }

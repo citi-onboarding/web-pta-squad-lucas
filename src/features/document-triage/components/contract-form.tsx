@@ -1,6 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
-import type { FormEvent, KeyboardEvent } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import type { FormEvent, KeyboardEvent, ReactNode } from "react";
 
 import type { ApiClient } from "@/shared/lib/api/create-client";
 import { formatCalendarDay } from "@/shared/lib/calendar-day";
@@ -16,22 +16,45 @@ import type {
   ContractFormValues,
   FieldError,
 } from "../lib/contract-form";
+import {
+  calendarToday,
+  contractTimeline,
+  noticeStatus,
+} from "../lib/contract-timeline";
+import {
+  changedValues,
+  needsAttention,
+  valueSource,
+  valueState,
+} from "../lib/proposal-marks";
 import { proposalFieldLabels } from "../lib/proposal-texts";
 import type { ProposalField } from "../lib/proposal-texts";
 import { registrationFailure } from "../lib/registration-failure";
+import type { RegistrationFailure } from "../lib/registration-failure";
 import { registerContractMutationOptions } from "../queries/register-contract-mutation";
 import type { ContractProposal } from "../types/contract-proposal";
 import type { CustomerReader } from "../types/customer-search";
 import { ContractConfirmation } from "./contract-confirmation";
 import { ContractCustomerChoice } from "./contract-customer-choice";
+import { ContractTimelineView } from "./contract-timeline-view";
 import { FormField } from "./form-field";
 import { ProposalFieldNotes } from "./proposal-field-notes";
+import { ProposalSection } from "./proposal-section";
+import { CheckIcon } from "./proposal-icons";
 import {
+  attentionBox,
+  besideSaveBar,
+  bigMonoInput,
+  bigSansInput,
+  capsLabel,
   errorBox,
   focusRing,
-  primaryButton,
+  keyDay,
+  saveButton,
   textInput,
+  valueCard,
 } from "./proposal-styles";
+import { ProposalValueMarks } from "./proposal-value-marks";
 
 // What the application gives the screen so that a manager can register.
 export type ContractRegistration = {
@@ -47,6 +70,16 @@ export type ContractRegistration = {
 
 type TextFieldName = "number" | "startDate" | "endDate" | "noticeDays";
 
+type ContractFormProps = ContractRegistration & {
+  proposal: ContractProposal;
+  // What stands above the form and the confirmation, made from the values
+  // being typed and the fields that differ from the proposal.
+  summary: (values: ContractFormValues, changed: ContractField[]) => ReactNode;
+  warnings: ReactNode;
+};
+
+type GeneralMessage = Pick<RegistrationFailure, "message" | "tone">;
+
 export function ContractForm({
   proposal,
   apiClient,
@@ -54,11 +87,13 @@ export function ContractForm({
   onUnauthorized,
   onContractRegistered,
   onUnsavedChange,
-}: ContractRegistration & { proposal: ContractProposal }) {
+  summary,
+  warnings,
+}: ContractFormProps) {
   const [initial] = useState(() => formValuesFromProposal(proposal.proposed));
   const [values, setValues] = useState(initial);
   const [errors, setErrors] = useState<FieldError[]>([]);
-  const [generalMessage, setGeneralMessage] = useState<string>();
+  const [generalMessage, setGeneralMessage] = useState<GeneralMessage>();
   // A new object per request, so that the same field can be focused again.
   const [focusRequest, setFocusRequest] = useState<{ field: ContractField }>();
   const formRef = useRef<HTMLFormElement>(null);
@@ -77,7 +112,7 @@ export function ContractForm({
         );
         setFocusRequest({ field: first });
       } else {
-        setGeneralMessage(failure.message);
+        setGeneralMessage({ message: failure.message, tone: failure.tone });
       }
 
       if (failure.checksSession) {
@@ -117,8 +152,16 @@ export function ContractForm({
     target?.focus();
   }, [focusRequest]);
 
+  const changed = changedValues(initial, values);
+
   if (data) {
-    return <ContractConfirmation contract={data} />;
+    return (
+      <>
+        {summary(values, changed)}
+        {warnings}
+        <ContractConfirmation contract={data} />
+      </>
+    );
   }
 
   function change<Key extends keyof ContractFormValues>(
@@ -166,15 +209,39 @@ export function ContractForm({
   const errorOf = (field: ContractField) =>
     errors.find((error) => error.field === field)?.message;
 
-  const notesOf = (field: ProposalField) => (
-    <ProposalFieldNotes field={field} proposal={proposal} />
+  const notesOf = (field: ProposalField) => (id: string) => (
+    <ProposalFieldNotes field={field} id={id} proposal={proposal} />
   );
+
+  // A value on its card, with its marks and the state of its surface.
+  function card(field: ProposalField, content: ReactNode) {
+    const isContractField = field !== "noticeDeadline";
+    const isChanged = isContractField && changed.includes(field);
+    const attention = needsAttention(field, proposal);
+    const state = valueState({
+      error: isContractField && Boolean(errorOf(field)),
+      changed: isChanged,
+      attention,
+    });
+
+    return (
+      <div className={valueCard[state]} data-state={state}>
+        <ProposalValueMarks
+          attention={attention}
+          changed={isChanged}
+          source={valueSource(field, proposal)}
+        />
+        {content}
+      </div>
+    );
+  }
 
   function textField(
     name: TextFieldName,
-    extra: { hint?: string; inputMode?: "numeric" } = {},
+    extra: { hint?: string; inputMode?: "numeric"; className?: string } = {},
   ) {
-    return (
+    return card(
+      name,
       <FormField
         error={errorOf(name)}
         hint={extra.hint}
@@ -185,7 +252,7 @@ export function ContractForm({
           <input
             {...control}
             autoComplete="off"
-            className={textInput}
+            className={`${textInput} ${extra.className ?? ""}`}
             inputMode={extra.inputMode}
             name={name}
             onChange={(event) => change(name, event.target.value)}
@@ -194,12 +261,13 @@ export function ContractForm({
             value={values[name]}
           />
         )}
-      </FormField>
+      </FormField>,
     );
   }
 
   function checkboxField(name: "autoRenew" | "hasAmendment") {
-    return (
+    return card(
+      name,
       <FormField
         error={errorOf(name)}
         isCheckbox
@@ -210,13 +278,13 @@ export function ContractForm({
           <input
             {...control}
             checked={values[name]}
-            className={`mt-1 ${focusRing}`}
+            className={`accent-brand-navy mt-px size-[18px] shrink-0 ${besideSaveBar} ${focusRing}`}
             name={name}
             onChange={(event) => change(name, event.target.checked)}
             type="checkbox"
           />
         )}
-      </FormField>
+      </FormField>,
     );
   }
 
@@ -226,94 +294,174 @@ export function ContractForm({
   const { noticeDeadline } = proposal.proposed;
 
   return (
-    <form
-      className="mt-4 flex flex-col gap-4"
-      noValidate
-      onKeyDown={preventImplicitSubmit}
-      onSubmit={save}
-      ref={formRef}
-    >
-      {textField("number")}
-      <ContractCustomerChoice
-        apiClient={apiClient}
-        chosen={values.customer}
-        error={errorOf("customer")}
-        onChoose={(customer) => change("customer", customer)}
-        onUnauthorized={onUnauthorized}
-        proposal={proposal}
-        readOnly={isPending}
-        reader={reader}
-        searchRef={searchRef}
-      />
-      {textField("startDate", { hint: "dd/mm/aaaa", inputMode: "numeric" })}
-      {textField("endDate", { hint: "dd/mm/aaaa", inputMode: "numeric" })}
-      {textField("noticeDays", { inputMode: "numeric" })}
-      <div>
-        <dl>
-          <dt className="font-semibold">
-            {proposalFieldLabels.noticeDeadline}
-          </dt>
-          <dd>
-            {isDeadlineProposed && noticeDeadline
-              ? formatCalendarDay(noticeDeadline)
-              : "Calculada ao salvar."}
-          </dd>
-        </dl>
-        {notesOf("noticeDeadline")}
-      </div>
-      {checkboxField("autoRenew")}
-      {checkboxField("hasAmendment")}
-      <FormField
-        error={errorOf("paymentTerms")}
-        label={proposalFieldLabels.paymentTerms}
-        notes={notesOf("paymentTerms")}
+    <>
+      {summary(values, changed)}
+      {warnings}
+      <form
+        className="min-w-0"
+        noValidate
+        onKeyDown={preventImplicitSubmit}
+        onSubmit={save}
+        ref={formRef}
       >
-        {(control) => (
-          <textarea
-            {...control}
-            className={textInput}
-            name="paymentTerms"
-            onChange={(event) => change("paymentTerms", event.target.value)}
-            readOnly={isPending}
-            rows={3}
-            value={values.paymentTerms}
+        <ProposalSection index={3} section="contract">
+          {textField("number", { className: bigMonoInput })}
+        </ProposalSection>
+        <ContractCustomerChoice
+          apiClient={apiClient}
+          attention={needsAttention("customer", proposal)}
+          changed={changed.includes("customer")}
+          chosen={values.customer}
+          error={errorOf("customer")}
+          onChoose={(customer) => change("customer", customer)}
+          onUnauthorized={onUnauthorized}
+          proposal={proposal}
+          readOnly={isPending}
+          reader={reader}
+          searchRef={searchRef}
+          source={valueSource("customer", proposal)}
+          staggerIndex={4}
+        />
+        <ProposalSection index={5} section="term">
+          <ContractTimelineView
+            status={noticeStatus(proposal.proposed, calendarToday(new Date()))}
+            timeline={contractTimeline(proposal.proposed, values)}
           />
-        )}
-      </FormField>
-      <FormField
-        error={errorOf("minVolumeCents")}
-        label={`${proposalFieldLabels.minVolumeCents} (R$)`}
-        notes={notesOf("minVolumeCents")}
-      >
-        {(control) => (
-          <input
-            {...control}
-            autoComplete="off"
-            className={textInput}
-            inputMode="decimal"
-            name="minVolumeCents"
-            onChange={(event) => change("minVolume", event.target.value)}
-            readOnly={isPending}
-            type="text"
-            value={values.minVolume}
-          />
-        )}
-      </FormField>
+          {textField("startDate", {
+            hint: "dd/mm/aaaa",
+            inputMode: "numeric",
+            className: bigMonoInput,
+          })}
+          {textField("endDate", {
+            hint: "dd/mm/aaaa",
+            inputMode: "numeric",
+            className: bigMonoInput,
+          })}
+          {textField("noticeDays", {
+            inputMode: "numeric",
+            className: "font-mono",
+          })}
+          {card(
+            "noticeDeadline",
+            <DeadlineValue
+              day={
+                isDeadlineProposed && noticeDeadline
+                  ? formatCalendarDay(noticeDeadline)
+                  : null
+              }
+              notes={notesOf("noticeDeadline")}
+            />,
+          )}
+          {checkboxField("autoRenew")}
+          {checkboxField("hasAmendment")}
+        </ProposalSection>
+        <ProposalSection index={6} section="payment">
+          {card(
+            "paymentTerms",
+            <FormField
+              error={errorOf("paymentTerms")}
+              label={proposalFieldLabels.paymentTerms}
+              notes={notesOf("paymentTerms")}
+            >
+              {(control) => (
+                <textarea
+                  {...control}
+                  className={textInput}
+                  name="paymentTerms"
+                  onChange={(event) =>
+                    change("paymentTerms", event.target.value)
+                  }
+                  readOnly={isPending}
+                  rows={3}
+                  value={values.paymentTerms}
+                />
+              )}
+            </FormField>,
+          )}
+          {card(
+            "minVolumeCents",
+            <FormField
+              error={errorOf("minVolumeCents")}
+              label={`${proposalFieldLabels.minVolumeCents} (R$)`}
+              notes={notesOf("minVolumeCents")}
+            >
+              {(control) => (
+                <input
+                  {...control}
+                  autoComplete="off"
+                  className={`${textInput} ${bigSansInput}`}
+                  inputMode="decimal"
+                  name="minVolumeCents"
+                  onChange={(event) => change("minVolume", event.target.value)}
+                  readOnly={isPending}
+                  type="text"
+                  value={values.minVolume}
+                />
+              )}
+            </FormField>,
+          )}
+        </ProposalSection>
 
-      {generalMessage ? (
-        <p className={errorBox} role="alert">
-          {generalMessage}
+        {generalMessage ? (
+          <p
+            className={`${generalMessage.tone === "attention" ? attentionBox : errorBox} mt-3.5 text-sm font-medium`}
+            data-tone={generalMessage.tone}
+            role="alert"
+          >
+            {generalMessage.message}
+          </p>
+        ) : null}
+        <p
+          className="text-ink-soft mt-3.5 text-right text-sm empty:mt-0"
+          role="status"
+        >
+          {isPending ? "Salvando o contrato…" : null}
         </p>
-      ) : null}
-      <p role="status">{isPending ? "Salvando o contrato…" : null}</p>
-      {/* Stays focusable while saving; a second activation is ignored. */}
-      <button
-        aria-disabled={isPending || undefined}
-        className={`${primaryButton} self-start aria-disabled:opacity-50`}
-        type="submit"
-      >
-        Salvar contrato
-      </button>
-    </form>
+        {/* ".sbar": stays at the bottom of the window while the form is on
+            screen, at the right, over the values. */}
+        <div className="pointer-events-none sticky bottom-3 z-5 mt-1 flex justify-end">
+          {/* Stays focusable while saving; a second activation is ignored. */}
+          <button
+            aria-disabled={isPending || undefined}
+            className={saveButton}
+            type="submit"
+          >
+            {isPending ? (
+              <span
+                aria-hidden="true"
+                className="border-foreground motion-safe:animate-proposal-spin size-4 shrink-0 rounded-full border-2 border-t-transparent"
+              />
+            ) : (
+              <CheckIcon />
+            )}
+            Salvar contrato
+          </button>
+        </div>
+      </form>
+    </>
+  );
+}
+
+// The deadline is calculated, so it is shown, not typed.
+function DeadlineValue({
+  day,
+  notes,
+}: {
+  // Null once the end or the notice days changed.
+  day: string | null;
+  notes: (id: string) => ReactNode;
+}) {
+  const notesId = useId();
+
+  return (
+    <div className="min-w-0">
+      <dl>
+        <dt className={`${capsLabel} mb-1.5`}>
+          {proposalFieldLabels.noticeDeadline}
+        </dt>
+        <dd className={keyDay}>{day ?? "Calculada ao salvar."}</dd>
+      </dl>
+      {notes(notesId)}
+    </div>
   );
 }

@@ -124,12 +124,47 @@ Current state that shapes the approach:
 
 ### D16: Visual language and layout
 
-- **Choice:** the existing triage page grid (`lg:grid-cols-2`, document beside at 1024 px and above, below on narrow screens: at 1040 px the proposal is beside the document, at 375 px above it). Fields in one column inside the result column, full width, `min-w-0` and `break-words` for long texts. Existing tokens only: inputs with `border-zinc-500 bg-white` (as S2-02), errors in `text-danger` with `bg-danger-soft`, warnings in an amber-bordered box with dark text (`border-brand-amber`, `text-foreground`), document texts in `text-muted` or `text-ink-soft` (AA on white and on the page background), the primary action as the existing "Enviar para triagem" button (`bg-foreground text-background`), secondary actions with a border. Focus outline of 2 px in the foreground color.
+- **Choice:** the existing triage page grid (`lg:grid-cols-2`, document beside at 1024 px and above, below on narrow screens: at 1040 px the proposal is beside the document, at 375 px above it). Fields in one column inside the result column, full width, `min-w-0` and `break-words` for long texts. Existing tokens only: inputs with `border-zinc-500 bg-white` (as S2-02), errors in `text-danger` with `bg-danger-soft`, warnings in an amber-bordered box with dark text (`border-brand-amber`, `text-foreground`), document texts in `text-muted` or `text-ink-soft` (AA on white and on the page background), the primary action as the existing "Enviar para triagem" button (`bg-foreground text-background`), secondary actions with a border. Focus outline of 2 px in the foreground color, and in amber on navy surfaces (the confirmation, design D18), where the foreground color would not be seen.
 - **Rationale:** the task asks for the existing design; no new color or font.
 
 ### D17: No ADR
 
 - **Choice:** none expected; re-evaluated at closure. The change adds a form to one feature, promotes one small formatter used by two features to `src/shared` (the existing rule of AGENTS.md, local and reversible), and wires a cross-feature cache refresh through `src/app` with the existing callback pattern.
+
+### D18: Visual restyle of the proposal from the final prototype (2026-12-07)
+
+- **Choice:** the proposal area follows the final prototype (`evidencias-s3-04/prototipo-final`, read as a visual reference only; no markup, runtime, or font of it is copied): a navy summary with the number, the customer, the notices, and the value counts; the warnings box; four numbered section bars; field cards with source and state marks; a term timeline; a sticky "Salvar contrato" bar; a navy confirmation. Behavior, props, field names, texts, roles, focus handling, and the unsaved-changes guard are unchanged; the new visible texts are only the section titles, the marks, the counts, and "ver completo"/"ver menos".
+- **Pure rules:** the source and attention of each value, the counts, the changed values, the timeline points, and the long-text rule are pure functions in `lib/`, tested without rendering; the notice tone of a registration failure is part of `registrationFailure`.
+- **Marks in a description list:** the read-only value keeps `dt` followed by `dd` (the existing tests and assistive technology read them so), and its marks sit before the `dl` (and before the label of a form field), floated to the right of the card's first line; the marks are never part of a label or a description. The manager's customer group keeps its `fieldset`: its `legend` holds only text-level elements (the decorative number and picture, hidden, and the word "Cliente"), shown as the section title, and the card with the marks follows inside the group.
+- **Long texts:** shortened with a two-line clamp in CSS, so that the whole text stays in the page and in the description; one "ver completo" control per value, outside the element the description points to, so that its name is not read as part of the description. The rule is a character count (160), because the panel width changes and a test cannot measure layout.
+- **Timeline:** decorative and hidden from assistive technology, because every date in it is a field read just below. It shows no contract status: the prototype's status chip computes the status from today in the browser, which is the server's rule (Goals; the contracts list shows it).
+- **Panel width:** the proposal is a size container; type sizes and the timeline adapt to its width (container queries), from 375 px to a 540 px panel.
+- **Out of scope:** the prototype's sidebar, header bar, PDF placeholder, prototype controls, and its restyle of the parts every triage result shares (type of document, notes, steps), which stay as they are and keep their place before and after the proposal.
+- **Alternatives rejected:** copying the prototype's markup (design-tool runtime, a `div` inside a `legend`, marks inside the `dl` between `dt` and `dd`); measuring overflow to show "ver completo" (untestable in jsdom and unstable while the panel resizes); a status chip on the timeline (rule duplication).
+
+### D19: Tokens, motion, and the shared stylesheet
+
+- **Choice:** every color, shadow, radius, texture, easing, and timing of the proposal is a token in one additive block at the end of `src/shared/styles/globals.css`. Existing tokens are reused when the value is the same (`brand-navy`, `brand-navy-raised`, `brand-amber`, `on-navy-muted`, `muted`, `ink-soft`, `line`, `highlight`, `highlight-line`, `danger`, `danger-soft`, `radius-card`, `foreground`, `background`, Tailwind's `white`); new ones are prefixed `proposal-` so that they cannot collide with tokens of other branches; the prototype's `--radius-card` (10 px) collides with the existing `--radius-card` (14 px) and becomes `--radius-proposal-card`. Animations are Tailwind `--animate-proposal-*` tokens with their keyframes, used only through the `motion-safe:` variant, so that nothing moves under `prefers-reduced-motion: reduce`. No font is added: the portal's `font-sans` and `font-mono` stand for the prototype's Inter and JetBrains Mono. Dark mode is not implemented; the prototype's dark values are recorded in the change document only.
+- **Rationale:** AGENTS.md keeps work inside the feature; tokens must be global for Tailwind utilities, so the shared change is one block that only adds names.
+- **Alternatives rejected:** a CSS file inside the feature (Tailwind builds utilities only from the stylesheet that imports it); raw values in components; an animation library.
+
+### D20: Second visual round, the prototype copied (2026-12-07)
+
+The first round read the prototype as a reference and did not look like it. The owner asked for the prototype to be copied: `Painel-1280-standalone.html` rendered in its states, `prototipo-css-referencia.css` (its computed CSS), and `refs/*.png` are the acceptance images.
+
+- **Values from the prototype's CSS.** Every size, color, radius, shadow, gradient, and timing comes from `prototipo-css-referencia.css`, mapped to an existing token when the value is the same and to a `proposal-` token otherwise. The prototype's fonts (Inter, JetBrains Mono) are not added: the portal's sans and mono stacks stay, so glyph widths differ slightly.
+- **Contract result order.** For a contract with a proposal, `TriageProposal` renders the summary first, then "Tipo de documento" (label, "Contrato", reason clamped with the 160-character rule), the proposal, "Observações" in a box, and "Passo a passo" in a native `details` element (closed), whose `summary` holds the existing level-2 heading. The summary is rendered by the proposal view as before; `TriageProposal` passes the "Tipo de documento" block to it so that it stands right after the summary. Results of other types keep their layout. The notice "Esta é uma proposta para você conferir. Nada foi salvo." keeps its text and rule and moves under the reason.
+- **Timeline status.** A pure function gives the status from today's calendar day in the browser (built from the local year, month, and day, no time) and the proposal's end and deadline, with the prototype's rule. It is presentation only, shown only while the timeline shows the proposal's deadline. The 30-day window is the prototype's.
+- **One column.** Inside the panel every value takes the section's width at every panel width; container queries are kept only for the summary's type size.
+- **No numbers.** The sections lose "01" to "04" and the amber tile; the title bar holds the amber picture and the white title. The customer group keeps its `legend`, shown as the title bar.
+- **Dialog.** `ModalDialog` is shared and not changed. Its frame (amber top line, radius, white surface, overlay shadow) and the amber picture before the title come from one rule in the `proposal-` block of `globals.css`, scoped with `dialog:has([data-proposal-dialog])`, using tokens only.
+- **Confirmation.** Each of the three values stands in its own translucent box with the label above the value; a space keeps the text "Número do contrato: CF-2025-019" whole for assistive technology and the existing tests.
+
+- **Marks beside labels.** The marks float at the top right of each card; a label that does not fit beside them moves under them whole (`width: max-content`, `max-width: 100%`, its own formatting context). This keeps each seller term followed by its definition, which the prototype's wrapping row would split.
+- **Status read.** The timeline drawing and labels stay hidden from assistive technology; the status chip under them is read, since nothing else shows it.
+- **Kept texts with no place in the prototype.** "Esta é uma proposta para você conferir. Nada foi salvo." stands under the reason; "Salvando o contrato…" stays visible above the save button; the notes keep the heading "Observações".
+
+Rejected: adding the prototype's fonts (the task forbids fonts); changing `ModalDialog` (shared); a status from the contracts feature (modules do not import each other, and the list's rule is the server's).
 
 ## Decisions given by the user (2026-12-06)
 
@@ -154,6 +189,9 @@ To be confirmed in task 1.3.
 - **K5.** The task says "amendment applied with the most recent values". The backend marks `amendment_applied` per field but does not say which amendment supplied it. **Proposed resolution:** the warning text says it is the most recent amendment's value and every amendment is listed as written (D13).
 
 ## Risks / Trade-offs
+
+- [Animated entrance] Text is briefly transparent while the sections appear, so an automatic contrast check run mid-animation can fail. → The browser tests wait for the animations to end; reduced motion shows everything at once.
+- [Floated marks] On a narrow card, a long label wraps beside the marks. → The marks wrap onto their own lines and the label flows around them; nothing overflows at 375 px (browser test).
 
 - [Customer search copied from S2-02] Two implementations of the same search rules. → D4 follow-up; the rules are constants with a comment pointing at S2-02.
 - [`401` while editing] The session check sends the person to sign-in and the corrections are lost. → Accepted: a session that ended cannot save; the message says to sign in again. Not blocked by the unsaved-changes guard (D12).

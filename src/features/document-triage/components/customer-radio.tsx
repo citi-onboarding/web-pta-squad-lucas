@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 import type { TriageCustomer } from "../types/customer-decision";
 import { CustomerDetails } from "./customer-details";
-import { focusRing } from "./proposal-styles";
+import { besideSaveBar, focusRing } from "./proposal-styles";
 
 type CustomerRadioProps = {
   customer: TriageCustomer;
@@ -14,6 +14,7 @@ type CustomerRadioProps = {
   children?: ReactNode;
 };
 
+// ".opt": a customer to choose; ".opt.sel" once chosen.
 export function CustomerRadio({
   customer,
   groupName,
@@ -23,17 +24,17 @@ export function CustomerRadio({
   children,
 }: CustomerRadioProps) {
   return (
-    <label className="mt-2 flex items-start gap-2">
+    <label className="border-line has-checked:border-highlight-line has-checked:bg-highlight hover:border-proposal-border-input rounded-proposal-control mt-2 flex min-w-0 cursor-pointer items-start gap-2.5 border bg-white px-[11px] py-[9px] text-sm motion-safe:transition-colors motion-safe:duration-(--proposal-duration-quick)">
       <input
         aria-invalid={invalid || undefined}
         checked={checked}
-        className={`mt-1 ${focusRing}`}
+        className={`accent-brand-navy mt-[3px] size-4 shrink-0 ${besideSaveBar} ${focusRing}`}
         name={groupName}
         onChange={() => onChoose(customer)}
         type="radio"
       />
-      <span className="min-w-0">
-        <CustomerDetails customer={customer} />
+      <span className="min-w-0 [overflow-wrap:anywhere]">
+        <CustomerDetails customer={customer} monoDigits />
         {children}
       </span>
     </label>

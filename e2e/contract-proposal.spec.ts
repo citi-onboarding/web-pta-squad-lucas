@@ -229,8 +229,12 @@ async function tabTo(page: Page, target: Locator, key = "Tab") {
   throw new Error(`${key} did not reach ${String(target)}.`);
 }
 
-// The focused control has the 2 px outline in the text color (design D16).
-async function expectVisibleFocus(target: Locator) {
+// The brand amber of the outline on the navy surfaces.
+const AMBER = "rgb(244, 165, 36)";
+
+// The focused control has the 2 px outline in the text color, or in amber on
+// the navy of the confirmation (design D16).
+async function expectVisibleFocus(target: Locator, onNavy = false) {
   await expect(target).toBeFocused();
   const text = await target
     .page()
@@ -238,10 +242,38 @@ async function expectVisibleFocus(target: Locator) {
 
   await expect(target).toHaveCSS("outline-style", "solid");
   await expect(target).toHaveCSS("outline-width", "2px");
-  await expect(target).toHaveCSS("outline-color", text);
+  await expect(target).toHaveCSS("outline-color", onNavy ? AMBER : text);
+}
+
+// The entrance of each part ends before anything is measured.
+async function settle(page: Page) {
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter(
+          (animation) => animation.effect?.getTiming().iterations !== Infinity,
+        )
+        .map((animation) => animation.finished),
+    ),
+  );
+}
+
+// The CSS animations of the proposal, as the browser runs them.
+function proposalAnimations(page: Page) {
+  return page.evaluate(() =>
+    document
+      .getAnimations()
+      .filter((animation) => animation instanceof CSSAnimation)
+      .map((animation) => ({
+        name: (animation as CSSAnimation).animationName,
+        delay: Math.round(Number(animation.effect?.getTiming().delay ?? 0)),
+      })),
+  );
 }
 
 async function expectAccessible(page: Page) {
+  await settle(page);
   const { violations } = await new AxeBuilder({ page })
     // Leaves out what is inside the viewer; the frame itself is still checked.
     .exclude(["iframe", "*"])
@@ -319,7 +351,7 @@ test("registers a contract with the keyboard only", async ({ page }) => {
   await expectVisibleFocus(save(page));
   await page.keyboard.press("Enter");
 
-  await expectVisibleFocus(confirmation(page));
+  await expectVisibleFocus(confirmation(page), true);
   expect(registrations).toEqual([
     expect.objectContaining({
       customerId: searched.id,
@@ -329,7 +361,7 @@ test("registers a contract with the keyboard only", async ({ page }) => {
   ]);
   const link = page.getByRole("link", { name: "Ver em Contratos e avisos" });
   await tabTo(page, link);
-  await expectVisibleFocus(link);
+  await expectVisibleFocus(link, true);
 });
 
 test("operates the unsaved-changes dialog with the keyboard", async ({
@@ -473,4 +505,173 @@ test("keeps a confirmed customer's search reachable by Tab", async ({
   await page.keyboard.press("Tab");
 
   await expect(radio(page, "Pesquisado Sete")).toBeFocused();
+});
+
+test("brings the summary and the sections in one after another", async ({
+  page,
+}) => {
+  await mockApi(page);
+  await triage(page);
+
+  const rises = (await proposalAnimations(page)).filter(
+    ({ name }) => name === "proposal-rise",
+  );
+
+  // The prototype's order: the summary, the type, the warnings, the four
+  // sections, the notes, and the steps.
+  expect(rises.map(({ delay }) => delay)).toEqual([
+    0, 70, 140, 210, 280, 350, 420, 490, 560,
+  ]);
+});
+
+test("lets nothing move when the reader asks for less motion", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await mockApi(page);
+  await triage(page);
+
+  expect(await proposalAnimations(page)).toEqual([]);
+  await expect(section(page).locator("header")).toHaveCSS("opacity", "1");
+
+  await field(page, "Fim da vigência").fill("10/12/2026");
+  await radio(page, "Fictícias Dois").check();
+  await save(page).click();
+  await expect(confirmation(page)).toBeFocused();
+
+  expect(await proposalAnimations(page)).toEqual([]);
+});
+
+test("keeps Salvar contrato in view at 375 px without covering the focused field", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await mockApi(page);
+  await triage(page);
+  // The top of the form: its first section.
+  await page
+    .getByRole("heading", { name: "Dados do contrato" })
+    .evaluate((title) => title.scrollIntoView({ block: "start" }));
+
+  await expect(save(page)).toBeInViewport();
+
+  // A field reached by Tab is scrolled above the save bar.
+  const terms = field(page, "Condições de pagamento");
+  await terms.focus();
+  await settle(page);
+  const termsBox = (await terms.boundingBox())!;
+  const saveBox = (await save(page).boundingBox())!;
+  expect(saveBox.y + saveBox.height).toBeLessThanOrEqual(812);
+  expect(termsBox.y + termsBox.height).toBeLessThanOrEqual(saveBox.y);
+});
+
+test("shows the whole long texts without overflow at 375 px", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await mockApi(page, { role: "SELLER" });
+  await triage(page);
+  const toggles = section(page).getByRole("button", { name: "ver completo" });
+  const count = await toggles.count();
+  expect(count).toBeGreaterThan(0);
+
+  for (let index = 0; index < count; index++) {
+    await toggles.first().click();
+  }
+
+  await expect(
+    section(page).getByRole("button", { name: "ver menos" }),
+  ).toHaveCount(count);
+  await expectNoHorizontalScroll(page);
+  await expectAccessible(page);
+});
+
+// Second visual round (design D20): the prototype's computed styles.
+test("draws the marks as a dot and a word, with no outline or fill", async ({
+  page,
+}) => {
+  await mockApi(page);
+  await triage(page);
+  await settle(page);
+
+  const marks = section(page).locator("[data-mark]");
+  expect(await marks.count()).toBeGreaterThan(0);
+  for (const mark of await marks.all()) {
+    await expect(mark).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    await expect(mark).toHaveCSS("border-top-width", "0px");
+  }
+});
+
+test("marks the notice deadline with an amber tick", async ({ page }) => {
+  await mockApi(page);
+  await triage(page);
+  await settle(page);
+
+  const tick = section(page).locator("[data-timeline-tick]");
+  await expect(tick).toHaveCSS("width", "3px");
+  await expect(tick).toHaveCSS("height", "20px");
+  await expect(tick).toHaveCSS("background-color", AMBER);
+  await expect(tick).toHaveCSS("transform", "none");
+});
+
+for (const panel of [375, 460, 540, 700]) {
+  test(`keeps one column of values in a ${panel} px panel`, async ({
+    page,
+  }) => {
+    // Below 1024 px the result takes the page width less 32 px of padding.
+    await page.setViewportSize({ width: panel + 32, height: 900 });
+    await mockApi(page);
+    await triage(page);
+    await settle(page);
+
+    for (const part of await section(page)
+      .locator("[data-proposal-section]")
+      .all()) {
+      const boxes = await part.locator("[data-state]").evaluateAll((cards) =>
+        cards.map((card) => {
+          const { x, width } = card.getBoundingClientRect();
+
+          return `${Math.round(x)}:${Math.round(width)}`;
+        }),
+      );
+      expect(new Set(boxes).size).toBe(1);
+    }
+
+    // No label is broken across lines.
+    const lines = await section(page)
+      .locator("label, dt")
+      .evaluateAll((labels) =>
+        labels
+          .filter((label) => label.textContent!.length < 30)
+          .map((label) => {
+            const range = document.createRange();
+            range.selectNodeContents(label);
+
+            return new Set(
+              [...range.getClientRects()].map((rect) => Math.round(rect.top)),
+            ).size;
+          }),
+      );
+    expect(Math.max(...lines)).toBe(1);
+  });
+}
+
+test("saves with an amber button kept 12 px above the bottom", async ({
+  page,
+}) => {
+  await mockApi(page);
+  await triage(page);
+  await settle(page);
+
+  await expect(save(page)).toHaveCSS("background-color", AMBER);
+  await expect(save(page)).toHaveCSS("color", "rgb(11, 22, 51)");
+  await expect(save(page)).toHaveCSS("min-height", "44px");
+  const bar = save(page).locator("xpath=..");
+  await expect(bar).toHaveCSS("position", "sticky");
+  await expect(bar).toHaveCSS("bottom", "12px");
+  const form = (await section(page).locator("form").boundingBox())!;
+  const button = (await save(page).boundingBox())!;
+  expect(Math.round(button.x + button.width)).toBe(
+    Math.round(form.x + form.width),
+  );
 });

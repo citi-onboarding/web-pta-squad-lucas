@@ -53,3 +53,175 @@ body {
   background: var(--background);
   color: var(--foreground);
 }
+
+/*
+ * Contract proposal of the triage result (S3-04, design D19). Only what the
+ * existing tokens lack; colors keep WCAG AA on the surfaces they are used on.
+ */
+@theme {
+  --color-proposal-navy-deep: #18295c;
+  --color-proposal-surface-card: #f8fafd;
+  --color-proposal-surface-inset: #f4f6fb;
+  --color-proposal-link: #2456c4;
+  --color-proposal-border-input: #6b7488;
+  --color-proposal-inverse-line: rgb(255 255 255 / 0.18);
+  --color-proposal-document-mark: #3b73e0;
+  --color-proposal-calculated: #5b3fc4;
+  --color-proposal-calculated-mark: #7c5ce6;
+  --color-proposal-attention-ink: #8a4b00;
+  --color-proposal-attention-soft: #fff1d6;
+  --color-proposal-attention-line: #f4c76f;
+  --color-proposal-changed: #0f6466;
+  --color-proposal-changed-soft: #ddf3f1;
+  --color-proposal-changed-on-navy: #6fd6c9;
+  --color-proposal-error-line: #f3c4bf;
+  --color-proposal-check-tint: #f3f6fd;
+  --color-proposal-check-line: #c3d1ef;
+  --radius-proposal-card: 10px;
+  --radius-proposal-control: 8px;
+  --radius-proposal-tag: 6px;
+  --shadow-proposal-card: 0 1px 2px rgb(11 22 51 / 0.06);
+  --shadow-proposal-raised:
+    0 2px 4px rgb(11 22 51 / 0.05), 0 8px 22px rgb(11 22 51 / 0.08);
+  --ease-proposal-emphasized: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-proposal-pop: cubic-bezier(0.2, 1.5, 0.4, 1);
+  /* Second visual round (design D20): the prototype's own values. */
+  --color-proposal-amber-soft: #ffe2a6;
+  --color-proposal-navy-bar-top: #17285a;
+  --color-proposal-check-soft: #e6edfb;
+  --color-proposal-success: #1f7a4d;
+  --color-proposal-success-soft: #e7f5ee;
+  --color-proposal-scrim: rgb(11 22 51 / 0.5);
+  --radius-proposal-frame: 14px;
+  --shadow-proposal-highlight: inset 0 1px 0 rgb(255 255 255 / 0.09);
+  --shadow-proposal-banner:
+    0 2px 4px rgb(11 22 51 / 0.05), 0 8px 22px rgb(11 22 51 / 0.08),
+    inset 0 1px 0 rgb(255 255 255 / 0.09);
+  --shadow-proposal-overlay:
+    0 14px 36px rgb(11 22 51 / 0.22), 0 3px 8px rgb(11 22 51 / 0.1);
+  --shadow-proposal-changed-ring: 0 0 0 3px #ddf3f1;
+  --shadow-proposal-error-ring: 0 0 0 3px #fdecea;
+  --shadow-proposal-tick-halo: 0 0 0 2px #f4f6fb;
+}
+
+:root {
+  --proposal-texture-hairline: repeating-linear-gradient(
+    135deg,
+    rgb(255 255 255 / 0.035) 0 1px,
+    transparent 1px 9px
+  );
+  --proposal-glow-amber: radial-gradient(
+    90% 140% at 100% 0%,
+    rgb(244 165 36 / 0.18),
+    transparent 55%
+  );
+  --proposal-duration-enter: 320ms;
+  --proposal-duration-quick: 200ms;
+  --proposal-stagger-step: 70ms;
+}
+
+/* Inline, so that each part's own --proposal-stagger-index sets its delay. */
+@theme inline {
+  --animate-proposal-rise: proposal-rise var(--proposal-duration-enter)
+    var(--ease-proposal-emphasized)
+    calc(var(--proposal-stagger-index, 0) * var(--proposal-stagger-step)) both;
+  --animate-proposal-spin: proposal-spin 0.8s linear infinite;
+  --animate-proposal-ring: proposal-ring 900ms ease-out 300ms 2;
+  --animate-proposal-segment: proposal-grow 700ms
+    var(--ease-proposal-emphasized) 250ms both;
+  --animate-proposal-track: proposal-grow 800ms var(--ease-proposal-emphasized)
+    300ms both;
+  --animate-proposal-node: proposal-pop 300ms var(--ease-proposal-pop) 650ms
+    both;
+  --animate-proposal-tick: proposal-fade 300ms ease-out 650ms both;
+  --animate-proposal-status: proposal-fade 300ms ease-out 700ms both;
+  --animate-proposal-mark: proposal-pop 240ms var(--ease-proposal-pop) both;
+  --animate-proposal-flash: proposal-flash 900ms ease-out both;
+  --animate-proposal-dialog: proposal-pop var(--proposal-duration-quick)
+    var(--ease-proposal-emphasized) both;
+  --animate-proposal-draw: proposal-draw 460ms var(--ease-proposal-emphasized)
+    180ms both;
+
+  @keyframes proposal-rise {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+  }
+  @keyframes proposal-pop {
+    from {
+      opacity: 0;
+      transform: scale(0.7);
+    }
+  }
+  @keyframes proposal-fade {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes proposal-flash {
+    from {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+    }
+  }
+  @keyframes proposal-draw {
+    from {
+      stroke-dashoffset: 30;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+  @keyframes proposal-grow {
+    from {
+      transform: scaleX(0);
+    }
+  }
+  @keyframes proposal-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  @keyframes proposal-ring {
+    from {
+      box-shadow: 0 0 0 0 var(--color-brand-amber);
+    }
+    to {
+      box-shadow: 0 0 0 16px transparent;
+    }
+  }
+}
+
+/*
+ * The dialog of unsaved contract changes (design D20). The shared dialog is
+ * not changed: its content marks it, and these rules, outside any layer, win
+ * over its utilities. Its picture comes first on screen.
+ */
+dialog[open]:has([data-proposal-dialog]) {
+  display: flex;
+  flex-direction: column;
+  max-width: 420px;
+  padding: 22px;
+  border: 0;
+  border-top: 4px solid var(--color-brand-amber);
+  border-radius: var(--radius-proposal-frame);
+  background: white;
+  box-shadow: var(--shadow-proposal-overlay);
+}
+@media (prefers-reduced-motion: no-preference) {
+  dialog[open]:has([data-proposal-dialog]) {
+    animation: var(--animate-proposal-dialog);
+  }
+}
+dialog:has([data-proposal-dialog])::backdrop {
+  background: var(--color-proposal-scrim);
+}
+dialog:has([data-proposal-dialog]) > h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.3;
+}
