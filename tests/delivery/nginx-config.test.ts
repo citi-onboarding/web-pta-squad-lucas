@@ -1,18 +1,9 @@
-import { readFileSync } from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
-
 import { describe, expect, it } from "vitest";
 
-const repositoryRoot = path.resolve(
-  path.dirname(fileURLToPath(import.meta.url)),
-  "../..",
-);
+import { readRepositoryFile } from "./read-repository-file";
+
 // Comments are not directives, so they are dropped before reading the blocks.
-const config = readFileSync(
-  path.join(repositoryRoot, "nginx.conf.template"),
-  "utf8",
-).replace(/#.*$/gm, "");
+const config = readRepositoryFile("nginx.conf.template").replace(/#.*$/gm, "");
 
 // Returns the body of the first block opened by `header`, braces balanced.
 function blockBody(source: string, header: RegExp) {
