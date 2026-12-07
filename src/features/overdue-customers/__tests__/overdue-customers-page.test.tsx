@@ -50,9 +50,7 @@ describe("overdue customers page", () => {
     expect(screen.getByText("em 3 carteiras")).toBeInTheDocument();
     expect(screen.getByText(/33\.751,30/)).toBeInTheDocument();
     expect(
-      screen.getByText(
-        "Clientes com títulos vencidos, do maior atraso para o menor.",
-      ),
+      screen.getByRole("heading", { name: "Clientes com títulos vencidos" }),
     ).toBeInTheDocument();
 
     for (const header of [
@@ -201,6 +199,8 @@ describe("overdue customers page", () => {
     expect(
       await screen.findByText("Nenhum cliente com títulos vencidos."),
     ).toBeInTheDocument();
+    expect(screen.getByText("0 dias")).toBeInTheDocument();
+    expect(screen.getByText("Sem títulos vencidos")).toBeInTheDocument();
     emptyView.unmount();
 
     server.use(http.get(url, () => HttpResponse.json({}, { status: 500 })));
@@ -219,4 +219,70 @@ describe("overdue customers page", () => {
       await screen.findByRole("table", { name: /Clientes em atraso/i }),
     ).toBeInTheDocument();
   });
+});
+
+it("sorts only visible customers and keeps server order for equal amounts", async () => {
+  const [first, second, third] = overdueCustomersFixture.items;
+  let calls = 0;
+  server.use(
+    http.get(url, () => {
+      calls += 1;
+      return HttpResponse.json({
+        ...overdueCustomersFixture,
+        items: [
+          { ...first, overdueCents: 800, seller: null },
+          { ...second, overdueCents: 400 },
+          { ...third, overdueCents: 800 },
+        ],
+      });
+    }),
+  );
+  renderPage();
+  const table = await screen.findByRole("table", {
+    name: "Clientes em atraso",
+  });
+  const order = screen.getByRole("combobox", { name: "Ordenar por" });
+  const rows = () =>
+    within(table)
+      .getAllByRole("row")
+      .slice(1)
+      .map((row) => within(row).getByText(/^C\d+$/).textContent);
+  const firstCode = first.customer.code;
+  const secondCode = second.customer.code;
+  const thirdCode = third.customer.code;
+
+  expect(within(table).getByText("Sem carteira")).toBeInTheDocument();
+  expect(
+    within(order).getByRole("option", { name: "Maior atraso" }),
+  ).toHaveProperty("selected", true);
+  expect(rows()).toEqual([firstCode, secondCode, thirdCode]);
+
+  const user = userEvent.setup();
+  for (const [label, names] of [
+    ["Menor atraso", [thirdCode, secondCode, firstCode]],
+    ["Maior valor", [firstCode, thirdCode, secondCode]],
+    ["Menor valor", [secondCode, firstCode, thirdCode]],
+    ["Maior atraso", [firstCode, secondCode, thirdCode]],
+  ] as const) {
+    await user.selectOptions(
+      order,
+      within(order).getByRole("option", { name: label }),
+    );
+    expect(rows()).toEqual(names);
+  }
+
+  const search = screen.getByRole("searchbox", { name: "Buscar cliente" });
+  await user.type(search, second.customer.code);
+  expect(rows()).toEqual([secondCode]);
+  expect(screen.getByText("em 1 carteira")).toBeInTheDocument();
+  await user.selectOptions(
+    order,
+    within(order).getByRole("option", { name: "Maior valor" }),
+  );
+  expect(rows()).toEqual([secondCode]);
+  expect(screen.getByText("em 1 carteira")).toBeInTheDocument();
+  expect(
+    screen.getByText("em 1 carteira").parentElement!.className,
+  ).not.toMatch(/hover:/);
+  expect(calls).toBe(1);
 });
