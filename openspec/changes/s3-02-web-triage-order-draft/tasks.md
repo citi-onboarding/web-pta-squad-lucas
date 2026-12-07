@@ -37,7 +37,8 @@ Every cycle below follows the strict Red-Green-Refactor flow of `AGENTS.md`: the
 
 ## 5. Consolidation
 
-- [ ] 5.1 Run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm build`, and `pnpm test:e2e`, and record the output.
+- [x] 5.1 Run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm build`, and `pnpm test:e2e`, and record the output.
+  - Gates evidence (2026-12-07, base `origin/develop` `590e7bb`, HEAD `93b8c4f`, clean tree), in CI order, all passed: `pnpm format:check` → "All matched files use Prettier code style!". `pnpm verify` → typecheck and lint clean, 103 files and 1204 tests passed, `openspec validate --all --strict` 14 passed and 0 failed (includes `s3-02-web-triage-order-draft`), `skills:check` ok. `pnpm test:coverage` → 103 files and 1204 tests passed, no threshold failure; all files 79.07% statements, 90.38% branches; document-triage components 98.85% statements and 96.29% branches, lib 99.16% and 91.58%, queries 96.15% and 90%. `pnpm build` → built, only the existing chunk-size warning. `pnpm test:e2e` (full suite) → 149 passed in 7.3 min, including `e2e/triage-order-draft.spec.ts`.
 - [ ] 5.2 Record the GIF of PDF → review → builder against the local backend of `s3-02-triage-order-draft`.
 - [ ] 5.3 Write `docs/changes/s3-02-web-triage-order-draft.md` and evaluate an ADR (`citi-close-change`).
 - [ ] 5.4 Reconcile with the redesign branch and S3-04 if either merged first, and run the gates again.
