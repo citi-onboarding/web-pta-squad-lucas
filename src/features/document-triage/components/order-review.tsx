@@ -7,16 +7,11 @@ import {
   unconfirmSum,
 } from "../lib/order-review";
 import type { ReviewState } from "../lib/order-review";
-import type { OrderProposal, PendingLine, TriageResult } from "../types/triage";
+import type { OpenRequest, OrderProposal, TriageResult } from "../types/triage";
 import { DraftItems } from "./draft-items";
+import { OpenDraftButton } from "./open-draft-button";
 import { ReviewAlerts } from "./review-alerts";
 import { ReviewLine } from "./review-line";
-
-export type OpenRequest = {
-  customerId: string;
-  items: { productId: string; quantity: number }[];
-  pendingLines: PendingLine[];
-};
 
 type Props = {
   proposal: OrderProposal;
@@ -90,16 +85,12 @@ export function OrderReview({
       />
       <ReviewAlerts alerts={review.alerts} notice={review.alertsNotice} />
 
-      {review.blocker ? <p className="mt-4">{review.blocker}</p> : null}
-      {openFailure ? (
-        <p className="mt-4 text-red-800" role="alert">
-          {openFailure}
-        </p>
-      ) : null}
-      <button
-        className="bg-foreground text-background mt-4 rounded-md px-4 py-2 font-medium disabled:opacity-50"
-        disabled={!review.canOpen || isOpening}
-        onClick={() => {
+      <OpenDraftButton
+        blocker={review.blocker}
+        canOpen={review.canOpen}
+        failure={openFailure}
+        isOpening={isOpening}
+        onOpen={() => {
           if (review.customerId) {
             onOpen({
               customerId: review.customerId,
@@ -108,10 +99,7 @@ export function OrderReview({
             });
           }
         }}
-        type="button"
-      >
-        {isOpening ? "Abrindo…" : "Abrir na montagem"}
-      </button>
+      />
     </section>
   );
 }

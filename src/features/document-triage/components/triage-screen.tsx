@@ -1,20 +1,18 @@
 import { useMutation } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { flushSync } from "react-dom";
 import type { FormEvent } from "react";
 
 import { SectionHeader } from "@/shared/components/section-header";
 import type { ApiClient } from "@/shared/lib/api/create-client";
-import { ApiError } from "@/shared/lib/api/errors";
 
 import { checkFile } from "../lib/check-file";
 import { getFailureMessage } from "../lib/failure-message";
-import { getOpenDraftFailure } from "../lib/open-draft-failure";
+import { isUnauthorized } from "../lib/is-unauthorized";
 import { emptyReviewState } from "../lib/order-review";
-import { openDraftMutationOptions } from "../queries/open-draft-mutation";
 import { triageMutationOptions } from "../queries/triage-mutation";
+import { useOpenDraft } from "../queries/use-open-draft";
 import type { PendingLine } from "../types/triage";
-import type { OpenRequest } from "./order-review";
 import { TriageDocument } from "./triage-document";
 import { TriageFilePicker } from "./triage-file-picker";
 import { TriageProcessing } from "./triage-processing";
@@ -51,47 +49,22 @@ export function TriageScreen({
   const { mutate, reset, data, error, isPending } = useMutation({
     ...triageMutationOptions(apiClient),
     onError: (failure) => {
-      if (failure instanceof ApiError && failure.status === 401) {
+      if (isUnauthorized(failure)) {
         onUnauthorized();
       }
     },
   });
 
-  const opening = useMutation({
-    ...openDraftMutationOptions(apiClient),
-    onError: (failure) => {
-      if (failure instanceof ApiError && failure.status === 401) {
-        onUnauthorized();
-      }
-    },
+  const draft = useOpenDraft({
+    apiClient,
+    onOpened: onDraftOpened,
+    onUnauthorized,
   });
-  // One draft id per review, kept while the person retries after a failure.
-  const draftId = useRef<string | null>(null);
-  const openingNow = useRef(false);
-
-  function openDraft({ customerId, items, pendingLines }: OpenRequest) {
-    if (openingNow.current) {
-      return;
-    }
-
-    openingNow.current = true;
-    draftId.current ??= crypto.randomUUID();
-    opening.mutate(
-      { draftId: draftId.current, customerId, items },
-      {
-        onSuccess: ({ id }) => onDraftOpened(id, pendingLines),
-        onSettled: () => {
-          openingNow.current = false;
-        },
-      },
-    );
-  }
 
   function resetReview() {
     setChosenId(undefined);
     setReviewState(emptyReviewState);
-    draftId.current = null;
-    opening.reset();
+    draft.reset();
   }
 
   // The answer whose review is already on screen.
@@ -329,13 +302,11 @@ export function TriageScreen({
           <TriageProposal
             chosenId={chosenId}
             className="triage-vt-info order-3 lg:order-none lg:col-start-2 lg:row-start-2"
-            isOpeningDraft={opening.isPending}
+            isOpeningDraft={draft.isPending}
             onChoose={setChosenId}
-            onOpenDraft={openDraft}
+            onOpenDraft={draft.open}
             onReviewStateChange={setReviewState}
-            openDraftFailure={
-              opening.error ? getOpenDraftFailure(opening.error) : null
-            }
+            openDraftFailure={draft.failure}
             result={data}
             reviewState={reviewState}
           />

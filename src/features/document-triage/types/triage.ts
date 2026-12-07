@@ -154,3 +154,10 @@ export const pendingLinesStateSchema = z.object({
 });
 
 export type PendingLine = z.output<typeof pendingLineSchema>;
+
+// What the review hands over to open the draft in the order builder.
+export type OpenRequest = {
+  customerId: string;
+  items: { productId: string; quantity: number }[];
+  pendingLines: PendingLine[];
+};

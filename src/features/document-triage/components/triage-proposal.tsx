@@ -3,9 +3,8 @@ import { useId } from "react";
 import { classificationLabels } from "../lib/classification-labels";
 import { formatCnpj } from "../lib/format-cnpj";
 import type { ReviewState } from "../lib/order-review";
-import type { TriageResult } from "../types/triage";
+import type { OpenRequest, TriageResult } from "../types/triage";
 import { OrderReview } from "./order-review";
-import type { OpenRequest } from "./order-review";
 
 const stepLabels = {
   read: "Leitura",
