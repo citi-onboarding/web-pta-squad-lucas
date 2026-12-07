@@ -366,19 +366,39 @@ describe("new order action", () => {
   });
 });
 
-describe("reserved risk space", () => {
-  it.each([
-    ["empty", null],
-    ["filled by a later backend", { band: "HIGH", mainReason: "Sem compras" }],
-  ])("says it is not available when risk is %s", async (_label, risk) => {
-    await showCard({ risk });
+describe("customer churn risk", () => {
+  it("says it is not available when risk has not been calculated", async () => {
+    await showCard({ risk: null });
 
     const heading = screen.getByRole("heading", { name: "Risco de perda" });
     expect(heading.closest("section")).toHaveTextContent(
       /^Risco de perdaAinda não disponível\.$/,
     );
-    expect(screen.queryByText(/Sem compras|HIGH/)).not.toBeInTheDocument();
   });
+
+  it.each([
+    ["HIGH", "Alto"],
+    ["MEDIUM", "Médio"],
+    ["LOW", "Baixo"],
+  ])(
+    "shows the risk reason and calculation date for %s",
+    async (band, label) => {
+      await showCard({
+        risk: {
+          band,
+          mainReason: "Comprou menos nos últimos 3 meses.",
+          calculatedAt: "2026-11-23T06:00:00.000Z",
+        },
+      });
+
+      const section = screen
+        .getByRole("heading", { name: "Risco de perda" })
+        .closest("section");
+      expect(section).toHaveTextContent(label);
+      expect(section).toHaveTextContent("Comprou menos nos últimos 3 meses.");
+      expect(section).toHaveTextContent("Calculado em 23/11/2026");
+    },
+  );
 });
 
 describe("last sync on the card", () => {

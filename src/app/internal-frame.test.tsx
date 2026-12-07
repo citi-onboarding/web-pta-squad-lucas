@@ -99,7 +99,6 @@ describe("internal page frame", () => {
   });
 
   it.each([
-    { role: "SELLER", path: "/clientes-em-risco", title: "Clientes em risco" },
     { role: "FINANCE", path: "/pedidos", title: "Pedidos" },
     { role: "ADMIN", path: "/carga", title: "Carga do histórico" },
   ])(
@@ -133,6 +132,12 @@ describe("internal page frame", () => {
   // Regression coverage: the features keep working inside the frame.
   it.each([
     {
+      role: "SELLER",
+      path: "/clientes-em-risco",
+      heading: "Clientes em risco",
+      endpoint: "api/v1/churn-risk",
+    },
+    {
       role: "ADMIN",
       path: "/usuarios",
       heading: "Usuários",
@@ -160,7 +165,11 @@ describe("internal page frame", () => {
         http.get(apiUrl(endpoint), ({ request }) => {
           requests.push(request.clone());
 
-          return HttpResponse.json([]);
+          return HttpResponse.json(
+            endpoint === "api/v1/churn-risk"
+              ? { items: [], sellers: [], segments: [], calculatedAt: null }
+              : [],
+          );
         }),
       );
       renderAt(path);
@@ -170,7 +179,11 @@ describe("internal page frame", () => {
       ).toBeInTheDocument();
       await expect.poll(() => requests.length).toBeGreaterThan(0);
       expect(screen.queryByText(underConstruction)).not.toBeInTheDocument();
-      expect(await screen.findByText(erpStatus)).toBeInTheDocument();
+      const syncText =
+        path === "/clientes-em-risco"
+          ? "ERP sincronizado em 27/11/2026 14:05"
+          : erpStatus;
+      expect(await screen.findByText(syncText)).toBeInTheDocument();
     },
   );
 });
