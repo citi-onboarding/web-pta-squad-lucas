@@ -1,26 +1,79 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useCallback, useRef, useState } from "react";
-import type { KeyboardEvent } from "react";
+import { useCallback, useState } from "react";
+import type { ComponentProps } from "react";
 
 import { identityQueryOptions } from "@/features/auth/queries/identity-query";
 import { WeeklyRevenueView } from "@/features/dashboard/components/weekly-revenue-view";
-import { LastSyncBadge } from "@/features/erp-sync/components/last-sync-badge";
+import { TabBar } from "@/shared/components/tab-bar";
 import { OverdueCustomersPage } from "@/features/overdue-customers/components/overdue-customers-page";
-import { OverdueSummaryCard } from "@/features/overdue-customers/components/overdue-summary-card";
+
+import type { PendingItem } from "@/features/dashboard/components/pending-panel";
+import { AlertsBanner } from "@/features/dashboard/components/alerts-banner";
+
+import { describeContractNotices } from "@/features/contracts/lib/contract-notices";
+import { useContractNotices } from "@/features/contracts/queries/use-contract-notices";
+import { useOverdueSummary } from "@/features/overdue-customers/queries/use-overdue-summary";
+import type { ApiClient } from "@/shared/lib/api/create-client";
+import { formatCents } from "@/shared/lib/format-cents";
 
 import { getApiClient } from "../api-client";
 
 const sections = [
-  { id: "weekly", label: "Semana" },
-  { id: "overdue", label: "Clientes em atraso" },
+  {
+    id: "weekly",
+    label: "Semana",
+    intro: "Faturamento da semana, comparação com a anterior e vendedores.",
+  },
+  {
+    id: "overdue",
+    label: "Clientes em atraso",
+    intro: "Acompanhe os clientes com títulos vencidos e priorize a cobrança.",
+  },
 ] as const;
 
 type Section = (typeof sections)[number]["id"];
 
+// Composes the overdue pending item here, so that `dashboard` does not import
+// `overdue-customers`. It reads the summary only while the weekly tab is shown.
+function WeeklySection({
+  client,
+  onUnauthorized,
+  onOpenOverdue,
+  ...view
+}: Omit<ComponentProps<typeof WeeklyRevenueView>, "overdueItem"> & {
+  client: ApiClient;
+  onOpenOverdue: () => void;
+}) {
+  const overdue = useOverdueSummary(client, onUnauthorized);
+  // The overdue figures are today's, whichever week is on screen.
+  const overdueItem: PendingItem = {
+    label: "Clientes em atraso",
+    icon: "users",
+    tone: "danger",
+    value: overdue.data ? String(overdue.data.items.length) : "—",
+    detail: overdue.data
+      ? `${formatCents(overdue.data.items.reduce((sum, item) => sum + item.overdueCents, 0))} em títulos vencidos`
+      : overdue.isError
+        ? "Indisponível no momento"
+        : "Carregando…",
+    action: overdue.data
+      ? { label: "Ver clientes em atraso", onClick: onOpenOverdue }
+      : undefined,
+  };
+
+  return (
+    <WeeklyRevenueView
+      {...view}
+      client={client}
+      onUnauthorized={onUnauthorized}
+      overdueItem={overdueItem}
+    />
+  );
+}
+
 export function DashboardPage({ userName }: { userName: string }) {
   const [section, setSection] = useState<Section>("weekly");
   const [weekStart, setWeekStart] = useState<string>();
-  const tabs = useRef<Partial<Record<Section, HTMLButtonElement | null>>>({});
   const apiClient = getApiClient();
   const queryClient = useQueryClient();
   const checkIdentity = useCallback(() => {
@@ -29,82 +82,71 @@ export function DashboardPage({ userName }: { userName: string }) {
     });
   }, [apiClient, queryClient]);
 
-  function onTabKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
-    let next: Section;
-    switch (event.key) {
-      case "ArrowLeft":
-      case "ArrowRight":
-        next = section === "weekly" ? "overdue" : "weekly";
-        break;
-      case "Home":
-        next = "weekly";
-        break;
-      case "End":
-        next = "overdue";
-        break;
-      default:
-        return;
-    }
-    event.preventDefault();
-    setSection(next);
-    tabs.current[next]?.focus();
-  }
-
+  const contracts = useContractNotices(apiClient);
+  const notices = contracts.notices;
+  const contractItem: PendingItem = {
+    label: "Contratos para avisar",
+    icon: "fileText",
+    tone: "amber",
+    value: notices ? String(notices.total) : "—",
+    detail: notices
+      ? describeContractNotices(notices)
+      : contracts.isError
+        ? "Indisponível no momento"
+        : "Carregando…",
+    action: notices ? { label: "Ver contratos", to: "/contratos" } : undefined,
+  };
   const firstName = userName.trim().split(/\s+/)[0];
 
   return (
-    <main className="mx-auto w-full max-w-5xl min-w-0 px-4 py-8">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="sr-only">Painel do comercial</h1>
-          {firstName ? (
-            <p className="text-3xl font-bold tracking-tight text-[#0E1B3D] dark:text-zinc-100">
-              Olá, {firstName}
-            </p>
-          ) : null}
-          <p className="mt-1 text-sm text-[#4A5672] dark:text-zinc-300">
-            Como está o comercial nesta semana.
+    <main
+      className="mx-auto w-full max-w-5xl min-w-0 px-4 py-8"
+      data-surface="tinted"
+    >
+      <div>
+        <h1 className="sr-only">Painel do comercial</h1>
+        {firstName ? (
+          <p className="text-brand-navy text-[2.0625rem] leading-tight font-semibold tracking-tight">
+            Olá, {firstName}
           </p>
-        </div>
-        <div className="self-start sm:self-center">
-          <LastSyncBadge apiClient={apiClient} variant="pill" />
-        </div>
+        ) : null}
+        <p
+          className="text-text-secondary animate-results-in mt-1.5 text-[0.9375rem] motion-reduce:animate-none"
+          key={section}
+        >
+          {sections.find(({ id }) => id === section)?.intro}
+        </p>
       </div>
 
-      <div
-        role="tablist"
-        aria-label="Seções do painel"
-        className="mt-5 inline-flex flex-wrap rounded-xl border border-slate-200 bg-white p-1 text-sm shadow-xs dark:border-zinc-700 dark:bg-zinc-900"
-      >
-        {sections.map(({ id, label }) => (
-          <button
-            key={id}
-            ref={(element) => {
-              tabs.current[id] = element;
-            }}
-            type="button"
-            role="tab"
-            id={`dashboard-tab-${id}`}
-            aria-controls={`dashboard-panel-${id}`}
-            aria-selected={section === id}
-            tabIndex={section === id ? 0 : -1}
-            className={`rounded-lg px-3.5 py-1.5 ${section === id ? "bg-[#0E1B3D] font-semibold text-white dark:bg-zinc-700" : "text-[#4A5672] dark:text-zinc-200"}`}
-            onClick={() => setSection(id)}
-            onKeyDown={onTabKeyDown}
-          >
-            {label}
-          </button>
-        ))}
-        <button
-          type="button"
-          role="tab"
-          disabled
-          aria-selected={false}
-          className="px-3.5 py-1.5 text-[#4A5672] dark:text-zinc-300"
-        >
-          Evolução mensal <span className="text-xs">· Em breve</span>
-        </button>
-      </div>
+      {notices && notices.total > 0 ? (
+        <AlertsBanner
+          actions={[{ label: "Ver contratos", to: "/contratos" }]}
+          parts={[
+            `${notices.total} ${notices.total === 1 ? "contrato" : "contratos"} para avisar`,
+          ]}
+          total={notices.total}
+        />
+      ) : null}
+
+      <TabBar
+        className="mt-5"
+        idPrefix="dashboard"
+        label="Seções do painel"
+        onChange={(id) => setSection(id as Section)}
+        tabs={[
+          ...sections.map(({ id, label }) => ({ id, label })),
+          {
+            id: "monthly",
+            label: (
+              <>
+                Evolução mensal <span className="text-xs">· Em breve</span>
+              </>
+            ),
+            disabled: true,
+          },
+        ]}
+        value={section}
+      />
 
       {sections.map(({ id }) => (
         <div
@@ -113,21 +155,17 @@ export function DashboardPage({ userName }: { userName: string }) {
           id={`dashboard-panel-${id}`}
           aria-labelledby={`dashboard-tab-${id}`}
           hidden={section !== id}
-          className="mt-4 min-w-0"
+          className="min-w-0"
         >
           {section === id &&
             (id === "weekly" ? (
-              <WeeklyRevenueView
+              <WeeklySection
                 client={apiClient}
                 onUnauthorized={checkIdentity}
                 weekStart={weekStart}
                 onWeekChange={setWeekStart}
-                overdueSummary={
-                  <OverdueSummaryCard
-                    client={apiClient}
-                    onUnauthorized={checkIdentity}
-                  />
-                }
+                contractItem={contractItem}
+                onOpenOverdue={() => setSection("overdue")}
               />
             ) : (
               <OverdueCustomersPage

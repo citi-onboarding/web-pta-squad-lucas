@@ -1,0 +1,374 @@
+/* A document read and its information organized, drawn from the real state. */
+.tp {
+  --trace: #b7c2d6;
+  --node-fill: #fff;
+  --energy: #f4a524;
+  --cycle: 1700ms;
+
+  display: grid;
+  justify-items: center;
+  gap: 24px;
+  padding: 32px 20px 28px;
+  border: 1px solid var(--color-border-default);
+  border-radius: 8px;
+  background: var(--color-surface-card);
+}
+
+:root[data-theme="dark"] .shell .tp {
+  --trace: #3d4f6c;
+  --node-fill: #19253b;
+}
+
+.tp-stage {
+  display: grid;
+  grid-template-columns: clamp(84px, 22vw, 112px) 88px minmax(0, 1fr);
+  --module-h: 72px;
+  --module-gap: 12px;
+  align-items: center;
+  width: 100%;
+  max-width: 640px;
+}
+
+/* Wider screens: the same drawing, a third larger. */
+@media (min-width: 720px) {
+  .tp-stage {
+    grid-template-columns: 160px 120px minmax(0, 1fr);
+    max-width: 880px;
+    --module-h: 100px;
+    --module-gap: 13px;
+  }
+
+  .tp-stage .tp-wires {
+    width: 120px;
+    height: 326px;
+  }
+
+  .tp-stage .tp-label {
+    font-size: 12px;
+  }
+
+  .tp-stage .tp-value {
+    font-size: 18px;
+  }
+
+  .tp-stage .tp-module {
+    padding: 0 18px;
+  }
+}
+
+.tp-doc {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  view-transition-name: triage-doc;
+}
+
+.tp-page {
+  fill: var(--color-surface-muted);
+  stroke: var(--trace);
+  stroke-width: 1.5;
+}
+
+.tp-markers path {
+  fill: none;
+  stroke: var(--color-brand-navy);
+  stroke-linecap: round;
+  stroke-width: 2;
+  opacity: 0.55;
+}
+
+.tp-lines rect {
+  fill: var(--trace);
+  opacity: 0.8;
+}
+
+.tp-lines .tp-title {
+  fill: var(--color-brand-navy);
+  opacity: 0.35;
+}
+
+/* The reading line, with a very soft band of light behind it. */
+.tp-scan {
+  animation: tp-scan 2400ms ease-in-out infinite alternate;
+}
+
+.tp-scan-line {
+  fill: var(--energy);
+}
+
+@keyframes tp-scan {
+  from {
+    transform: translateY(4px);
+  }
+
+  to {
+    transform: translateY(140px);
+  }
+}
+
+.tp[data-phase="done"] .tp-scan {
+  animation: none;
+  opacity: 0;
+  transition: opacity 250ms ease;
+}
+
+.tp-wires {
+  display: block;
+  width: 88px;
+  height: 240px;
+  overflow: visible;
+}
+
+.tp-wires path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.tp-trace {
+  stroke: var(--trace);
+  stroke-width: 2;
+}
+
+.tp-trail {
+  stroke: var(--energy);
+  stroke-width: 2;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+}
+
+.tp-pulse {
+  stroke: var(--energy);
+  stroke-width: 3;
+  stroke-dasharray: 8 92;
+  stroke-dashoffset: 8;
+  animation: tp-flow var(--cycle) linear var(--delay) infinite;
+}
+
+@keyframes tp-flow {
+  from {
+    stroke-dashoffset: 8;
+  }
+
+  to {
+    stroke-dashoffset: -92;
+  }
+}
+
+.tp-node {
+  fill: var(--node-fill);
+  stroke: var(--trace);
+  stroke-width: 2;
+  animation: tp-node var(--cycle) linear
+    calc(var(--delay, 0ms) + var(--at) * var(--cycle) * 0.8) infinite;
+}
+
+@keyframes tp-node {
+  0%,
+  22%,
+  100% {
+    fill: var(--node-fill);
+    stroke: var(--trace);
+  }
+
+  6%,
+  14% {
+    fill: var(--energy);
+    stroke: var(--energy);
+  }
+}
+
+/* The answer is in: the connections light once and the pulses rest. */
+.tp[data-phase="done"] .tp-pulse {
+  animation: none;
+  opacity: 0;
+}
+
+.tp[data-phase="done"] .tp-trail {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 350ms ease-out calc(var(--i) * 90ms);
+}
+
+.tp[data-phase="done"] .tp-node {
+  animation: none;
+  fill: var(--energy);
+  stroke: var(--energy);
+  transition:
+    fill 250ms ease 150ms,
+    stroke 250ms ease 150ms;
+}
+
+.tp-modules {
+  display: grid;
+  gap: var(--module-gap);
+  view-transition-name: triage-info;
+}
+
+.tp-module {
+  display: grid;
+  align-content: center;
+  gap: 6px;
+  height: var(--module-h);
+  padding: 0 14px;
+  overflow: hidden;
+  border: 1px solid var(--color-border-default);
+  border-radius: 8px;
+  background: var(--color-surface-muted);
+}
+
+.tp-label {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.tp-body {
+  display: grid;
+}
+
+.tp-body > * {
+  grid-area: 1 / 1;
+}
+
+.tp-skeleton {
+  display: grid;
+  gap: 6px;
+  align-content: center;
+  transition: opacity 200ms ease;
+}
+
+.tp-skeleton span {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--color-surface-track);
+  animation: tp-wait 1800ms ease-in-out infinite;
+}
+
+.tp-skeleton span:first-child {
+  width: 70%;
+}
+
+.tp-skeleton span:last-child {
+  width: 42%;
+  animation-delay: 200ms;
+}
+
+@keyframes tp-wait {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+.tp-value {
+  margin: 0;
+  overflow: hidden;
+  color: var(--color-brand-navy);
+  font-size: 15px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0;
+  translate: 0 6px;
+  transition:
+    opacity 220ms ease calc(var(--i) * 80ms),
+    translate 220ms ease calc(var(--i) * 80ms);
+}
+
+.tp-module[data-filled="true"] .tp-value {
+  opacity: 1;
+  translate: 0 0;
+}
+
+.tp-module[data-filled="true"] .tp-skeleton {
+  opacity: 0;
+}
+
+.tp-copy {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  max-width: 34rem;
+  text-align: center;
+}
+
+.tp-title-text {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--color-brand-navy);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+
+.tp-check {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: var(--color-success);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.75;
+  animation: tp-check 250ms ease-out both;
+}
+
+@keyframes tp-check {
+  from {
+    opacity: 0;
+    scale: 0.7;
+  }
+}
+
+.tp-sub {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 14px;
+}
+
+.tp-file {
+  max-width: 100%;
+  margin: 6px 0 0;
+  overflow: hidden;
+  color: var(--color-text-muted);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The same shapes on the review workspace, so that the page morphs into it. */
+.triage-vt-doc {
+  view-transition-name: triage-doc;
+}
+
+.triage-vt-info {
+  view-transition-name: triage-info;
+}
+
+::view-transition-group(triage-doc),
+::view-transition-group(triage-info) {
+  animation-duration: 420ms;
+  animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tp *,
+  .tp *::before {
+    transition: none !important;
+    animation: none !important;
+  }
+
+  .tp-pulse,
+  .tp-scan {
+    display: none;
+  }
+
+  .tp-skeleton span {
+    animation: none;
+  }
+}

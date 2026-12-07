@@ -162,15 +162,18 @@ describe("send action", () => {
   it.each([
     ["amount", insufficient(300)],
     ["status", { kind: "customer-not-active", customerStatus: "BLOCKED" }],
-  ] as const)("is absent for a saved %s block", async (_case, decision) => {
-    handleDraft(creditDraft(3, 1200, decision));
-    renderAt(editorPath);
+  ] as const)(
+    "is unavailable for a saved %s block",
+    async (_case, decision) => {
+      handleDraft(creditDraft(3, 1200, decision));
+      renderAt(editorPath);
 
-    await screen.findByText(/pedido bloqueado/i);
-    expect(querySubmit()).not.toBeInTheDocument();
-  });
+      await screen.findByText(/pedido bloqueado/i);
+      expect(querySubmit()).toHaveAttribute("aria-disabled", "true");
+    },
+  );
 
-  it("is absent for a draft without items", async () => {
+  it("is unavailable for a draft without items", async () => {
     const api = handleDraft();
     api.saveResponses = [creditDraft(0, 2000, allowed)];
     api.saveResponses[0]!.items = [];
@@ -184,16 +187,16 @@ describe("send action", () => {
     await screen.findByText("Nenhum item no pedido.");
     await screen.findByText("Alterações salvas");
     expect(screen.getByText(releaseText)).toBeInTheDocument();
-    expect(querySubmit()).not.toBeInTheDocument();
+    expect(querySubmit()).toHaveAttribute("aria-disabled", "true");
 
     cleanup();
     renderAt(editorPath);
 
     await screen.findByText("Nenhum item no pedido.");
-    expect(querySubmit()).not.toBeInTheDocument();
+    expect(querySubmit()).toHaveAttribute("aria-disabled", "true");
   });
 
-  it("is absent while a save is pending or failed", async () => {
+  it("is unavailable while a save is pending or failed", async () => {
     const api = handleDraft();
     let release = () => {};
     api.saveGate = new Promise((resolve) => {
@@ -204,10 +207,12 @@ describe("send action", () => {
 
     await saveQuantity("4");
 
-    await waitFor(() => expect(querySubmit()).not.toBeInTheDocument());
+    await waitFor(() =>
+      expect(querySubmit()).toHaveAttribute("aria-disabled", "true"),
+    );
     release();
     await screen.findByText("Não foi possível salvar as alterações.");
-    expect(querySubmit()).not.toBeInTheDocument();
+    expect(querySubmit()).toHaveAttribute("aria-disabled", "true");
   });
 });
 
@@ -219,13 +224,12 @@ describe("current ERP credit block", () => {
 
     await send();
 
-    const result = await findAnnounced(blockedText);
-    expect(result).toHaveTextContent(
-      /(limite|crédito) disponível\D{0,40}R\$\s*9,00/i,
-    );
-    expect(result).toHaveTextContent(/total\D{0,40}R\$\s*15,00/i);
-    expect(result).toHaveTextContent(/excedente\D{0,40}R\$\s*6,00/i);
-    expect(querySubmit()).not.toBeInTheDocument();
+    await findAnnounced(blockedText);
+    const summary = screen.getByRole("region", { name: "Resumo do pedido" });
+    expect(summary).toHaveTextContent(/Crédito disponível atual\s*R\$\s*9,00/i);
+    expect(summary).toHaveTextContent(/Total do pedido\s*R\$\s*15,00/i);
+    expect(summary).toHaveTextContent(/Excedente\s*:\s*R\$\s*6,00/i);
+    expect(querySubmit()).toHaveAttribute("aria-disabled", "true");
     expect(screen.queryByText(releaseText)).not.toBeInTheDocument();
   });
 
@@ -245,7 +249,7 @@ describe("current ERP credit block", () => {
       await send();
 
       expect(await findAnnounced(blockedText)).toHaveTextContent(reason);
-      expect(querySubmit()).not.toBeInTheDocument();
+      expect(querySubmit()).toHaveAttribute("aria-disabled", "true");
       expect(screen.queryByText(releaseText)).not.toBeInTheDocument();
     },
   );
@@ -283,9 +287,9 @@ describe("current ERP credit block", () => {
 });
 
 describe("synchronized available credit during an ERP block", () => {
-  const term = () => screen.queryByText("Crédito disponível");
+  const term = () => screen.queryByText("Crédito disponível atual");
 
-  it("is hidden by an amount block and returns when the draft changes", async () => {
+  it("uses the ERP amount during a block and restores available credit when the draft changes", async () => {
     const api = handleDraft();
     api.sendAnswers = [blocked(amountBlock)];
     api.saveResponses = [creditDraft(4, 2000, allowed)];
@@ -296,12 +300,14 @@ describe("synchronized available credit during an ERP block", () => {
     await send();
     await findAnnounced(blockedText);
 
-    expect(term()).not.toBeInTheDocument();
+    expect(term()?.nextElementSibling).toHaveTextContent(/R\$\s*9,00/);
     expect(screen.getByText("Total do pedido")).toBeInTheDocument();
 
     await saveQuantity("4");
 
-    await waitFor(() => expect(term()).toBeInTheDocument());
+    await waitFor(() =>
+      expect(term()?.nextElementSibling).toHaveTextContent(/R\$\s*20,00/),
+    );
   });
 
   it("stays during a status block, which gives no amounts", async () => {
@@ -375,5 +381,155 @@ describe("result of a changed draft", () => {
 
     expect(await findSubmit()).toBeEnabled();
     expect(screen.queryByText(blockedText)).not.toBeInTheDocument();
+  });
+});
+
+describe("reasons the send action is unavailable", () => {
+  const sendOrNothing = async (api: { posts: unknown[] }) => {
+    await userEvent
+      .setup()
+      .click(screen.getByRole("button", { name: submitName }));
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(api.posts).toEqual([]);
+  };
+
+  it("asks to wait while a change is being saved", async () => {
+    const api = handleDraft();
+    api.saveGate = new Promise(() => {});
+    renderAt(editorPath);
+    await findSubmit();
+
+    await saveQuantity("4");
+
+    expect(
+      await screen.findByText("Aguarde o salvamento das alterações."),
+    ).toBeInTheDocument();
+    expect(querySubmit()).toHaveAttribute("aria-disabled", "true");
+    await sendOrNothing(api);
+  });
+
+  it("asks to save the pending changes after a failed save", async () => {
+    const api = handleDraft();
+    renderAt(editorPath);
+    await findSubmit();
+
+    await saveQuantity("4");
+
+    expect(
+      await screen.findByText("Salve as alterações pendentes antes de enviar."),
+    ).toBeInTheDocument();
+    expect(querySubmit()).toHaveAttribute("aria-disabled", "true");
+    await sendOrNothing(api);
+  });
+
+  it("asks for at least one product on a draft without items", async () => {
+    const empty = creditDraft(0, 2000, allowed);
+    empty.items = [];
+    const api = handleDraft(empty);
+    renderAt(editorPath);
+    await findSubmit();
+
+    expect(
+      await screen.findByText("Inclua ao menos um produto para enviar."),
+    ).toBeInTheDocument();
+    expect(querySubmit()).toHaveAttribute("aria-disabled", "true");
+    await sendOrNothing(api);
+  });
+
+  it.each([
+    ["amount", insufficient(300)],
+    ["status", { kind: "customer-not-active", customerStatus: "BLOCKED" }],
+  ] as const)(
+    "explains that a saved %s block prevents sending",
+    async (_case, decision) => {
+      const api = handleDraft(creditDraft(3, 1200, decision));
+      renderAt(editorPath);
+      await findSubmit();
+
+      expect(
+        await screen.findByText(
+          "O crédito ou a situação do cliente impede o envio.",
+        ),
+      ).toBeInTheDocument();
+      expect(querySubmit()).toHaveAttribute("aria-disabled", "true");
+      await sendOrNothing(api);
+    },
+  );
+
+  it("asks to consult the send status when the result is uncertain", async () => {
+    const api = handleDraft();
+    server.use(
+      http.get(`${draftUrl}/send`, () =>
+        HttpResponse.json(
+          snapshot({ outcome: { code: "order-send-uncertain" } }),
+        ),
+      ),
+    );
+    renderAt(editorPath);
+    await findSubmit();
+
+    expect(
+      await screen.findByText("Consulte a situação do envio antes de enviar."),
+    ).toBeInTheDocument();
+    expect(querySubmit()).toHaveAttribute("aria-disabled", "true");
+    await sendOrNothing(api);
+  });
+
+  it("shows the reason and the ERP amounts of a block found when sending", async () => {
+    const api = handleDraft();
+    api.sendAnswers = [blocked(amountBlock)];
+    renderAt(editorPath);
+
+    await send();
+
+    expect(
+      await screen.findByText(
+        "Envio bloqueado: o total excede o limite disponível.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Crédito disponível atual").nextElementSibling,
+    ).toHaveTextContent(/R\$\s*9,00/);
+    expect(
+      await screen.findByText(
+        "O crédito ou a situação do cliente impede o envio.",
+      ),
+    ).toBeInTheDocument();
+    expect(querySubmit()).toHaveAttribute("aria-disabled", "true");
+    await sendOrNothing({ posts: api.posts.slice(1) });
+    expect(api.posts).toHaveLength(1);
+  });
+
+  it("shows the status reason found when sending and keeps the action unavailable", async () => {
+    const api = handleDraft();
+    api.sendAnswers = [
+      blocked({ kind: "customer-not-active", customerStatus: "INACTIVE" }),
+    ];
+    renderAt(editorPath);
+
+    await send();
+
+    expect(
+      await screen.findByText("Envio bloqueado: cliente inativo."),
+    ).toBeInTheDocument();
+    expect(querySubmit()).toHaveAttribute("aria-disabled", "true");
+    expect(
+      screen.getByText("O crédito ou a situação do cliente impede o envio."),
+    ).toBeInTheDocument();
+    await sendOrNothing({ posts: api.posts.slice(1) });
+    expect(api.posts).toHaveLength(1);
+  });
+
+  it("always shows the send action with the note about checking again", async () => {
+    handleDraft();
+    renderAt(editorPath);
+
+    await findSubmit();
+
+    expect(
+      screen.getByText(
+        "O crédito será conferido novamente no momento do envio.",
+      ),
+    ).toBeInTheDocument();
   });
 });

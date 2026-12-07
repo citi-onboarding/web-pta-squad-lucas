@@ -12,9 +12,63 @@
   color-scheme: light;
 }
 
-@theme inline {
+@theme {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-text-primary: #182230;
+  --color-text-secondary: #475569;
+  --color-text-muted: #64748b;
+  --color-surface-muted: #f7f8fa;
+  --color-surface-page: #f3f5f8;
+  --color-surface-card: #fff;
+  --color-action: #0b1633;
+  --color-action-hover: #1b2a52;
+  --color-bar: #0b1633;
+  --color-metric-icon: #f4a524;
+  /* Interaction states, all derived from the brand navy. */
+  --color-surface-hover: #fffaee;
+  --color-surface-selected: #dfe7f3;
+  --color-surface-table-head: #f0f3f8;
+  --color-focus: var(--color-brand-navy);
+  --color-surface-track: #e9ecf2;
+  --animate-results-in: results-in 240ms ease-out both;
+
+  @keyframes results-in {
+    from {
+      opacity: 0;
+    }
+  }
+  --animate-file-in: file-in 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-drop-hint: drop-hint 900ms ease-in-out infinite;
+
+  /* A file just added settles into place with a small overshoot. */
+  @keyframes file-in {
+    0% {
+      opacity: 0;
+      transform: translateY(10px) scale(0.94);
+    }
+    60% {
+      opacity: 1;
+      transform: translateY(-2px) scale(1.015);
+    }
+    100% {
+      transform: none;
+    }
+  }
+
+  /* The icon floats while a file is held over the area. */
+  @keyframes drop-hint {
+    50% {
+      transform: translateY(-6px);
+    }
+  }
+  --color-brand-navy: #0b1633;
+  --color-brand-amber: #f4a524;
+  --color-surface-institutional: #15213c;
+  --color-border-default: #e0e4ea;
+  --color-warning: #a16207;
+  --color-danger: #b42318;
+  --color-success: #15803d;
   --font-sans: Arial, Helvetica, sans-serif;
   --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
 }
@@ -52,4 +106,161 @@ body {
   min-height: 100vh;
   background: var(--background);
   color: var(--foreground);
+}
+
+/*
+ * A select whose list opens with a short fade, where the browser lets the list
+ * be styled. Elsewhere it stays the native control.
+ */
+@supports (appearance: base-select) {
+  .select-animated,
+  .select-animated::picker(select) {
+    appearance: base-select;
+  }
+
+  .select-animated {
+    align-items: center;
+    gap: 12px;
+    min-height: 0;
+  }
+
+  .select-animated::picker-icon {
+    color: var(--color-text-muted);
+    font-size: 10px;
+    transition: rotate 150ms ease;
+  }
+
+  .select-animated:open::picker-icon {
+    rotate: 180deg;
+  }
+
+  .select-animated::picker(select) {
+    margin-top: 4px;
+    padding: 4px;
+    border: 1px solid var(--color-border-default);
+    border-radius: 8px;
+    background: #fff;
+    box-shadow: 0 8px 24px rgb(11 22 51 / 12%);
+    opacity: 0;
+    translate: 0 -4px;
+    transition:
+      opacity 120ms ease,
+      translate 120ms ease,
+      overlay 120ms allow-discrete,
+      display 120ms allow-discrete;
+  }
+
+  .select-animated:open::picker(select) {
+    opacity: 1;
+    translate: 0 0;
+  }
+
+  @starting-style {
+    .select-animated:open::picker(select) {
+      opacity: 0;
+      translate: 0 -4px;
+    }
+  }
+
+  .select-animated option {
+    gap: 8px;
+    padding: 6px 8px;
+    border-radius: 4px;
+  }
+
+  .select-animated option {
+    transition: background-color 150ms ease;
+  }
+
+  .select-animated option:checked {
+    background: var(--color-surface-selected);
+  }
+
+  .select-animated option:hover,
+  .select-animated option:focus-visible {
+    background: var(--color-surface-hover);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .select-animated::picker(select),
+    .select-animated::picker-icon {
+      transition: none;
+    }
+  }
+}
+
+/* Keyboard focus in the workspace. A component's own ring still wins. */
+@layer base {
+  .shell-content :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+}
+
+/*
+ * Dark theme of the signed-in area. It is set on `html` before the first paint
+ * (see `index.html`) and reaches only the frame, so the sign-in scene and the
+ * pages outside it stay light. Tokens that read another token are repeated.
+ */
+:root[data-theme="dark"] .shell {
+  color-scheme: dark;
+  --navy2: #162340;
+  --shell-frame: #090f1e;
+  --shell-side: #0c1428;
+  --shell-active: #1b2a4c;
+  --shell-line: #30405b;
+  --shell-work: #111a2d;
+  --shell-page: #090f1e;
+  --shell-ink: #edf2fb;
+
+  --color-brand-navy: #edf2fb;
+  --color-focus: #ffbe52;
+  --color-text-primary: #edf2fb;
+  --color-text-secondary: #aab9d1;
+  --color-text-muted: #94a5c0;
+  --color-muted: #aab9d1;
+  --color-ink-soft: #c7d3e8;
+  --color-surface-page: #111a2d;
+  --color-surface-card: #19253b;
+  --color-surface-muted: #162136;
+  --color-surface-hover: #2e3445;
+  --color-surface-selected: #2a3d63;
+  --color-surface-table-head: #162136;
+  --color-surface-track: #162136;
+  --color-surface-institutional: #202e46;
+  --color-border-default: #30405b;
+  --color-line: #30405b;
+  --color-line-soft: #26344e;
+  --color-table-head: #162136;
+  --color-highlight: #223250;
+  --color-highlight-line: #3a4d72;
+  --color-disabled-surface: #26334b;
+  --color-danger: #ff9a9d;
+  --color-danger-soft: #3a1f27;
+  --color-warning: #f5b446;
+  --color-success: #6fd6a2;
+  --color-action: #2f4a7e;
+  --color-action-hover: #3a5a96;
+  --color-bar: #91aadc;
+  --color-metric-icon: #f5b446;
+
+  /* States, from the same families as the light theme. */
+  --color-red-50: #3a1f27;
+  --color-red-100: #4a2630;
+  --color-red-200: #7a3340;
+  --color-red-700: #ffb0b3;
+  --color-red-900: #ffc9cb;
+  /* Attention surfaces keep the navy of the theme; amber stays in the markers. */
+  --color-amber-50: #222d45;
+  --color-amber-200: #4d5b78;
+  --color-amber-800: #e6dcc3;
+  --color-amber-900: #e6dcc3;
+  --color-amber-950: #eee6d0;
+  --color-green-50: #14301f;
+  --color-green-200: #2a6a46;
+  --color-green-900: #a7e8c3;
+  --color-slate-100: #1f2c44;
+  --color-slate-300: #3d4f6c;
+  --color-slate-400: #55688a;
+  --color-slate-600: #aab9d1;
 }

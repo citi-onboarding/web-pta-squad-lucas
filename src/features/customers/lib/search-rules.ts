@@ -5,6 +5,7 @@ export const SEARCH_RULES = {
   maxLength: 100,
   // The server returns at most this many, without saying whether more exist.
   resultLimit: 20,
-  // Long enough to skip most keystrokes, short enough to feel immediate.
-  debounceMs: 300,
+  // Long enough to skip the keystrokes of a fast typist, short enough to feel
+  // immediate.
+  debounceMs: 120,
 } as const;

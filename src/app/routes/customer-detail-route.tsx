@@ -9,6 +9,7 @@ import { LastSyncBadge } from "@/features/erp-sync/components/last-sync-badge";
 
 import { getApiClient } from "../api-client";
 import { AppShell } from "../layout/app-shell";
+import { syncPage } from "../role-access";
 import { rolePages } from "../role-access";
 
 export function CustomerDetailRoute({ user }: { user: User }) {
@@ -21,7 +22,12 @@ export function CustomerDetailRoute({ user }: { user: User }) {
   );
 
   return (
-    <AppShell banner={<LastSyncBadge apiClient={apiClient} />} user={user}>
+    <AppShell
+      status={
+        <LastSyncBadge apiClient={apiClient} detailsHref={syncPage(user)} />
+      }
+      user={user}
+    >
       {hasAccess ? (
         <CustomerDetailPage
           client={apiClient}

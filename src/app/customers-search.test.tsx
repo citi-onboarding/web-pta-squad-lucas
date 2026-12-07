@@ -134,7 +134,7 @@ describe("search as the person types", () => {
 
     expect(field).toHaveAttribute("maxlength", "100");
     expect(screen.getByRole("search")).toContainElement(field);
-    expect(screen.getByText(hint)).toBeInTheDocument();
+    expect(screen.getByText("Encontre um cliente")).toBeInTheDocument();
     expect(queries).toEqual([]);
   });
 
@@ -151,15 +151,15 @@ describe("search as the person types", () => {
     expect(queries).toEqual([]);
   });
 
-  it("searches the trimmed text once, 300 ms after typing stops", async () => {
+  it("searches the trimmed text once, 120 ms after typing stops", async () => {
     const queries = handleSearch();
     const { field } = await openSearch();
     freezeTime();
 
     change(field, " mara");
-    await advance(200);
+    await advance(80);
     change(field, " maracatu ");
-    await advance(299);
+    await advance(119);
     await settle();
     expect(queries).toEqual([]);
 
@@ -193,7 +193,7 @@ describe("search as the person types", () => {
     field.focus();
     await user.keyboard("{Enter}");
 
-    // Read without waiting: the 300 ms pause has not ended.
+    // Read without waiting: the 120 ms pause has not ended.
     expect(router.state.location.search).toBe("?q=maracatu");
     expect(await screen.findByText("Maracatu 1")).toBeInTheDocument();
     expect(queries).toEqual(["maracatu"]);
@@ -227,7 +227,7 @@ describe("search results", () => {
       within(table)
         .getAllByRole("columnheader")
         .map((header) => header.textContent),
-    ).toEqual(["Cliente", "Código", "CNPJ", "Cidade/UF", "Situação"]);
+    ).toEqual(["Cliente", "CNPJ", "Cidade/UF", "Situação", "Abrir cliente"]);
     const rows = within(table).getAllByRole("row").slice(1);
     expect(rows).toHaveLength(2);
     expect(
@@ -238,7 +238,9 @@ describe("search results", () => {
     }
     expect(rows[1]).toHaveTextContent("Alfa Maracatu");
     expect(
-      screen.getByText("2 clientes encontrados").closest('[role="status"]'),
+      screen.getByText("2 clientes encontrados", {
+        selector: "[role=status] p",
+      }),
     ).not.toBeNull();
   });
 
@@ -256,7 +258,9 @@ describe("search results", () => {
     expect(
       within(await findTable()).getByRole("cell", { name: label }),
     ).toBeInTheDocument();
-    expect(screen.getByText("1 cliente encontrado")).toBeInTheDocument();
+    expect(
+      screen.getByText("1 cliente encontrado", { selector: "[role=status] p" }),
+    ).toBeInTheDocument();
   });
 
   it("shows no seller column to a seller", async () => {
@@ -314,7 +318,9 @@ describe("search states", () => {
     await typeText(field, "maracatu");
 
     expect(
-      await screen.findByText("Nenhum cliente encontrado."),
+      await screen.findByText("Nenhum cliente encontrado.", {
+        selector: "p[role=status]",
+      }),
     ).toBeInTheDocument();
     expect(
       screen.getByText("Digite os acentos como no cadastro."),
@@ -338,7 +344,9 @@ describe("search states", () => {
     await typeText(field, "maracatu");
 
     expect(
-      await screen.findByText("19 clientes encontrados"),
+      await screen.findByText("19 clientes encontrados", {
+        selector: "[role=status] p",
+      }),
     ).toBeInTheDocument();
     expect(screen.queryByText(limitReached)).not.toBeInTheDocument();
   });
@@ -365,7 +373,9 @@ describe("search states", () => {
 
     expect(screen.queryByText("Maracatu 1")).not.toBeInTheDocument();
     expect(screen.getByText("Surubim 2")).toBeInTheDocument();
-    expect(screen.getByText("1 cliente encontrado")).toBeInTheDocument();
+    expect(
+      screen.getByText("1 cliente encontrado", { selector: "[role=status] p" }),
+    ).toBeInTheDocument();
   });
 
   it("cancels the request for a text that is no longer searched", async () => {
@@ -774,7 +784,262 @@ describe("search text in the address", () => {
       ),
     );
     expect(router.state.location.search).toBe("");
-    expect(screen.getByText(hint)).toBeInTheDocument();
+    expect(screen.getByText("Encontre um cliente")).toBeInTheDocument();
     expect(screen.queryByText("Maracatu 1")).not.toBeInTheDocument();
+  });
+});
+
+describe("page text and empty state", () => {
+  it("shows the title, the subtitle, the section and the placeholder", async () => {
+    handleSearch();
+    const { field } = await openSearch();
+
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Clientes" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Consulte o cadastro e a situação comercial dos clientes.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Consulta de clientes" }),
+    ).toBeInTheDocument();
+    expect(field).toHaveAttribute(
+      "placeholder",
+      "Buscar por nome, código ou CNPJ",
+    );
+  });
+
+  it("shows the empty state and its text, without the hint, when nothing is typed", async () => {
+    const queries = handleSearch();
+    await openSearch();
+
+    expect(screen.getByText("Encontre um cliente")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Utilize a busca acima para consultar os dados de um cliente.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(hint)).not.toBeInTheDocument();
+    expect(queries).toEqual([]);
+  });
+
+  it("adds the hint without waiting for the pause when a single character is typed", async () => {
+    const queries = handleSearch();
+    const { field } = await openSearch();
+    freezeTime();
+
+    change(field, "a");
+    // Far less than the 120 ms pause of a searchable text.
+    await advance(10);
+    await settle();
+
+    expect(screen.getByText("Encontre um cliente")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Utilize a busca acima para consultar os dados de um cliente.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText(hint)).toBeInTheDocument();
+    expect(queries).toEqual([]);
+  });
+
+  it("drops the results at once when the text is erased to one character", async () => {
+    const queries = handleSearch();
+    const { field } = await openSearch("/clientes?q=maracatu");
+    expect(await findTable()).toBeInTheDocument();
+
+    change(field, "m");
+
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    expect(screen.queryByText("Maracatu 1")).not.toBeInTheDocument();
+    expect(screen.getByText("Encontre um cliente")).toBeInTheDocument();
+    expect(screen.getByText(hint)).toBeInTheDocument();
+    await act(() => new Promise((resolve) => setTimeout(resolve, 300)));
+    expect(queries).toEqual(["maracatu"]);
+  });
+
+  it("empties and focuses the field with Limpar busca and shows the empty state", async () => {
+    const queries = handleSearch();
+    const { field } = await openSearch("/clientes?q=maracatu");
+    expect(await findTable()).toBeInTheDocument();
+
+    await userEvent
+      .setup()
+      .click(screen.getByRole("button", { name: "Limpar busca" }));
+
+    expect(field).toHaveValue("");
+    expect(field).toHaveFocus();
+    expect(screen.getByText("Encontre um cliente")).toBeInTheDocument();
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Limpar busca" }),
+    ).not.toBeInTheDocument();
+    expect(queries).toEqual(["maracatu"]);
+  });
+
+  it("offers Limpar busca only when the field has text", async () => {
+    handleSearch();
+    const { field } = await openSearch();
+
+    expect(
+      screen.queryByRole("button", { name: "Limpar busca" }),
+    ).not.toBeInTheDocument();
+    change(field, "ma");
+    expect(
+      screen.getByRole("button", { name: "Limpar busca" }),
+    ).toBeInTheDocument();
+  });
+});
+
+describe("result rows", () => {
+  it("shows the code below the name, named Código for assistive technology", async () => {
+    handleSearch(() => found(customer(2)));
+    await openSearch("/clientes?q=maracatu");
+
+    const row = within(await findTable()).getAllByRole("row")[1]!;
+    const link = within(row).getByRole("link", { name: "Maracatu 2" });
+    const code = within(row).getByText("C0002");
+    expect(code).toHaveTextContent("Código: C0002");
+    expect(
+      link.compareDocumentPosition(code) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(link.closest("td")).toBe(code.closest("td"));
+    expect(within(row).getByText("Código:", { exact: false })).toHaveClass(
+      "sr-only",
+    );
+  });
+
+  it("hides the decorative status dot from assistive technology", async () => {
+    handleSearch(() => found(customer(1)));
+    await openSearch("/clientes?q=maracatu");
+
+    const cell = within(await findTable()).getByRole("cell", { name: "Ativo" });
+    const dots = cell.querySelectorAll('[aria-hidden="true"]');
+    expect(dots).toHaveLength(1);
+    expect(dots[0]).toHaveTextContent("");
+  });
+
+  it("shows the count in the section header", async () => {
+    handleSearch(() => found(customer(1), customer(2)));
+    await openSearch("/clientes?q=maracatu");
+    await findTable();
+
+    const header = screen
+      .getByRole("heading", { level: 2, name: "Consulta de clientes" })
+      .closest("div")!.parentElement!;
+    expect(header).toHaveTextContent("2 clientes encontrados");
+  });
+
+  it("shows the count of one customer in the header as 1 cliente encontrado", async () => {
+    handleSearch(() => found(customer(1)));
+    await openSearch("/clientes?q=maracatu");
+    await findTable();
+
+    const header = screen
+      .getByRole("heading", { level: 2, name: "Consulta de clientes" })
+      .closest("div")!.parentElement!;
+    expect(header).toHaveTextContent("1 cliente encontrado");
+  });
+
+  it("opens the card when the row is clicked outside the link, and Voltar à busca returns to the same text", async () => {
+    handleSearch(() => found(customer(1)));
+    server.use(
+      http.get(apiUrl("api/v1/customers/:id"), () =>
+        HttpResponse.json({
+          ...customer(1),
+          erpSellerName: null,
+          credit: {
+            limitCents: 1_000_000,
+            openCents: 0,
+            overdueCents: 0,
+            availableCents: 1_000_000,
+          },
+          overdueReceivables: [],
+          newOrder: { allowed: true, reason: null },
+          risk: null,
+        }),
+      ),
+    );
+    const { router } = await openSearch("/clientes?q=maracatu");
+    const row = within(await findTable()).getAllByRole("row")[1]!;
+    const user = userEvent.setup();
+
+    await user.click(within(row).getByText("Recife/PE"));
+
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Maracatu 1" }),
+    ).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe(
+      "/clientes/00000000-0000-4000-8000-000000000001",
+    );
+
+    await user.click(screen.getByRole("link", { name: "Voltar à busca" }));
+
+    expect(
+      await screen.findByRole("searchbox", { name: fieldName }),
+    ).toHaveValue("maracatu");
+    expect(router.state.location.pathname).toBe("/clientes");
+  });
+
+  it("shows no seller information to a role outside the list, even for a customer without a seller", async () => {
+    handleSearch(() => found(customer(1), customer(2, { seller: null })));
+    await openSearch("/clientes?q=maracatu", "SELLER");
+
+    const table = await findTable();
+    expect(
+      within(table).queryByRole("columnheader", { name: "Vendedor" }),
+    ).not.toBeInTheDocument();
+    expect(table).not.toHaveTextContent("Patrícia Lins");
+    expect(table).not.toHaveTextContent("Sem vendedor");
+  });
+});
+
+describe("pending rows and retry indicator", () => {
+  it("shows placeholder rows hidden from assistive technology while searching", async () => {
+    const answer = Promise.withResolvers<Response>();
+    handleSearch(() => answer.promise);
+    await openSearch("/clientes?q=maracatu");
+
+    expect(await screen.findByText(pending)).toBeInTheDocument();
+    const placeholder = document.querySelector(
+      '.animate-pulse[aria-hidden="true"]',
+    )!;
+    expect(placeholder).not.toBeNull();
+    expect(placeholder.children.length).toBeGreaterThan(0);
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+
+    answer.resolve(found(customer(1)));
+    expect(await findTable()).toBeInTheDocument();
+    expect(
+      document.querySelector('.animate-pulse[aria-hidden="true"]'),
+    ).toBeNull();
+  });
+
+  it("shows a turning indicator on the retry action only while the retry is in flight", async () => {
+    const held = Promise.withResolvers<void>();
+    let isDown = true;
+    handleSearch(async () => {
+      if (!isDown) {
+        await held.promise;
+
+        return found(customer(1));
+      }
+
+      return problem(500, serverMessage);
+    });
+    await openSearch("/clientes?q=maracatu");
+    const action = await screen.findByRole("button", { name: retry });
+    const spinner = () => action.querySelector(".animate-spin");
+    expect(spinner()).toBeNull();
+    isDown = false;
+
+    await userEvent.setup().click(action);
+
+    await waitFor(() => expect(spinner()).not.toBeNull());
+    expect(spinner()).toHaveAttribute("aria-hidden", "true");
+    held.resolve();
+    expect(await findTable()).toBeInTheDocument();
   });
 });

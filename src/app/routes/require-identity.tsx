@@ -9,6 +9,7 @@ import type { User } from "@/features/auth/types/user";
 import { getApiClient } from "../api-client";
 import { useConnectionTransition } from "../connection-transition-context";
 import { IdentityFailure } from "./identity-failure";
+import { useRetainedFailure } from "./use-retained-failure";
 
 type RequireIdentityProps = {
   children: (user: User) => ReactNode;
@@ -20,6 +21,7 @@ export function RequireIdentity({ children }: RequireIdentityProps) {
     data: user,
     error,
     isFetchedAfterMount,
+    isFetching,
     isSuccess,
     refetch,
   } = useQuery({
@@ -27,6 +29,7 @@ export function RequireIdentity({ children }: RequireIdentityProps) {
     refetchOnMount: "always",
   });
 
+  const failure = useRetainedFailure(error, isFetching);
   const { settle } = useConnectionTransition();
   const isDecided = isFetchedAfterMount && (Boolean(error) || isSuccess);
 
@@ -39,8 +42,10 @@ export function RequireIdentity({ children }: RequireIdentityProps) {
     return null;
   }
 
-  if (error) {
-    return <IdentityFailure error={error} onRetry={() => void refetch()} />;
+  if (failure) {
+    return (
+      <IdentityFailure isRetrying={isFetching} onRetry={() => void refetch()} />
+    );
   }
 
   if (!isSuccess) {

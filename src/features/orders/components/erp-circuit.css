@@ -1,0 +1,257 @@
+/* A circuit between the order and the ERP, drawn only from the send state. */
+.erp-circuit {
+  --trace: #b7c2d6;
+  --node-fill: #fff;
+  --energy: #f4a524;
+  --energy-soft: #ffd98f;
+  --arrive: 0ms;
+
+  display: grid;
+  justify-items: center;
+  gap: 22px;
+  padding: 8px 0 4px;
+}
+
+:root[data-theme="dark"] .shell .erp-circuit {
+  --trace: #3d4f6c;
+  --node-fill: #19253b;
+}
+
+.erp-stage {
+  display: grid;
+  grid-template-columns: auto minmax(0, 320px) auto;
+  align-items: center;
+  width: 100%;
+  max-width: 560px;
+}
+
+.erp-module {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: clamp(64px, 18vw, 96px);
+  aspect-ratio: 1;
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.erp-order {
+  border: 1px solid var(--color-border-default);
+  background: var(--color-surface-muted);
+  color: var(--color-text-secondary);
+  font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.erp-target {
+  background: var(--color-surface-institutional);
+  color: #fff;
+  letter-spacing: 0.04em;
+}
+
+.erp-server {
+  width: 28px;
+  height: 28px;
+  color: var(--energy);
+}
+
+.erp-wires {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.erp-wires path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.erp-stubs path,
+.erp-trace {
+  stroke: var(--trace);
+  stroke-width: 2;
+}
+
+.erp-stubs path {
+  stroke-width: 1.5;
+  opacity: 0.7;
+}
+
+/* The energy that has crossed the trace stays lit behind the pulse. */
+.erp-trail {
+  stroke: var(--energy);
+  stroke-width: 2;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  opacity: 1;
+  transition: opacity 250ms ease;
+}
+
+.erp-pulse {
+  stroke: var(--energy-soft);
+  stroke-width: 3;
+  stroke-dasharray: 6 94;
+  opacity: 0;
+  transition: opacity 200ms ease;
+}
+
+.erp-node {
+  fill: var(--node-fill);
+  stroke: var(--trace);
+  stroke-width: 2;
+  transition:
+    fill 200ms ease,
+    stroke 200ms ease;
+}
+
+.erp-circuit[data-armed="true"]:is(
+    [data-phase="pending"],
+    [data-phase="confirmed"]
+  )
+  .erp-trail {
+  stroke-dashoffset: 0;
+  transition:
+    stroke-dashoffset 700ms linear,
+    opacity 250ms ease;
+}
+
+.erp-circuit[data-armed="true"]:is(
+    [data-phase="pending"],
+    [data-phase="confirmed"]
+  )
+  .erp-node {
+  fill: var(--energy);
+  stroke: var(--energy);
+  transition-delay: calc(var(--at) * 700ms);
+}
+
+/* The send stopped: the energy fades and the circuit rests. */
+.erp-circuit:is([data-phase="failed"], [data-phase="unknown"]) .erp-trail {
+  stroke-dashoffset: 0;
+  opacity: 0;
+}
+
+/* Waiting for the answer: a quiet pulse, with no sense of progress. */
+.erp-circuit[data-armed="true"][data-phase="pending"] .erp-pulse {
+  opacity: 0.85;
+  animation: erp-flow 1800ms linear 700ms infinite;
+}
+
+@keyframes erp-flow {
+  from {
+    stroke-dashoffset: 6;
+  }
+
+  to {
+    stroke-dashoffset: -94;
+  }
+}
+
+/* The ERP lights up once, when the answer arrives while it is watched. */
+.erp-circuit[data-live="true"][data-phase="confirmed"] .erp-target {
+  animation: erp-arrive 700ms ease-out var(--arrive) both;
+}
+
+@keyframes erp-arrive {
+  0% {
+    box-shadow: 0 0 0 0 rgb(244 165 36 / 0%);
+  }
+
+  35% {
+    box-shadow: 0 0 0 5px rgb(244 165 36 / 55%);
+  }
+
+  100% {
+    box-shadow: 0 0 0 0 rgb(244 165 36 / 0%);
+  }
+}
+
+.erp-badge {
+  position: absolute;
+  top: -9px;
+  right: -9px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 2px solid var(--color-surface-card);
+  border-radius: 50%;
+  color: #fff;
+  animation: erp-badge-in 220ms ease-out both;
+}
+
+.erp-badge svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2.25;
+}
+
+.erp-badge[data-kind="confirmed"] {
+  background: #15803d;
+}
+
+.erp-badge[data-kind="failed"] {
+  background: #b42318;
+}
+
+/* No known result: a notice, not a verdict. */
+.erp-badge[data-kind="unknown"] {
+  background: #a16207;
+}
+
+.erp-circuit[data-live="true"] .erp-badge[data-kind="confirmed"] {
+  animation-delay: calc(var(--arrive) + 260ms);
+}
+
+@keyframes erp-badge-in {
+  from {
+    opacity: 0;
+    scale: 0.6;
+  }
+}
+
+.erp-copy {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  max-width: 34rem;
+  text-align: center;
+}
+
+.erp-title {
+  margin: 0;
+  color: var(--color-brand-navy);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+
+.erp-description {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 14px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .erp-circuit *,
+  .erp-circuit *::before {
+    transition: none !important;
+    animation: none !important;
+  }
+
+  .erp-pulse {
+    display: none;
+  }
+}

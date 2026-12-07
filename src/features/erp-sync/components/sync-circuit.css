@@ -1,0 +1,254 @@
+/* The portal and the ERP, joined by a trace that moves only while a sync runs. */
+.sc {
+  --trace: #b7c2d6;
+  --node-fill: #fff;
+  --energy: #f4a524;
+  --cycle: 1700ms;
+
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  width: 100%;
+}
+
+:root[data-theme="dark"] .shell .sc[data-variant="compact"] {
+  --trace: #3d4f6c;
+  --node-fill: #19253b;
+}
+
+/* On the navy panel of the page. */
+.sc[data-variant="large"] {
+  --trace: #3a4a75;
+  --node-fill: #152349;
+}
+
+.sc-module {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: 64px;
+  aspect-ratio: 1;
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.sc-portal {
+  border: 1px solid var(--color-border-default);
+  background: var(--color-surface-muted);
+  color: var(--color-text-primary);
+}
+
+.sc-erp {
+  background: var(--color-surface-institutional);
+  color: #fff;
+}
+
+.sc-erp svg {
+  color: var(--energy);
+}
+
+.sc[data-variant="large"] .sc-module {
+  width: clamp(72px, 16vw, 104px);
+  gap: 7px;
+  font-size: 12px;
+}
+
+.sc[data-variant="large"] .sc-portal {
+  border-color: #3a4a75;
+  background: #152349;
+  color: #fff;
+}
+
+.sc[data-variant="large"] .sc-erp {
+  border: 1px solid #3a4a75;
+  background: #0b1633;
+}
+
+.sc-wires-box {
+  position: relative;
+  min-width: 0;
+}
+
+.sc-wires {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.sc-wires path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sc-trace,
+.sc-stub {
+  stroke: var(--trace);
+  stroke-width: 2;
+}
+
+.sc-stub {
+  stroke-width: 1.5;
+  opacity: 0.7;
+}
+
+.sc-trail {
+  stroke: var(--energy);
+  stroke-width: 2;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  opacity: 0;
+}
+
+.sc-pulse {
+  stroke: var(--energy);
+  stroke-width: 3;
+  stroke-dasharray: 8 92;
+  stroke-dashoffset: 8;
+  opacity: 0;
+}
+
+.sc-node {
+  fill: var(--node-fill);
+  stroke: var(--trace);
+  stroke-width: 2;
+}
+
+/* A run in progress: pulses cross the trace, with no sense of progress. */
+.sc[data-state="running"] .sc-pulse {
+  opacity: 0.9;
+  animation: sc-flow var(--cycle) linear infinite;
+}
+
+.sc[data-state="running"] .sc-node {
+  animation: sc-node var(--cycle) linear calc(var(--at) * var(--cycle) * 0.8)
+    infinite;
+}
+
+@keyframes sc-flow {
+  from {
+    stroke-dashoffset: 8;
+  }
+
+  to {
+    stroke-dashoffset: -92;
+  }
+}
+
+@keyframes sc-node {
+  0%,
+  22%,
+  100% {
+    fill: var(--node-fill);
+    stroke: var(--trace);
+  }
+
+  6%,
+  14% {
+    fill: var(--energy);
+    stroke: var(--energy);
+  }
+}
+
+/* The run was seen to finish: the trace lights once, then rests. */
+.sc[data-live="true"] .sc-trail {
+  animation: sc-settle 1100ms ease-out both;
+}
+
+@keyframes sc-settle {
+  0% {
+    stroke-dashoffset: 100;
+    opacity: 1;
+  }
+
+  40% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+
+.sc-mark {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin: -13px 0 0 -13px;
+  border: 2px solid var(--color-surface-card);
+  border-radius: 50%;
+  background: #64748b;
+  color: #fff;
+  transition: background-color 250ms ease;
+}
+
+.sc[data-variant="large"] .sc-mark {
+  border-color: #152349;
+}
+
+.sc-mark svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2.25;
+}
+
+.sc-mark[data-state="synced"] {
+  background: #15803d;
+}
+
+.sc-mark[data-state="failed"] {
+  background: #b42318;
+}
+
+.sc-mark[data-state="running"] {
+  background: var(--energy);
+  color: #0b1633;
+}
+
+.sc-mark[data-state="running"] svg {
+  animation: sc-spin 1000ms linear infinite;
+}
+
+@keyframes sc-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+
+.sc[data-live="true"] .sc-mark[data-state="synced"] {
+  animation: sc-pop 260ms ease-out both;
+}
+
+@keyframes sc-pop {
+  from {
+    opacity: 0.4;
+    scale: 0.7;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sc *,
+  .sc *::before {
+    transition: none !important;
+    animation: none !important;
+  }
+
+  .sc-pulse {
+    display: none;
+  }
+}

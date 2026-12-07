@@ -3,7 +3,7 @@ import { LastSyncBadge } from "@/features/erp-sync/components/last-sync-badge";
 
 import { getApiClient } from "../api-client";
 import { AppShell } from "../layout/app-shell";
-import { rolePages, tracksOwnOrders } from "../role-access";
+import { rolePages, syncPage, tracksOwnOrders } from "../role-access";
 import { ContractsRoute } from "./contracts-route";
 import { CustomersRoute } from "./customers-route";
 import { DashboardPage } from "./dashboard-page";
@@ -35,7 +35,12 @@ export function RolePage({ path, user }: { path: string; user: User }) {
 
   return (
     <AppShell
-      banner={isDashboard ? null : <LastSyncBadge apiClient={getApiClient()} />}
+      status={
+        <LastSyncBadge
+          apiClient={getApiClient()}
+          detailsHref={syncPage(user)}
+        />
+      }
       user={user}
     >
       {!page ? (

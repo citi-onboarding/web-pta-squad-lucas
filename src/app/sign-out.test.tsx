@@ -218,7 +218,10 @@ describe("sign-out", () => {
 
       await clickSignOut();
 
-      const alert = await screen.findByRole("alert");
+      const notice = await screen.findByText(
+        "Não foi possível sair. Você continua conectado.",
+      );
+      const alert = notice.closest('[role="alert"]');
       expect(alert).toHaveTextContent(
         "Não foi possível sair. Você continua conectado.",
       );

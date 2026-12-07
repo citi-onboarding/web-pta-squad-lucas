@@ -10,10 +10,10 @@ import {
   unauthorized,
   handleIdentity,
   handleSession,
+  handleSignOut,
   expectSignedOut,
   expectNoInternalContent,
   renderAt,
-  failureReasons,
   problem,
   signInHeading,
   expectNoAlertText,
@@ -147,32 +147,33 @@ describe("session identity", () => {
     {
       failure: "a 429",
       respond: () => problem(429),
-      reason: failureReasons.rateLimited,
     },
     {
       failure: "a 500",
       respond: () => problem(500),
-      reason: failureReasons.server,
     },
     {
       failure: "a network error",
       respond: () => HttpResponse.error(),
-      reason: failureReasons.connection,
     },
     {
       failure: "an invalid body",
       respond: () => HttpResponse.json(buildUser("UNKNOWN")),
-      reason: failureReasons.server,
     },
   ])(
-    "explains an identity failure from $failure and retries",
-    async ({ respond, reason }) => {
+    "shows the fixed message for $failure and retries",
+    async ({ respond }) => {
       handleIdentity(respond);
       renderAt("/usuarios");
 
       const alert = await screen.findByRole("alert");
-      expect(alert).toHaveTextContent("Não foi possível verificar sua sessão.");
-      expect(alert).toHaveTextContent(reason);
+      expect(alert).toHaveTextContent("Não foi possível conectar");
+      expect(alert).toHaveTextContent(
+        "Não conseguimos verificar sua sessão. Tente novamente em alguns instantes.",
+      );
+      expect(alert.textContent).toBe(
+        "Não foi possível conectarNão conseguimos verificar sua sessão. Tente novamente em alguns instantes.",
+      );
       expect(screen.queryByText(/SERVER DETAIL/)).not.toBeInTheDocument();
       expectNoInternalContent();
 
@@ -187,12 +188,12 @@ describe("session identity", () => {
     },
   );
 
-  it("explains an identity failure at the root and retries", async () => {
+  it("shows the fixed identity failure at the root and retries", async () => {
     handleIdentity(() => problem(500));
     const router = renderAt("/");
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Não foi possível verificar sua sessão.",
+      "Não conseguimos verificar sua sessão. Tente novamente em alguns instantes.",
     );
 
     handleIdentity(() => HttpResponse.json(buildUser("MANAGER")));
@@ -204,6 +205,34 @@ describe("session identity", () => {
       await screen.findByRole("heading", { name: "Painel do comercial" }),
     ).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/painel");
+  });
+
+  it("retains the failure screen during a retry and after another failure", async () => {
+    handleIdentity(() => problem(500));
+    const signOutRequests = handleSignOut(
+      () => new HttpResponse(null, { status: 204 }),
+    );
+    renderAt("/usuarios");
+
+    const heading = await screen.findByRole("heading", {
+      name: "Não foi possível conectar",
+    });
+    const retry = screen.getByRole("button", { name: "Tentar novamente" });
+    const response = Promise.withResolvers<Response>();
+    const requests = handleIdentity(() => response.promise);
+    await userEvent.setup().click(retry);
+
+    await waitFor(() => expect(requests).toHaveLength(1));
+    expect(heading).toBeInTheDocument();
+    expect(retry).toBeDisabled();
+    expect(retry).toHaveAttribute("aria-busy", "true");
+    expect(screen.getByRole("status")).toHaveTextContent("Verificando…");
+
+    await act(async () => response.resolve(problem(429)));
+    await waitFor(() => expect(retry).toBeEnabled());
+    expect(heading).toBeInTheDocument();
+    expectNoInternalContent();
+    expect(signOutRequests).toHaveLength(0);
   });
 
   it("keeps only the form when identity fails on the sign-in screen", async () => {

@@ -179,7 +179,7 @@ describe("credit block", () => {
     await showCard();
 
     expect(
-      screen.getByRole("heading", { name: "Crédito" }),
+      screen.getByRole("heading", { name: "Situação de crédito" }),
     ).toBeInTheDocument();
     expect(valueOf("Limite de crédito")).toHaveTextContent("R$ 10.000,00");
     expect(valueOf("Em aberto")).toHaveTextContent("R$ 3.000,00");
@@ -206,7 +206,10 @@ describe("credit block", () => {
 });
 
 const dataRows = () =>
-  within(screen.getByRole("table")).getAllByRole("row").slice(1);
+  within(screen.getByRole("table"))
+    .getAllByRole("row")
+    .slice(1)
+    .filter((row) => !row.textContent?.includes("Total vencido"));
 
 const cellsOf = (row: HTMLElement) =>
   within(row)
@@ -375,7 +378,7 @@ describe("reserved risk space", () => {
 
     const heading = screen.getByRole("heading", { name: "Risco de perda" });
     expect(heading.closest("section")).toHaveTextContent(
-      /^Risco de perdaAinda não disponível\.$/,
+      /Ainda não disponível\..*Sem avaliação calculada/,
     );
     expect(screen.queryByText(/Sem compras|HIGH/)).not.toBeInTheDocument();
   });
@@ -395,7 +398,9 @@ describe("last sync on the card", () => {
     await showCard();
 
     expect(
-      await screen.findByText(/^ERP fora do ar · dados de /),
+      await screen.findByRole("button", {
+        name: /^ERP fora do ar · dados de /,
+      }),
     ).toBeInTheDocument();
     expect(valueOf("Crédito disponível")).toHaveTextContent("R$ 5.000,00");
   });
@@ -742,5 +747,133 @@ describe("back to the search", () => {
     await act(() => router.navigate(-1));
 
     await expectSameSearch(router);
+  });
+});
+
+const precedes = (first: Node, second: Node) =>
+  Boolean(
+    first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING,
+  );
+
+const allRows = () => within(screen.getByRole("table")).getAllByRole("row");
+
+describe("card header and identity placement", () => {
+  it("opens with the name as main heading, then code, segment and status in the header", async () => {
+    await showCard({ status: "BLOCKED" });
+
+    const heading = await findName();
+    const header = heading.closest("header")!;
+    expect(within(header).getByText("Código", { selector: "dt" })).toHaveClass(
+      "sr-only",
+    );
+    expect(valueOf("Código")).toHaveTextContent("C0001");
+    expect(valueOf("Segmento")).toHaveTextContent("Construção");
+    expect(valueOf("Situação")).toHaveTextContent("Bloqueado");
+    for (const label of ["Código", "Segmento", "Situação"]) {
+      expect(header).toContainElement(valueOf(label) as HTMLElement);
+    }
+    expect(
+      within(header).getByRole("link", { name: newOrder }),
+    ).toBeInTheDocument();
+    expect(
+      precedes(screen.getByRole("link", { name: backToSearch }), heading),
+    ).toBe(true);
+  });
+
+  it("shows CNPJ and city below the credit section, outside the header", async () => {
+    await showCard();
+
+    const header = (await findName()).closest("header")!;
+    const credit = screen.getByRole("heading", { name: "Situação de crédito" });
+    const cnpj = screen.getByText("CNPJ", { selector: "dt" });
+    const city = screen.getByText("Cidade/UF", { selector: "dt" });
+    expect(header).not.toContainElement(cnpj);
+    expect(header).not.toContainElement(city);
+    expect(precedes(credit, cnpj)).toBe(true);
+    expect(precedes(credit, city)).toBe(true);
+    expect(valueOf("CNPJ")).toHaveTextContent("61.636.375/0001-37");
+    expect(valueOf("Cidade/UF")).toHaveTextContent("Recife/PE");
+  });
+
+  it("shows no seller information, not even the empty marker, to a role outside the list", async () => {
+    await showCard({ seller: null, erpSellerName: "VENDEDOR SEM CONTA" });
+
+    expect(queryValueLabel("Vendedor")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Sem vendedor/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Vendedor no ERP/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/VENDEDOR SEM CONTA/)).not.toBeInTheDocument();
+  });
+
+  it("says there is no credit limit only when the limit is not positive", async () => {
+    await showCard();
+
+    expect(
+      screen.queryByText("Sem limite de crédito cadastrado."),
+    ).not.toBeInTheDocument();
+  });
+});
+
+describe("overdue receivables header and total", () => {
+  it("shows N títulos in the header and the total row with the credit's overdue amount", async () => {
+    await showCard({
+      overdueReceivables: [
+        receivable(102, "2026-11-04", 30, 20_000),
+        receivable(101, "2026-12-03", 1, 10_000),
+      ],
+    });
+
+    const section = screen
+      .getByRole("heading", { name: "Títulos vencidos" })
+      .closest("section")!;
+    expect(within(section).getByText("2 títulos")).toBeInTheDocument();
+    const total = allRows().at(-1)!;
+    expect(within(total).getByRole("rowheader")).toHaveTextContent(
+      "Total vencido",
+    );
+    // The amount received in the credit, not the sum of the rows (R$ 300,00).
+    expect(total.textContent?.replace(/\s/g, " ")).toContain("R$ 2.000,00");
+    expect(total.textContent).not.toContain("300,00");
+  });
+
+  it("shows 1 título for a single receivable", async () => {
+    await showCard({
+      overdueReceivables: [receivable(101, "2026-12-03", 1, 10_000)],
+    });
+
+    const section = screen
+      .getByRole("heading", { name: "Títulos vencidos" })
+      .closest("section")!;
+    expect(within(section).getByText("1 título")).toBeInTheDocument();
+    expect(within(section).queryByText("1 títulos")).not.toBeInTheDocument();
+  });
+
+  it("puts the total row after the rows received, in the order received", async () => {
+    await showCard({
+      overdueReceivables: [
+        receivable(5, "2026-11-20", 15, 30_000),
+        receivable(9, "2026-12-03", 2, 10_000),
+        receivable(2, "2026-11-04", 31, 20_000),
+      ],
+    });
+
+    const rows = allRows();
+    expect(rows).toHaveLength(5);
+    expect(rows.slice(1, 4).map((row) => cellsOf(row)[0])).toEqual([
+      "5",
+      "9",
+      "2",
+    ]);
+    expect(rows[4]).toHaveTextContent("Total vencido");
+  });
+
+  it("shows neither a count nor a total when nothing is overdue", async () => {
+    await showCard();
+
+    const section = screen
+      .getByRole("heading", { name: "Títulos vencidos" })
+      .closest("section")!;
+    expect(section).toHaveTextContent("Nenhum título vencido.");
+    expect(screen.queryByText("Total vencido")).not.toBeInTheDocument();
+    expect(screen.queryByText(/\d+ títulos?/)).not.toBeInTheDocument();
   });
 });

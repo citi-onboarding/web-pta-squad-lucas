@@ -3,12 +3,20 @@
   --navy: #0b1633;
   --navy2: #152349;
   --amber: #f4a524;
+  /* Surfaces of the frame; the dark theme swaps them in globals.css. */
+  --shell-frame: #0b1633;
+  --shell-side: #0b1633;
+  --shell-active: #1b2a55;
+  --shell-line: #243257;
+  --shell-work: #fff;
+  --shell-page: #f4f6fa;
+  --shell-ink: #0b1633;
 
   display: grid;
-  grid-template-columns: 248px minmax(0, 1fr);
+  grid-template-columns: 232px minmax(0, 1fr);
   min-height: 100dvh;
-  background: #f4f6fa;
-  color: #0b1633;
+  background: var(--shell-page);
+  color: var(--shell-ink);
   font-family:
     Geist,
     Inter,
@@ -25,18 +33,22 @@
   flex-direction: column;
   height: 100dvh;
   overflow-y: auto;
-  background: var(--navy);
+  background: var(--shell-side);
   color: #fff;
 }
 
-.shell-side .brand {
-  padding: 28px 24px 26px;
+.shell-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 20px 12px 20px 22px;
 }
 
 .shell-side .brand svg {
   display: block;
-  width: 156px;
-  height: 20px;
+  width: 140px;
+  height: 18px;
 }
 
 .shell-side .brand .accent {
@@ -54,7 +66,7 @@
   display: grid;
   gap: 4px;
   margin: 0;
-  padding: 0 16px;
+  padding: 0 10px;
   list-style: none;
 }
 
@@ -62,31 +74,32 @@
   position: relative;
   display: flex;
   align-items: center;
-  gap: 12px;
-  min-height: 44px;
-  padding: 8px 12px;
+  gap: 10px;
+  min-height: 40px;
+  padding: 8px 10px 8px 13px;
   border-radius: 8px;
   color: #c3cbe0;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 500;
   line-height: 1.3;
 }
 
-.shell-side nav a:hover,
-.shell-side nav a[aria-current="page"] {
+.shell-side nav a,
+.shell-sign-out,
+.shell-toggle {
+  transition:
+    background-color 150ms ease,
+    color 150ms ease;
+}
+
+.shell-side nav a:hover {
   background: var(--navy2);
   color: #fff;
 }
 
-.shell-side nav a[aria-current="page"]::before {
-  content: "";
-  position: absolute;
-  top: 9px;
-  bottom: 9px;
-  left: 0;
-  width: 3px;
-  border-radius: 2px;
-  background: var(--amber);
+.shell-side nav a[aria-current="page"] {
+  background: var(--shell-active);
+  color: #fff;
 }
 
 .shell-side svg {
@@ -94,7 +107,8 @@
 }
 
 .shell-side nav svg,
-.shell-user button svg {
+.shell-toggle svg,
+.shell-sign-out svg {
   width: 18px;
   height: 18px;
   fill: none;
@@ -118,9 +132,9 @@
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   gap: 12px 10px;
-  margin: auto 16px 0;
-  padding: 16px 8px;
-  border-top: 1px solid #243257;
+  margin: 0 10px;
+  padding: 14px 4px;
+  border-top: 1px solid var(--shell-line);
 }
 
 .shell-avatar {
@@ -146,7 +160,8 @@
 }
 
 .shell-user p strong {
-  font-size: 14px;
+  font-size: 13px;
+  font-weight: 600;
 }
 
 .shell-user p span {
@@ -154,14 +169,14 @@
   font-size: 13px;
 }
 
-.shell-user button {
+.shell-sign-out {
   display: flex;
   grid-column: 1 / -1;
   align-items: center;
   justify-content: center;
   gap: 8px;
   min-height: 40px;
-  padding: 0 14px;
+  padding: 0 12px;
   border: 1px solid #3a4a75;
   border-radius: 8px;
   background: none;
@@ -171,8 +186,38 @@
   cursor: pointer;
 }
 
-.shell-user button:hover {
+.shell-toggle {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: #a7b1cc;
+  cursor: pointer;
+}
+
+.shell-sign-out:hover,
+.shell-toggle:hover {
   background: var(--navy2);
+  color: #fff;
+}
+
+.shell-tooltip {
+  position: fixed;
+  z-index: 20;
+  transform: translateY(-50%);
+  padding: 6px 10px;
+  border: 1px solid #3a4a75;
+  border-radius: 6px;
+  background: var(--navy2);
+  color: #fff;
+  font-size: 13px;
+  white-space: nowrap;
+  pointer-events: none;
 }
 
 .shell-error {
@@ -187,6 +232,26 @@
   min-width: 0;
 }
 
+/* Global header: part of the workspace, kept in sight while it scrolls. */
+.shell-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: flex-end;
+  min-height: 40px;
+  padding: 8px 32px 0;
+  background: var(--shell-work);
+}
+
+/* Only the dashboard, for now, sits on a tinted page instead of white. */
+.shell .shell-content:has([data-surface="tinted"]),
+.shell .shell-content:has([data-surface="tinted"]) .shell-header {
+  background: var(--color-surface-page);
+}
+
 .shell-content > main {
   width: 100%;
   min-height: 0;
@@ -194,6 +259,179 @@
 
 .shell-content button:not(:disabled) {
   cursor: pointer;
+}
+
+/* Wide screens: a white workspace set into the navy frame. */
+@media (min-width: 861px) {
+  .shell {
+    height: 100dvh;
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr);
+    background: var(--shell-frame);
+    transition: grid-template-columns 180ms ease;
+  }
+
+  .shell[data-collapsed="true"] {
+    grid-template-columns: 64px minmax(0, 1fr);
+  }
+
+  .shell-side {
+    position: static;
+    min-height: 0;
+    overflow-x: hidden;
+  }
+
+  .shell-content {
+    min-height: 0;
+    margin: 8px 8px 8px 0;
+    overflow: auto;
+    border-radius: 12px;
+    background: var(--shell-work);
+  }
+
+  /*
+   * Icons, symbol and initials share one axis, 32 px from the edge, in both
+   * widths: only what is beside them moves while the menu is switched.
+   */
+  .shell-head,
+  .shell-toggle,
+  .shell-user,
+  .shell-side .brand,
+  .shell-side nav a span,
+  .shell-user p,
+  .shell-sign-out,
+  .shell-sign-out span {
+    transition: all 180ms ease;
+  }
+
+  .shell-head {
+    position: relative;
+    display: block;
+    flex: none;
+    height: 64px;
+    padding: 23px 0 0 22px;
+  }
+
+  .shell-side .brand {
+    width: 140px;
+    height: 18px;
+    overflow: hidden;
+  }
+
+  .shell-side .brand svg {
+    max-width: none;
+  }
+
+  .shell-toggle {
+    position: absolute;
+    top: 16px;
+    left: 188px;
+  }
+
+  .shell-side ul {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .shell-side nav a,
+  .shell-sign-out {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  /* A fixed width keeps the name from rewrapping as the column narrows. */
+  .shell-user p {
+    width: 130px;
+  }
+
+  /* One line for the name; a longer one is cut, with the whole in its title. */
+  .shell-user p strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* "Sair" is an icon at the end of the profile row, below it when collapsed. */
+  .shell-user {
+    position: relative;
+    grid-template-columns: 36px 130px;
+  }
+
+  .shell-sign-out {
+    position: absolute;
+    top: calc(50% - 16px);
+    left: 178px;
+    width: 32px;
+    min-height: 32px;
+    height: 32px;
+    padding: 0;
+    border: 0;
+    color: #a7b1cc;
+  }
+
+  .shell-sign-out span {
+    position: absolute;
+    opacity: 0;
+  }
+
+  [data-collapsed="true"] .shell-head {
+    height: 104px;
+  }
+
+  /* Only the first letter of the wordmark, which is the DistriLux symbol. */
+  [data-collapsed="true"] .brand {
+    width: 21px;
+  }
+
+  [data-collapsed="true"] .shell-toggle {
+    top: 56px;
+    left: 16px;
+  }
+
+  /* Faded, not removed: the links and "Sair" keep their names. */
+  [data-collapsed="true"] nav a span,
+  [data-collapsed="true"] .shell-user p {
+    opacity: 0;
+  }
+
+  [data-collapsed="true"] .shell-user {
+    padding-bottom: 54px;
+    overflow: hidden;
+  }
+
+  [data-collapsed="true"] .shell-sign-out {
+    top: calc(100% - 44px);
+    left: 6px;
+  }
+
+  /*
+   * Every page fills the workspace with the same gutter on both sides and
+   * below. These unlayered rules win over the utilities of each page.
+   */
+  .shell-content > main {
+    max-width: none;
+    margin: 0;
+    padding: 8px 32px 32px;
+  }
+
+  [data-collapsed="true"] .shell-error {
+    position: fixed;
+    z-index: 20;
+    bottom: 16px;
+    left: 72px;
+    max-width: 300px;
+    margin: 0;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: var(--navy2);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shell,
+  .shell * {
+    transition: none !important;
+  }
 }
 
 @media (max-width: 860px) {
@@ -208,8 +446,13 @@
     padding-bottom: 14px;
   }
 
-  .shell-side .brand {
+  .shell-head {
     padding: 18px 16px 4px;
+  }
+
+  .shell-toggle,
+  .shell-tooltip {
+    display: none;
   }
 
   /* On narrow screens the person and "Sair" come above the entries. */
@@ -219,10 +462,10 @@
     margin: 0 16px 10px;
     padding: 12px 0;
     border-top: 0;
-    border-bottom: 1px solid #243257;
+    border-bottom: 1px solid var(--shell-line);
   }
 
-  .shell-user button {
+  .shell-sign-out {
     grid-column: auto;
     min-height: 44px;
   }
@@ -239,5 +482,73 @@
     height: 100%;
     padding: 8px 10px;
     font-size: 14px;
+  }
+}
+
+/* Switching pages: the menu holds still and the workspace cross-fades. */
+.shell-side {
+  view-transition-name: shell-menu;
+}
+
+.shell-content {
+  view-transition-name: shell-workspace;
+}
+
+::view-transition-group(*),
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: 200ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none;
+  }
+}
+
+/*
+ * A page builds itself: its blocks rise into place one after another, and
+ * blocks that arrive later with the data do the same. "backwards" leaves no
+ * offset behind once an animation ends.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  .shell-content > main > :not(:only-child),
+  .shell-content > main > :only-child > *,
+  .shell-content [aria-busy] > * {
+    animation: page-build 320ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  }
+
+  /* Its own blocks animate; the wrapper holding them stays still. */
+  .shell-content > main > :only-child > [aria-busy] {
+    animation: none;
+  }
+
+  .shell-content > main :nth-child(2) {
+    animation-delay: 50ms;
+  }
+
+  .shell-content > main :nth-child(3) {
+    animation-delay: 100ms;
+  }
+
+  .shell-content > main :nth-child(n + 4) {
+    animation-delay: 150ms;
+  }
+
+  .shell-content [aria-busy] > :nth-child(1) {
+    animation-delay: 0ms;
+  }
+
+  .shell-content [aria-busy] > :nth-child(2) {
+    animation-delay: 70ms;
+  }
+}
+
+@keyframes page-build {
+  from {
+    opacity: 0;
+    translate: 0 10px;
   }
 }

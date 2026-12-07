@@ -1,36 +1,42 @@
-import { Link } from "react-router-dom";
+import type { ReactNode } from "react";
 
+import { SectionHeader } from "@/shared/components/section-header";
 import { getFailureReason } from "@/shared/lib/get-failure-reason";
 
 import { notEditableReason } from "../lib/failures";
 import { formatCents, formatSignedCents, shortId } from "../lib/format";
 import type { Submission } from "../types/submission";
-import { retryNote, uncertainMessage } from "./refusal-notice";
-import { StatusChip } from "./status-chip";
-import { button, failure, title } from "./styles";
+import { BackButton } from "./back-link";
+import { ErpCircuit } from "./erp-circuit";
+import type { CircuitPhase } from "./erp-circuit";
+import { Notice } from "./notice";
+import { retryNote, uncertainMessage, uncertainNote } from "./refusal-notice";
+import { outlineButton, panel, primaryButton, title } from "./styles";
 
 function Accepted({ submission }: { submission: Submission }) {
-  const { erpOrderNumber, erpTotalCents, reviewedTotalCents } = submission;
+  const { erpTotalCents, reviewedTotalCents } = submission;
   const differs =
     submission.erpPriceDiffers ||
     (erpTotalCents !== null && erpTotalCents !== reviewedTotalCents);
 
   return (
-    <>
-      <p className="font-medium">
-        {erpOrderNumber === null
-          ? "Pedido enviado ao ERP."
-          : `Pedido enviado ao ERP com o número ${erpOrderNumber}.`}
-      </p>
+    <div className="space-y-4">
       {erpTotalCents === null ? null : (
-        <p className="mt-3">Total final no ERP: {formatCents(erpTotalCents)}</p>
+        <dl className="border-border-default divide-border-default divide-y rounded-lg border text-sm">
+          <div className="flex justify-between gap-3 px-3 py-2">
+            <dt className="text-text-secondary">Total final no ERP</dt>
+            <dd className="font-semibold tabular-nums">
+              {formatCents(erpTotalCents)}
+            </dd>
+          </div>
+        </dl>
       )}
       {differs ? (
-        <div className="mt-3">
-          <p className="font-medium">
-            Há divergência de preços entre a revisão e o ERP.
-          </p>
-          <ul>
+        <Notice
+          tone="warning"
+          title="Há divergência de preços entre a revisão e o ERP."
+        >
+          <ul className="list-disc pl-5 tabular-nums">
             <li>Total revisado: {formatCents(reviewedTotalCents)}</li>
             {erpTotalCents === null ? null : (
               <li>
@@ -39,9 +45,9 @@ function Accepted({ submission }: { submission: Submission }) {
               </li>
             )}
           </ul>
-        </div>
+        </Notice>
       ) : null}
-    </>
+    </div>
   );
 }
 
@@ -54,31 +60,118 @@ function Outcome({ submission }: { submission: Submission }) {
 
   if (status !== "SENDING" && status !== "SEND_ERROR") {
     return (
-      <p className={failure} role="alert">
-        {notEditableReason}
-      </p>
+      <Notice large tone="error" role="alert">
+        <p>{notEditableReason}</p>
+      </Notice>
     );
   }
 
   // An available recovery means the send stopped, whatever the status says.
   if (nextAction === "reconcile") {
-    return <p className={failure}>{uncertainMessage}</p>;
+    return (
+      <Notice large tone="error" title="Erro de envio">
+        <p>{uncertainMessage}</p>
+        <p>{uncertainNote}</p>
+      </Notice>
+    );
   }
 
   if (nextAction === "retry-send") {
-    return <p className={failure}>{retryNote}</p>;
+    return (
+      <Notice large tone="error" title="Erro de envio">
+        <p>{retryNote}</p>
+      </Notice>
+    );
   }
 
-  if (status === "SENDING") {
-    return <p>Enviando ao ERP…</p>;
+  // Sending or consulting: the circuit above carries the message.
+  return null;
+}
+
+type Scene = {
+  phase: CircuitPhase;
+  title: string;
+  description?: ReactNode;
+};
+
+// What the circuit shows, from the state the backend reported. Statuses that
+// are not about the send itself have no scene.
+function sceneOf(
+  submission: Submission | null,
+  pending: boolean,
+): Scene | null {
+  if (!submission) {
+    return {
+      phase: "pending",
+      title: "Enviando ao ERP",
+      description: "Aguardando a confirmação do ERP.",
+    };
   }
 
-  // A recovery of a send error is running.
-  return nextAction === "wait" ? <p>Consultando o ERP…</p> : null;
+  const { status, nextAction, erpOrderNumber } = submission;
+  const consulting =
+    nextAction === "reconcile" ||
+    (status === "SEND_ERROR" && nextAction === "wait");
+
+  if (
+    pending ||
+    (status === "SENDING" &&
+      nextAction !== "reconcile" &&
+      nextAction !== "retry-send")
+  ) {
+    return consulting
+      ? {
+          phase: "pending",
+          title: "Consultando o ERP",
+          description: "Verificando se o pedido já foi registrado.",
+        }
+      : {
+          phase: "pending",
+          title: "Enviando ao ERP",
+          description: "Aguardando a confirmação do ERP.",
+        };
+  }
+
+  if (status === "SENT_TO_ERP") {
+    return {
+      phase: "confirmed",
+      title: "Pedido registrado com sucesso",
+      description:
+        erpOrderNumber === null ? undefined : (
+          <>
+            Número no ERP{" "}
+            <strong className="text-text-primary font-mono font-semibold tabular-nums">
+              {erpOrderNumber}
+            </strong>
+          </>
+        ),
+    };
+  }
+
+  if (nextAction === "reconcile") {
+    return { phase: "unknown", title: "Resultado ainda não confirmado" };
+  }
+
+  if (
+    (status === "SEND_ERROR" || status === "SENDING") &&
+    nextAction === "retry-send"
+  ) {
+    return { phase: "failed", title: "Envio não concluído" };
+  }
+
+  return consulting
+    ? {
+        phase: "pending",
+        title: "Consultando o ERP",
+        description: "Verificando se o pedido já foi registrado.",
+      }
+    : null;
 }
 
 type SubmissionStatusProps = {
-  submission: Submission;
+  orderId: string;
+  // Null while the first send is still open: nothing was answered yet.
+  submission: Submission | null;
   // A recovery action is running.
   pending: boolean;
   // The latest status read failed.
@@ -90,6 +183,7 @@ type SubmissionStatusProps = {
 };
 
 export function SubmissionStatus({
+  orderId,
   submission,
   pending,
   stale,
@@ -98,50 +192,63 @@ export function SubmissionStatus({
   onRefresh,
 }: SubmissionStatusProps) {
   const recoverable =
-    submission.nextAction === "retry-send" ||
-    submission.nextAction === "reconcile";
+    submission?.nextAction === "retry-send" ||
+    submission?.nextAction === "reconcile";
+  const scene = sceneOf(submission, pending);
 
   return (
-    <div>
-      <h1 className={title}>Pedido {shortId(submission.orderId)}</h1>
-      <div aria-live="polite" className="mt-4">
-        <StatusChip pending={pending} submission={submission} />
-        {pending ? (
-          <p>
-            {submission.nextAction === "reconcile"
-              ? "Consultando o ERP…"
-              : "Enviando ao ERP…"}
-          </p>
-        ) : (
-          <Outcome submission={submission} />
-        )}
-        {!pending && error ? (
-          <div className={`mt-3 ${failure}`} role="alert">
-            <p>Não foi possível concluir a nova tentativa.</p>
-            <p>{getFailureReason(error)}</p>
+    <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
+      <BackButton fallback="/clientes">Voltar</BackButton>
+      <h1 className={title}>
+        Pedido{" "}
+        <span className="font-mono tabular-nums">{shortId(orderId)}</span>
+      </h1>
+      <section aria-labelledby="submission-title" className={panel}>
+        <SectionHeader
+          icon="fileCheck"
+          title="Envio ao ERP"
+          titleId="submission-title"
+        />
+        <div className="space-y-5 p-6">
+          <div aria-live="polite">
+            {scene ? (
+              <ErpCircuit
+                description={scene.description}
+                orderLabel={shortId(orderId)}
+                phase={scene.phase}
+                title={scene.title}
+              />
+            ) : null}
+            {!pending && submission ? (
+              <Outcome submission={submission} />
+            ) : null}
           </div>
-        ) : null}
-      </div>
-      {!pending && recoverable ? (
-        <button className={`${button} mt-3`} onClick={onRecover} type="button">
-          Tentar de novo
-        </button>
-      ) : null}
-      {stale ? (
-        <div className="mt-3" role="alert">
-          <p className={failure}>Não foi possível atualizar a situação.</p>
-          <button
-            className={`${button} mt-2`}
-            onClick={onRefresh}
-            type="button"
-          >
-            Consultar situação
-          </button>
+          {!pending && error ? (
+            <Notice
+              tone="error"
+              title="Não foi possível concluir a nova tentativa."
+            >
+              <p>{getFailureReason(error)}</p>
+            </Notice>
+          ) : null}
+          {!pending && recoverable ? (
+            <button className={primaryButton} onClick={onRecover} type="button">
+              Tentar de novo
+            </button>
+          ) : null}
+          {stale ? (
+            <Notice tone="error" title="Não foi possível atualizar a situação.">
+              <button
+                className={`${outlineButton} mt-2`}
+                onClick={onRefresh}
+                type="button"
+              >
+                Consultar situação
+              </button>
+            </Notice>
+          ) : null}
         </div>
-      ) : null}
-      <Link className="mt-4 block underline" to="/clientes">
-        Voltar aos clientes
-      </Link>
+      </section>
     </div>
   );
 }

@@ -1,12 +1,17 @@
 import { MAX_DRAFT_LINES } from "../types/order";
 import type { Draft } from "../types/order";
 import type { Reason, Refusal, Violation } from "../types/submission";
-import { failure } from "./styles";
+import { Notice } from "./notice";
 
 export const uncertainMessage = "Não foi possível confirmar o envio ao ERP";
 
 export const retryNote =
   "O pedido não foi criado no ERP. Tentar de novo usa a mesma chave de envio: não duplica.";
+
+// Said where the result of the send is not known: nothing is claimed about
+// whether the order exists.
+export const uncertainNote =
+  "O pedido pode ou não ter sido criado no ERP. Consulte a situação antes de tentar de novo.";
 
 function describeViolation({ code, productId }: Violation, draft: Draft) {
   const product =
@@ -61,17 +66,17 @@ function ErpRefusal({ reasons, draft }: { reasons: Reason[]; draft: Draft }) {
     : "Ajuste o pedido e envie de novo.";
 
   return (
-    <div className={failure}>
-      <p>O ERP recusou o pedido.</p>
+    <Notice tone="error">
+      <p className="font-semibold">O ERP recusou o pedido.</p>
       {texts.length > 0 ? (
-        <ul>
+        <ul className="list-disc pl-5">
           {texts.map((text) => (
             <li key={text}>Motivo: {text}.</li>
           ))}
         </ul>
       ) : null}
       <p>{closing}</p>
-    </div>
+    </Notice>
   );
 }
 
@@ -86,24 +91,31 @@ export function RefusalNotice({
   switch (refusal.code) {
     case "order-items-invalid":
       return (
-        <ul className={failure}>
-          {refusal.violations.map((violation) => (
-            <li key={`${violation.code}:${violation.productId}`}>
-              {describeViolation(violation, draft)}
-            </li>
-          ))}
-        </ul>
+        <Notice tone="error" title="Revise os itens antes de enviar.">
+          <ul className="list-disc pl-5">
+            {refusal.violations.map((violation) => (
+              <li key={`${violation.code}:${violation.productId}`}>
+                {describeViolation(violation, draft)}
+              </li>
+            ))}
+          </ul>
+        </Notice>
       );
     case "order-erp-refused":
       return <ErpRefusal draft={draft} reasons={refusal.reasons} />;
     case "order-send-unavailable":
       return (
-        <p className={failure}>
-          Erro de envio. Não foi possível concluir a verificação antes do envio.
-        </p>
+        <Notice tone="error" title="Erro de envio">
+          <p>Não foi possível concluir a verificação antes do envio.</p>
+        </Notice>
       );
     case "order-send-uncertain":
-      return <p className={failure}>{uncertainMessage}</p>;
+      return (
+        <Notice tone="error" title="Erro de envio">
+          <p>{uncertainMessage}</p>
+          <p>{uncertainNote}</p>
+        </Notice>
+      );
     default:
       return null;
   }

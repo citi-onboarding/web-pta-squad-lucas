@@ -13,6 +13,8 @@ type RequestFailureProps = {
   // The look of each screen that uses it.
   className: string;
   buttonClassName: string;
+  // The look of the no-access notice; without it, the plain default.
+  noAccessClassName?: string;
 };
 
 // A failed request. The reason is chosen from the kind of failure only: server
@@ -25,12 +27,13 @@ export function RequestFailure({
   refusedText,
   className,
   buttonClassName,
+  noAccessClassName = "mt-3",
 }: RequestFailureProps) {
   const status = error instanceof ApiError ? error.status : undefined;
 
   if (status === 403) {
     return (
-      <p className="mt-3" role="alert">
+      <p className={noAccessClassName} role="alert">
         Você não tem acesso a esta página
       </p>
     );
@@ -56,6 +59,13 @@ export function RequestFailure({
             onClick={retrying ? undefined : onRetry}
             type="button"
           >
+            {/* The spinner turns until the retry settles. */}
+            {retrying ? (
+              <span
+                aria-hidden="true"
+                className="mr-2 inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent align-[-2px] motion-reduce:animate-none"
+              />
+            ) : null}
             Tentar novamente
           </button>
         </>

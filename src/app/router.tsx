@@ -1,6 +1,7 @@
 import { createBrowserRouter } from "react-router-dom";
 import type { RouteObject } from "react-router-dom";
 
+import { startPageTransition } from "./layout/page-transition";
 import { pagePaths } from "./role-access";
 import { CreatePasswordRoute } from "./routes/create-password-route";
 import { CustomerDetailRoute } from "./routes/customer-detail-route";
@@ -74,3 +75,45 @@ export const routes: RouteObject[] = [
 ];
 
 export const router = createBrowserRouter(routes);
+
+// Pages outside the frame: they cover the screen on their own.
+const standalonePaths = new Set(["/", "/entrar", "/criar-senha"]);
+
+function pathOf(to: Parameters<typeof router.navigate>[0]) {
+  if (to === null) return undefined;
+
+  // Resolved against the current address, so that a change of the query
+  // string alone, such as the search of customers, stays on the same path.
+  const target = typeof to === "string" ? to : (to.pathname ?? "");
+
+  return new URL(target, window.location.href).pathname;
+}
+
+// Every move between two pages of the frame, from a menu entry, a link or a
+// button, cross-fades instead of showing a blank screen while the next page
+// checks the identity. Going back with the browser keeps its own behavior.
+const navigate = router.navigate.bind(router);
+router.navigate = (
+  to: number | Parameters<typeof navigate>[0],
+  options?: Parameters<typeof navigate>[1],
+) => {
+  if (typeof to === "number") return navigate(to);
+
+  const target = pathOf(to);
+  const current = window.location.pathname;
+
+  if (
+    !document.startViewTransition ||
+    target === current ||
+    options?.replace === true ||
+    target === undefined ||
+    standalonePaths.has(target) ||
+    standalonePaths.has(current)
+  ) {
+    return navigate(to, options);
+  }
+
+  return new Promise<void>((done) =>
+    startPageTransition(() => void navigate(to, options).then(done)),
+  );
+};

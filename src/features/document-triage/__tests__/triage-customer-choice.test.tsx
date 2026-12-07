@@ -11,7 +11,8 @@ import { customer, triageResult } from "./fixtures";
 
 const GROUP = "Escolha o cliente";
 const CHOSEN = "Cliente escolhido";
-const NOTICE = "A escolha vale apenas nesta tela e não foi salva.";
+const MANUAL_FOOTER = "Cliente: seleção manual. Nada foi salvo.";
+const WAITING_FOOTER = "Cliente: aguardando escolha. Nada foi salvo.";
 const CNPJS = [
   "12.345.678/0001-95",
   "11.222.333/0001-81",
@@ -59,7 +60,12 @@ async function choose(name = "order.pdf") {
     );
 }
 
-const send = () => userEvent.setup().click(screen.getByRole("button"));
+const send = () =>
+  userEvent
+    .setup()
+    .click(
+      screen.getByRole("button", { name: /Enviar para triagem|Reanalisar/ }),
+    );
 
 async function showResult(body: unknown = needsChoice()) {
   const view = renderScreen(body);
@@ -90,7 +96,12 @@ function expectChosen(index: number) {
   expect(status).toHaveTextContent(options[index]!.name);
   expect(status).toHaveTextContent(options[index]!.erpId);
   expect(status).toHaveTextContent(CNPJS[index]!);
-  expect(status).toHaveTextContent(NOTICE);
+  expect(screen.getByText(MANUAL_FOOTER)).toBeInTheDocument();
+  expect(status).toHaveTextContent("Cliente escolhido · seleção manual");
+  expect(status).toHaveTextContent(
+    "A escolha vale apenas nesta tela e não foi salva.",
+  );
+  expect(screen.queryByText(WAITING_FOOTER)).not.toBeInTheDocument();
   for (const other of options.filter((_, position) => position !== index)) {
     expect(status).not.toHaveTextContent(other.name);
   }
@@ -98,13 +109,27 @@ function expectChosen(index: number) {
 
 function expectNoChoiceMade() {
   expect(document.body).not.toHaveTextContent(CHOSEN);
-  expect(document.body).not.toHaveTextContent(NOTICE);
+  expect(screen.queryByText(MANUAL_FOOTER)).not.toBeInTheDocument();
   for (const radio of screen.queryAllByRole("radio")) {
     expect(radio).not.toBeChecked();
   }
 }
 
 describe("customer choice offered", () => {
+  it("says that a person must choose and that none is chosen yet", async () => {
+    await showResult();
+
+    expect(
+      screen.getByText(
+        "Conferência necessária · sem correspondência automática",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Uma pessoa deve escolher o cliente entre as opções:"),
+    ).toBeInTheDocument();
+    expect(screen.getByText(WAITING_FOOTER)).toBeInTheDocument();
+  });
+
   it("offers one named group with the options in the order received", async () => {
     await showResult();
 
