@@ -1,6 +1,12 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
+import { waitForSettledAnimations } from "./support/settled-animations";
+import {
+  appearances,
+  chooseAppearance,
+  expectAppearance,
+} from "./support/appearance";
 
 test.use({ viewport: { width: 390, height: 844 } });
 
@@ -75,6 +81,7 @@ async function expectDialogToFit(page: Page) {
   const dialog = page.getByRole("dialog");
 
   await expect(dialog).toBeVisible();
+  await waitForSettledAnimations(page);
 
   const overflow = await dialog.evaluate((element) => {
     const { left, right } = element.getBoundingClientRect();
@@ -138,33 +145,40 @@ async function mockDialogApi(page: Page) {
   );
 }
 
-for (const colorScheme of ["light", "dark"] as const) {
-  test.describe(`${colorScheme} dialogs`, () => {
-    test.use({ colorScheme });
-
+for (const appearance of appearances) {
+  test.describe(`${appearance} dialogs`, () => {
     test("registration, link and new link dialogs fit and are accessible", async ({
       page,
     }) => {
+      await chooseAppearance(page, appearance);
       await mockApi(page);
       await mockDialogApi(page);
       await page.goto("/usuarios");
+      await expectAppearance(page, appearance);
 
-      await page.getByRole("button", { name: "+ Cadastrar usuário" }).click();
-      await page.getByLabel("Nome").fill(users[0]!.name);
-      await page.getByLabel("E-mail").fill(users[0]!.email);
-      await page.getByLabel("Papel").selectOption({ label: "Vendedor" });
+      await page.getByRole("button", { name: "Cadastrar usuário" }).click();
+      await page.getByLabel("Nome completo").fill(users[0]!.name);
+      await page
+        .getByRole("dialog")
+        .getByLabel("E-mail", { exact: true })
+        .fill(users[0]!.email);
+      await page
+        .getByRole("dialog")
+        .getByLabel("Perfil de acesso")
+        .selectOption({ label: "Vendedor" });
       await page.getByLabel(/Vendedor no ERP/).selectOption({ index: 1 });
       await expectDialogToFit(page);
 
       await page
-        .getByRole("button", { name: "Cadastrar", exact: true })
+        .getByRole("dialog")
+        .getByRole("button", { name: "Cadastrar usuário", exact: true })
         .click();
       await expect(
-        page.getByRole("button", { name: "Copiar link" }),
+        page.getByRole("button", { name: "Copiar link de acesso" }),
       ).toBeVisible();
       await expectDialogToFit(page);
 
-      await page.getByRole("button", { name: "Fechar" }).click();
+      await page.getByRole("button", { name: "Concluir" }).click();
       await page
         .getByRole("button", { name: "Gerar novo link" })
         .first()
@@ -174,29 +188,42 @@ for (const colorScheme of ["light", "dark"] as const) {
   });
 }
 
-for (const colorScheme of ["light", "dark"] as const) {
-  test.describe(`${colorScheme} color scheme`, () => {
-    test.use({ colorScheme });
-
+for (const appearance of appearances) {
+  test.describe(`${appearance} appearance`, () => {
     test("user list fits a narrow viewport, labels each value and is accessible", async ({
       page,
     }) => {
+      await chooseAppearance(page, appearance);
       await mockApi(page);
       await page.goto("/usuarios");
+      await expectAppearance(page, appearance);
 
       const row = page.getByRole("row", { name: /Fabiana Costa/ });
 
       await expect(row).toBeVisible();
 
+      const table = page.getByRole("table", { name: "Usuários cadastrados" });
       for (const label of [
-        "Nome",
-        "E-mail",
-        "Papel",
+        "Usuário",
+        "Perfil de acesso",
         "Vendedor no ERP",
         "Último acesso",
       ]) {
-        await expect(row.getByText(label, { exact: true })).toBeVisible();
+        await expect(
+          table.getByRole("columnheader", { name: label }),
+        ).toBeVisible();
       }
+      const scrollRegion = page.getByRole("region", {
+        name: "Lista de usuários",
+      });
+      expect(
+        await scrollRegion.evaluate((region) => region.scrollWidth),
+      ).toBeGreaterThan(390);
+      await scrollRegion.focus();
+      await page.keyboard.press("ArrowRight");
+      await expect
+        .poll(() => scrollRegion.evaluate((region) => region.scrollLeft))
+        .toBeGreaterThan(0);
 
       const overflow = await page.evaluate(
         () =>
@@ -222,7 +249,7 @@ test.describe("wide viewport", () => {
     await mockApi(page);
     await page.goto("/usuarios");
 
-    const table = page.getByRole("table", { name: "Lista de usuários" });
+    const table = page.getByRole("table", { name: "Usuários cadastrados" });
 
     await expect(table.getByRole("row", { name: /Dora Alves/ })).toBeVisible();
 

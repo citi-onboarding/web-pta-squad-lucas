@@ -90,13 +90,15 @@ test("Escape does not close the dialog while a registration is pending", async (
   const api = await mockAdminApi(page);
 
   await page.goto("/usuarios");
-  await page.getByRole("button", { name: "+ Cadastrar usuário" }).click();
+  await page.getByRole("button", { name: "Cadastrar usuário" }).click();
 
   const dialog = page.getByRole("dialog", { name: "Cadastrar usuário" });
 
   await dialog.getByLabel("Nome").fill("Nova Pessoa");
   await dialog.getByLabel("E-mail").fill("nova@distrilux.com.br");
-  await dialog.getByLabel("Papel").selectOption({ label: "Gerente" });
+  await dialog
+    .getByLabel("Perfil de acesso")
+    .selectOption({ label: "Gerente" });
   await dialog.getByRole("button", { name: "Cadastrar" }).click();
   await expect.poll(() => api.submissions.length).toBe(1);
 

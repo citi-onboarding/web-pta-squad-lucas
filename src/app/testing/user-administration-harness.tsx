@@ -97,7 +97,7 @@ export const messages = {
     "Nenhum vendedor do ERP disponível. Aguarde a próxima sincronização.",
   emailConflict: "Este e-mail já está cadastrado.",
   erpConflict: "Este vendedor do ERP já está ligado a outro usuário.",
-  copied: "Link copiado.",
+  copied: "Link copiado",
   copyRefused: "Não foi possível copiar. Selecione o link e copie manualmente.",
 };
 
@@ -195,7 +195,7 @@ export async function openRegistrationDialog() {
   const user = userEvent.setup();
 
   await user.click(
-    await screen.findByRole("button", { name: "+ Cadastrar usuário" }),
+    await screen.findByRole("button", { name: "Cadastrar usuário" }),
   );
 
   return {
