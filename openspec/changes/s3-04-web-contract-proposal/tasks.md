@@ -60,29 +60,48 @@ Every phase ends with an explicit stop. Before each stop, explain the next phase
 - [x] 4.5 STOP: explain the Refactor phase in Portuguese and wait for confirmation
   - The stop was waived by the user for cycles 1 to 3 (2026-12-06); the Portuguese explanation of the next phase is in the session report.
 - [x] 4.6 Refactor without changing behavior; rerun cycles 1 to 3, `pnpm typecheck`, and `pnpm lint`
-  - Done: `components/form-field.tsx`, `field-error-text.tsx`, and `customer-radio.tsx`; `textInput` and `errorBox` in `proposal-styles.ts`; `customerOutcomeTexts` in `lib/proposal-texts.ts`; the redundant pending guards on the customer radios removed (the form already ignores changes while saving). `pnpm exec vitest run`: 98 files, 1450 tests passed; `pnpm typecheck`, `pnpm lint`, the architecture test (4), `pnpm test:datetime-timezones`, the shared, `document-triage`, `contracts`, and triage route tests under `UTC`, `America/Recife`, and `Asia/Tokyo` (715 tests each), `openspec validate --strict`, and Prettier `--check --end-of-line auto` on the changed files passed; no import between features. The e2e tests were not run.
+  - Done: `components/form-field.tsx`, `field-error-text.tsx`, and `customer-radio.tsx`; `textInput` and `errorBox` in `proposal-styles.ts`; `customerOutcomeTexts` in `lib/proposal-texts.ts`; the redundant pending guards on the customer radios removed (the form already ignores changes while saving). `pnpm exec vitest run`: 98 files, 1450 tests passed; `pnpm typecheck`, `pnpm lint`, the architecture test (4), `pnpm test:datetime-timezones`, the shared, `document-triage`, `contracts`, and triage route tests under `UTC` (715 tests; the runs reported as `America/Recife` and `Asia/Tokyo` were later found to have run in `America/Maceio`, because Git Bash drops those `TZ` values; the real runs are recorded in task 5.6), `openspec validate --strict`, and Prettier `--check --end-of-line auto` on the changed files passed; no import between features. The e2e tests were not run.
 - [x] 4.7 STOP: explain cycle 4 Red in Portuguese and wait for confirmation
   - The stop was waived by the user for cycles 1 to 3 (2026-12-06). Cycle 4 was not started.
 
+- [x] 4.8 Decision (2026-12-06, given by the user): after a successful save, "Esta é uma proposta para você conferir. Nada foi salvo." and "Confira os valores. Nada foi salvo." are replaced by the confirmation; every other state keeps them
+  - The spec changed first ("Successful registration" with two scenarios, and "Classification result" modified); `openspec validate --strict` passed. Red: 3 tests added to `contract-registration.test.tsx`, 1 failed (`expected <p class="text-sm"></p> to be null`), 2 passed as guards (failed save, `201` outside the contract). Green: 581 `document-triage` and triage route tests passed.
+  - Consequence to review: after a `201` outside the contract the notices stay, beside the message that the contract may have been saved.
+
 ## 5. Cycle 4 — Unsaved changes (specs: unsaved changes, modified result belongs to the chosen file; design D12)
 
-- [ ] 5.1 Red: the developer writes `src/app/triage-unsaved-changes.test.tsx` (through the router) with one test per scenario: leaving by the menu with changes, continuing and discarding, Escape continuing, another file and sending again with changes, leaving without changes, the `beforeunload` event prevented only with changes, no confirmation after a save, for a seller, or on the session check, and the form not kept after returning (address and browser storage empty)
-- [ ] 5.2 Run the new tests and record that they fail for the expected reasons; record guards
-- [ ] 5.3 STOP: explain the Green phase in Portuguese and wait for confirmation
-- [ ] 5.4 Green: the navigation blocker, the guarded file choice and resend, the `beforeunload` listener, and the dialog; run cycles 1 to 4, the router and `document-triage` tests, and record that they pass with the Red tests unchanged; `pnpm typecheck` and `pnpm lint`
-- [ ] 5.5 STOP: explain the Refactor phase in Portuguese and wait for confirmation
-- [ ] 5.6 Refactor without changing behavior; rerun cycles 1 to 4, `pnpm typecheck`, and `pnpm lint`
-- [ ] 5.7 STOP: explain cycle 5 Red in Portuguese and wait for confirmation
+- [x] 5.1 Red: the developer writes `src/app/triage-unsaved-changes.test.tsx` (through the router) with one test per scenario: leaving by the menu with changes, continuing and discarding, Escape continuing, another file and sending again with changes, leaving without changes, the `beforeunload` event prevented only with changes, no confirmation after a save, for a seller, or on the session check, and the form not kept after returning (address and browser storage empty)
+  - Done: `src/app/triage-unsaved-changes.test.tsx`, 20 tests through the router.
+- [x] 5.2 Run the new tests and record that they fail for the expected reasons; record guards
+  - First run: 16 failed; 2 of them were a mistake in the test (the contracts page heading is "Contratos de fornecimento"), corrected before the Green. Then 14 failed and 6 passed. The failures are the dialog never appearing and `beforeunload` not prevented. Guards: the menu entry of the same page, no question after a save, for an unchanged form, for a seller, on sign-out, and when the session ends.
+- [x] 5.3 STOP: explain the Green phase in Portuguese and wait for confirmation
+  - The stop was waived by the user (2026-12-06); the Portuguese explanation of the next phase is in the session report.
+- [x] 5.4 Green: the navigation blocker, the guarded file choice and resend, the `beforeunload` listener, and the dialog; run cycles 1 to 4, the router and `document-triage` tests, and record that they pass with the Red tests unchanged; `pnpm typecheck` and `pnpm lint`
+  - Added `components/discard-changes-dialog.tsx`; the form reports unsaved changes; `TriageScreen` guards another file, sending again, and reload; `TriageRoute` blocks in-app navigation, always letting `/entrar` through. The file input is cleared when a choice is held, so that the same file can be chosen again. The 20 Red tests passed unchanged; 601 `document-triage` and triage route tests, `pnpm typecheck`, and `pnpm lint` passed.
+- [x] 5.5 STOP: explain the Refactor phase in Portuguese and wait for confirmation
+  - The stop was waived by the user (2026-12-06); the Portuguese explanation of the next phase is in the session report.
+- [x] 5.6 Refactor without changing behavior; rerun cycles 1 to 4, `pnpm typecheck`, and `pnpm lint`
+  - Done: `lib/use-unsaved-guard.ts` (held action and `beforeunload`). `pnpm typecheck`, `pnpm lint`, `pnpm exec vitest run` (99 files, 1473 tests), the architecture test (4), `pnpm test:datetime-timezones`, `openspec validate --strict`, and Prettier on the changed files passed; no import between features. Whole suite with the zone set from PowerShell: `America/Recife` 1473 passed; `UTC` 23 failed and `Asia/Tokyo` 24 failed, all in ERP sync, internal frame, and weekly revenue tests that expect `America/Maceio`. An export of `develop` (`30f31f1`) fails the same tests in `UTC` and `Asia/Tokyo`, so they are not caused by this change.
+- [x] 5.7 STOP: explain cycle 5 Red in Portuguese and wait for confirmation
+  - The stop was waived by the user (2026-12-06); the Portuguese explanation of the next phase is in the session report.
 
 ## 6. Cycle 5 — Keyboard, screen sizes, and accessibility check (spec: contract proposal usable by keyboard, screen readers, and small screens; design D15, D16)
 
-- [ ] 6.1 Red: the developer writes `e2e/contract-proposal.spec.ts` with Playwright and axe and a simulated API: the keyboard-only flow from the triage to "Contrato cadastrado" with the customer searched, a reload asking for confirmation with changes, no horizontal page scroll at 375 px and at 1040 px with a long proposal, the proposal beside the document at 1040 px and above it at 375 px, and axe on the manager's form, the seller's proposal, the form with errors, the confirmation, and the dialog
-- [ ] 6.2 Run it and record which checks fail for the expected reasons and which already pass as guards
-- [ ] 6.3 STOP: explain the Green phase in Portuguese and wait for confirmation
-- [ ] 6.4 Green: the smallest layout and markup changes that make the flow pass; rerun the flow and every unit and screen test of the change and record that they pass with the Red tests unchanged
-- [ ] 6.5 STOP: explain the Refactor phase in Portuguese and wait for confirmation
-- [ ] 6.6 Refactor without changing behavior; rerun the flow, the feature tests, `pnpm typecheck`, and `pnpm lint`
-- [ ] 6.7 STOP: explain the Consolidation phase in Portuguese and wait for confirmation
+- [x] 6.1 Red: the developer writes `e2e/contract-proposal.spec.ts` with Playwright and axe and a simulated API: the keyboard-only flow from the triage to "Contrato cadastrado" with the customer searched, a reload asking for confirmation with changes, no horizontal page scroll at 375 px and at 1040 px with a long proposal, the proposal beside the document at 1040 px and above it at 375 px, and axe on the manager's form, the seller's proposal, the form with errors, the confirmation, and the dialog
+  - Done: `e2e/contract-proposal.spec.ts`, 8 tests (keyboard-only registration, keyboard-only dialog, reload, form and seller proposal at 1040 px and 375 px with axe, layout, and no horizontal scroll, and Tab from the search with a confirmed customer).
+- [x] 6.2 Run it and record which checks fail for the expected reasons and which already pass as guards
+  - First run: 4 failed, 4 passed. Expected failures: no focus outline on the form controls and dialog buttons (`outline-style: none`, design D16), and Tab from the customer search skipping the results once a customer was chosen. The fourth was a mistake in the reload test (it did not revert the value). Guards: layout, horizontal scroll, and axe at both widths.
+  - Test corrections after this run: a valid one-page PDF instead of a stub, a wait for the browser's viewer before keyboard steps (it takes the focus while loading), and an explicit revert in the reload test. The Tab failure was confirmed again with the corrected test by restoring the single radio group for one run (2 failed).
+- [x] 6.3 STOP: explain the Green phase in Portuguese and wait for confirmation
+  - The stop was waived by the user (2026-12-06); the Portuguese explanation of the next phase is in the session report.
+- [x] 6.4 Green: the smallest layout and markup changes that make the flow pass; rerun the flow and every unit and screen test of the change and record that they pass with the Red tests unchanged
+  - Added the 2 px focus outline to the proposal's controls; the search results became a radio group of their own (design D4 updated), which also made the workaround for a repeated customer unnecessary. The flow passed 8 of 8, and 24 of 24 repeated three times.
+- [x] 6.5 STOP: explain the Refactor phase in Portuguese and wait for confirmation
+  - The stop was waived by the user (2026-12-06); the Portuguese explanation of the next phase is in the session report.
+- [x] 6.6 Refactor without changing behavior; rerun the flow, the feature tests, `pnpm typecheck`, and `pnpm lint`
+  - Done: `primaryButton` and `secondaryButton` in `proposal-styles.ts`. `pnpm typecheck`, `pnpm lint`, `pnpm exec vitest run` (99 files, 1473 tests), the architecture test (4), `pnpm test:datetime-timezones`, the whole Playwright suite (143 passed), `openspec validate --strict`, and Prettier on the changed files passed. Zones as in task 5.6: `America/Recife` 1473 passed; `UTC` 23 and `Asia/Tokyo` 24 failures, the same as on `develop`.
+- [x] 6.7 STOP: explain the Consolidation phase in Portuguese and wait for confirmation
+  - The stop was waived by the user (2026-12-06). Consolidation was not started.
 
 ## 7. Consolidation and verification
 

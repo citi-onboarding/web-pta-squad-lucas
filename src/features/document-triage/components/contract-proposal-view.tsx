@@ -124,11 +124,15 @@ type ContractProposalViewProps = {
   proposal: ContractProposal;
   // Present only for who may register a contract.
   registration: ContractRegistration | undefined;
+  isSaved: boolean;
+  onSaved: () => void;
 };
 
 export function ContractProposalView({
   proposal,
   registration,
+  isSaved,
+  onSaved,
 }: ContractProposalViewProps) {
   const headingId = useId();
 
@@ -137,7 +141,9 @@ export function ContractProposalView({
       <h2 className="text-lg font-semibold" id={headingId}>
         Proposta de cadastro do contrato
       </h2>
-      <p className="text-sm">Confira os valores. Nada foi salvo.</p>
+      {isSaved ? null : (
+        <p className="text-sm">Confira os valores. Nada foi salvo.</p>
+      )}
       {registration ? null : (
         <p className="text-sm">
           Somente o gerente comercial pode cadastrar este contrato.
@@ -147,7 +153,7 @@ export function ContractProposalView({
       <WarningSummary warnings={proposal.warnings} />
 
       {registration ? (
-        <ContractForm {...registration} proposal={proposal} />
+        <ContractForm {...registration} onSaved={onSaved} proposal={proposal} />
       ) : (
         <dl className="mt-4 flex flex-col gap-4">
           {shownValues(proposal.proposed).map(([field, value]) => (

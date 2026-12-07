@@ -9,6 +9,7 @@ import {
   buildRegistrationBody,
   checkContractForm,
   formValuesFromProposal,
+  hasFormChanged,
 } from "../lib/contract-form";
 import type {
   ContractField,
@@ -25,7 +26,12 @@ import { ContractConfirmation } from "./contract-confirmation";
 import { ContractCustomerChoice } from "./contract-customer-choice";
 import { FormField } from "./form-field";
 import { ProposalFieldNotes } from "./proposal-field-notes";
-import { errorBox, textInput } from "./proposal-styles";
+import {
+  errorBox,
+  focusRing,
+  primaryButton,
+  textInput,
+} from "./proposal-styles";
 
 // What the application gives the screen so that a manager can register.
 export type ContractRegistration = {
@@ -35,6 +41,8 @@ export type ContractRegistration = {
   onUnauthorized: () => void;
   // The contract is, or may be, stored: lists that hold it are out of date.
   onContractRegistered: () => void;
+  // Whether the form holds changes that would be lost.
+  onUnsavedChange: (hasUnsavedChanges: boolean) => void;
 };
 
 type TextFieldName = "number" | "startDate" | "endDate" | "noticeDays";
@@ -45,7 +53,13 @@ export function ContractForm({
   reader,
   onUnauthorized,
   onContractRegistered,
-}: ContractRegistration & { proposal: ContractProposal }) {
+  onUnsavedChange,
+  onSaved,
+}: ContractRegistration & {
+  proposal: ContractProposal;
+  // The server confirmed the contract of this result.
+  onSaved: () => void;
+}) {
   const [initial] = useState(() => formValuesFromProposal(proposal.proposed));
   const [values, setValues] = useState(initial);
   const [errors, setErrors] = useState<FieldError[]>([]);
@@ -57,7 +71,10 @@ export function ContractForm({
 
   const { mutate, data, isPending } = useMutation({
     ...registerContractMutationOptions(apiClient),
-    onSuccess: () => onContractRegistered(),
+    onSuccess: () => {
+      onContractRegistered();
+      onSaved();
+    },
     onError: (error) => {
       const failure = registrationFailure(error);
       const [first] = failure.fields;
@@ -80,6 +97,15 @@ export function ContractForm({
       }
     },
   });
+
+  const hasUnsavedChanges = !data && hasFormChanged(initial, values);
+
+  useEffect(() => {
+    onUnsavedChange(hasUnsavedChanges);
+
+    // A form that leaves the screen has nothing left to lose.
+    return () => onUnsavedChange(false);
+  }, [hasUnsavedChanges, onUnsavedChange]);
 
   // Runs after the messages are rendered, so they are read with the field.
   useEffect(() => {
@@ -189,7 +215,7 @@ export function ContractForm({
           <input
             {...control}
             checked={values[name]}
-            className="mt-1"
+            className={`mt-1 ${focusRing}`}
             name={name}
             onChange={(event) => change(name, event.target.checked)}
             type="checkbox"
@@ -288,7 +314,7 @@ export function ContractForm({
       {/* Stays focusable while saving; a second activation is ignored. */}
       <button
         aria-disabled={isPending || undefined}
-        className="bg-foreground text-background self-start rounded-md px-4 py-2 font-medium aria-disabled:opacity-50"
+        className={`${primaryButton} self-start aria-disabled:opacity-50`}
         type="submit"
       >
         Salvar contrato

@@ -1,5 +1,5 @@
 import { useMutation } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 
 import type { ApiClient } from "@/shared/lib/api/create-client";
@@ -7,8 +7,10 @@ import { ApiError } from "@/shared/lib/api/errors";
 
 import { checkFile } from "../lib/check-file";
 import { getFailureMessage } from "../lib/failure-message";
+import { useUnsavedGuard } from "../lib/use-unsaved-guard";
 import { triageMutationOptions } from "../queries/triage-mutation";
 import type { CustomerReader } from "../types/customer-search";
+import { DiscardChangesDialog } from "./discard-changes-dialog";
 import { TriageDocument } from "./triage-document";
 import { TriageFilePicker } from "./triage-file-picker";
 import { TriageProposal } from "./triage-proposal";
@@ -23,6 +25,8 @@ type TriageScreenProps = {
   reader?: CustomerReader;
   // The contract is, or may be, stored: the application refreshes its list.
   onContractRegistered?: () => void;
+  // Lets the application ask before the person leaves with unsaved changes.
+  onUnsavedChange?: (hasUnsavedChanges: boolean) => void;
 };
 
 export function TriageScreen({
@@ -31,6 +35,7 @@ export function TriageScreen({
   canRegisterContracts = false,
   reader,
   onContractRegistered = () => {},
+  onUnsavedChange,
 }: TriageScreenProps) {
   const [file, setFile] = useState<File>();
   // A refused file is explained only once the person asks to send it.
@@ -46,11 +51,20 @@ export function TriageScreen({
     },
   });
 
+  const [hasUnsavedContract, setHasUnsavedContract] = useState(false);
+  const guard = useUnsavedGuard(hasUnsavedContract);
+
+  useEffect(() => {
+    onUnsavedChange?.(hasUnsavedContract);
+  }, [hasUnsavedContract, onUnsavedChange]);
+
   function chooseFile(chosen: File | undefined) {
-    setFile(chosen);
-    setIsRefusalShown(false);
-    setChosenId(undefined);
-    reset();
+    return guard.runUnlessUnsaved(() => {
+      setFile(chosen);
+      setIsRefusalShown(false);
+      setChosenId(undefined);
+      reset();
+    });
   }
 
   const fileProblem = file ? checkFile(file) : null;
@@ -66,14 +80,22 @@ export function TriageScreen({
     if (fileProblem) {
       setIsRefusalShown(true);
     } else {
-      setChosenId(undefined);
-      mutate(file);
+      guard.runUnlessUnsaved(() => {
+        setChosenId(undefined);
+        mutate(file);
+      });
     }
   }
 
   const registration =
     canRegisterContracts && reader
-      ? { apiClient, reader, onUnauthorized, onContractRegistered }
+      ? {
+          apiClient,
+          reader,
+          onUnauthorized,
+          onContractRegistered,
+          onUnsavedChange: setHasUnsavedContract,
+        }
       : undefined;
 
   const failure =
@@ -128,6 +150,10 @@ export function TriageScreen({
         </div>
         {shownFile ? <TriageDocument file={shownFile} /> : null}
       </div>
+
+      {guard.isAsking ? (
+        <DiscardChangesDialog onDiscard={guard.discard} onKeep={guard.keep} />
+      ) : null}
     </main>
   );
 }

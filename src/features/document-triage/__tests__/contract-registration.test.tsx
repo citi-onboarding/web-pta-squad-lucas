@@ -588,3 +588,46 @@ Boleto`);
     await waitFor(() => expect(requests).toHaveLength(1));
   });
 });
+
+describe("nothing-saved notices", () => {
+  const notices = [
+    "Esta é uma proposta para você conferir. Nada foi salvo.",
+    "Confira os valores. Nada foi salvo.",
+  ];
+
+  function expectNotices() {
+    for (const notice of notices) {
+      expect(screen.getByText(notice)).toBeInTheDocument();
+    }
+  }
+
+  it("replaces both with the confirmation after a successful save", async () => {
+    stubRegistration(created);
+    const { actor } = await showContractForm();
+    expectNotices();
+
+    await actor.click(fields.save());
+
+    await screen.findByRole("heading", { name: "Contrato cadastrado" });
+    for (const notice of notices) {
+      expect(screen.queryByText(notice)).toBeNull();
+    }
+  });
+
+  it.each([
+    ["a failed save", problem(500), SERVER_FAILURE],
+    [
+      "a 201 outside the contract",
+      () => HttpResponse.json({ unexpected: true }, { status: 201 }),
+      "O contrato pode ter sido salvo, mas a resposta veio incompleta. Confira a lista de contratos antes de tentar de novo.",
+    ],
+  ])("keeps both after %s", async (_, respond, message) => {
+    stubRegistration(respond);
+    const { actor } = await showContractForm();
+
+    await actor.click(fields.save());
+
+    await expectAlert(message);
+    expectNotices();
+  });
+});

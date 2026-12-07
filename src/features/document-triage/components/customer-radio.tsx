@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import type { TriageCustomer } from "../types/customer-decision";
 import { CustomerDetails } from "./customer-details";
+import { focusRing } from "./proposal-styles";
 
 type CustomerRadioProps = {
   customer: TriageCustomer;
@@ -26,7 +27,7 @@ export function CustomerRadio({
       <input
         aria-invalid={invalid || undefined}
         checked={checked}
-        className="mt-1"
+        className={`mt-1 ${focusRing}`}
         name={groupName}
         onChange={() => onChoose(customer)}
         type="radio"

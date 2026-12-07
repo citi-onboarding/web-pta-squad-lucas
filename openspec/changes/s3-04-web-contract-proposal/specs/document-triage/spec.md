@@ -31,7 +31,7 @@ The triage answer SHALL carry `contractProposal`. It SHALL be an object with `as
 
 ### Requirement: Contract proposal values
 
-For a contract, the system SHALL show a section headed "Proposta de cadastro do contrato" with the notice "Confira os valores. Nada foi salvo.", and the proposed values under these labels: "Número do contrato", "Cliente", "Início da vigência", "Fim da vigência", "Aviso prévio (dias)", "Data limite de aviso", "Renovação automática", "Contrato com termo aditivo", "Condições de pagamento", and "Volume mínimo mensal". Calendar dates SHALL be shown as `dd/mm/aaaa` from the `YYYY-MM-DD` received, without any time-zone shift. Read-only amounts SHALL be shown in reais in the pt-BR format (`R$ 35.000,00`). Read-only booleans SHALL be shown as "Sim" or "Não". A proposed value that is `null` SHALL be shown as "Não informado" when read-only and as an empty field in the manager's form.
+For a contract, the system SHALL show a section headed "Proposta de cadastro do contrato" with the notice "Confira os valores. Nada foi salvo." (until the contract is saved, see "Successful registration"), and the proposed values under these labels: "Número do contrato", "Cliente", "Início da vigência", "Fim da vigência", "Aviso prévio (dias)", "Data limite de aviso", "Renovação automática", "Contrato com termo aditivo", "Condições de pagamento", and "Volume mínimo mensal". Calendar dates SHALL be shown as `dd/mm/aaaa` from the `YYYY-MM-DD` received, without any time-zone shift. Read-only amounts SHALL be shown in reais in the pt-BR format (`R$ 35.000,00`). Read-only booleans SHALL be shown as "Sim" or "Não". A proposed value that is `null` SHALL be shown as "Não informado" when read-only and as an empty field in the manager's form.
 
 #### Scenario: Ipojuca proposal
 
@@ -292,12 +292,22 @@ Selecting "Salvar contrato" SHALL first check every field and, when any check fa
 
 ### Requirement: Successful registration
 
-When the registration answers `201` with a contract list entry, the system SHALL replace the form with "Contrato cadastrado", the saved number, the customer's name, and "Data limite de aviso:" followed by the deadline received as `dd/mm/aaaa`, with a link "Ver em Contratos e avisos" to `/contratos`, and SHALL move focus to "Contrato cadastrado". The save action SHALL no longer be offered for that result. The contracts list SHALL be requested again the next time it is shown, so that it holds the new contract with the status computed by the server, without reloading the page.
+When the registration answers `201` with a contract list entry, the system SHALL replace the form with "Contrato cadastrado", the saved number, the customer's name, and "Data limite de aviso:" followed by the deadline received as `dd/mm/aaaa`, with a link "Ver em Contratos e avisos" to `/contratos`, and SHALL move focus to "Contrato cadastrado". The save action SHALL no longer be offered for that result. The contracts list SHALL be requested again the next time it is shown, so that it holds the new contract with the status computed by the server, without reloading the page. After a successful save, the notices "Esta é uma proposta para você conferir. Nada foi salvo." of the result and "Confira os valores. Nada foi salvo." of the contract proposal SHALL be replaced by the confirmation; every other state, including a failed save and a `201` with a body outside the contract, SHALL keep them.
 
 #### Scenario: Ipojuca saved
 
 - **WHEN** the save answers `201` with number "CF-2025-019", customer "Construções Ipojuca S.A.", notice deadline 2026-11-24, and status `NOTIFY_BY`
 - **THEN** "Contrato cadastrado", "CF-2025-019", "Construções Ipojuca S.A.", and "Data limite de aviso: 24/11/2026" are shown, focus is on "Contrato cadastrado", and no "Salvar contrato" is offered
+
+#### Scenario: Nothing-saved notices after a save
+
+- **WHEN** the save answers `201` with a contract list entry
+- **THEN** neither "Esta é uma proposta para você conferir. Nada foi salvo." nor "Confira os valores. Nada foi salvo." is shown, and the confirmation is
+
+#### Scenario: Nothing-saved notices kept after a failure
+
+- **WHEN** the save fails
+- **THEN** both notices are still shown
 
 #### Scenario: New contract in the list
 
@@ -415,6 +425,20 @@ Every field of the manager's form SHALL have a visible label that is its accessi
 - **THEN** there is no horizontal page scroll and no detected violation
 
 ## MODIFIED Requirements
+
+### Requirement: Classification result
+
+On success the system SHALL show the document type as "Pedido" (`order`), "Contrato" (`contract`), or "Outro documento" (`other`), together with the reason received. It SHALL state that this is a proposal to be checked and that nothing was saved, until a contract of that result is saved as defined by "Successful registration".
+
+#### Scenario: Order
+
+- **WHEN** the answer classifies the document as `order`
+- **THEN** "Pedido" and the reason are shown with the proposal notice
+
+#### Scenario: Contract and other
+
+- **WHEN** the answer classifies the document as `contract` or `other`
+- **THEN** "Contrato" or "Outro documento" respectively is shown with the reason
 
 ### Requirement: Customer outcome
 

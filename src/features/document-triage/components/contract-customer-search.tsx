@@ -14,13 +14,12 @@ import { customerSearchQueryOptions } from "../queries/customer-search-query";
 import type { TriageCustomer } from "../types/customer-decision";
 import type { CustomerReader } from "../types/customer-search";
 import { CustomerRadio } from "./customer-radio";
-import { textInput } from "./proposal-styles";
+import { focusRing, textInput } from "./proposal-styles";
 
 type ContractCustomerSearchProps = {
   apiClient: ApiClient;
   reader: CustomerReader;
   onUnauthorized: () => void;
-  groupName: string;
   chosenId: string | undefined;
   onChoose: (customer: TriageCustomer) => void;
   readOnly: boolean;
@@ -31,13 +30,14 @@ export function ContractCustomerSearch({
   apiClient,
   reader,
   onUnauthorized,
-  groupName,
   chosenId,
   onChoose,
   readOnly,
   searchRef,
 }: ContractCustomerSearchProps) {
   const inputId = useId();
+  // A group of their own: Tab reaches the results even after a choice.
+  const groupName = useId();
   const [typed, setTyped] = useState("");
   const [searched, setSearched] = useState("");
   const { data, error, isFetching, refetch } = useQuery(
@@ -105,7 +105,7 @@ export function ContractCustomerSearch({
       </div>
       {error && !isFetching ? (
         <button
-          className="mt-1 rounded-md border border-zinc-500 px-3 py-1"
+          className={`mt-1 rounded-md border border-zinc-500 px-3 py-1 ${focusRing}`}
           onClick={() => void refetch()}
           type="button"
         >

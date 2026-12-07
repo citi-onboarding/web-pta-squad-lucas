@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { useId, useState } from "react";
 
 import type { TriageCustomer } from "../types/customer-decision";
 import type { TriageResult } from "../types/triage";
@@ -101,11 +101,16 @@ export function TriageProposal({
   result: TriageResult;
   registration: ContractRegistration | undefined;
 }) {
+  // Once the contract of this result is saved, "nothing was saved" is false.
+  const [isContractSaved, setIsContractSaved] = useState(false);
+
   return (
     <div className="mt-6 break-words">
-      <p className="text-sm">
-        Esta é uma proposta para você conferir. Nada foi salvo.
-      </p>
+      {isContractSaved ? null : (
+        <p className="text-sm">
+          Esta é uma proposta para você conferir. Nada foi salvo.
+        </p>
+      )}
 
       <h2 className={sectionTitle}>Tipo de documento</h2>
       <p className="font-semibold">
@@ -116,6 +121,8 @@ export function TriageProposal({
       {result.contractProposal ? (
         // The contract's customer is the contracting party of the proposal.
         <ContractProposalView
+          isSaved={isContractSaved}
+          onSaved={() => setIsContractSaved(true)}
           proposal={result.contractProposal}
           registration={registration}
         />

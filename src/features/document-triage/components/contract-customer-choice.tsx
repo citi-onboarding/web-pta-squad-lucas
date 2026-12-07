@@ -44,9 +44,6 @@ export function ContractCustomerChoice({
     decision.outcome === "confirmed" && decision.match
       ? [decision.match]
       : decision.options;
-  // A search may find an offered customer again. A radio group holds one
-  // checked radio, and it stays on the offered one.
-  const isChosenOffered = proposed.some(({ id }) => id === chosen?.id);
 
   return (
     <fieldset
@@ -69,8 +66,7 @@ export function ContractCustomerChoice({
       ))}
       <ContractCustomerSearch
         apiClient={apiClient}
-        chosenId={isChosenOffered ? undefined : chosen?.id}
-        groupName={groupName}
+        chosenId={chosen?.id}
         onChoose={onChoose}
         onUnauthorized={onUnauthorized}
         readOnly={readOnly}

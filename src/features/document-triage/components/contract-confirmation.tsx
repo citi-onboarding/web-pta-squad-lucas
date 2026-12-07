@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { formatCalendarDay } from "@/shared/lib/calendar-day";
 
 import type { RegisteredContract } from "../types/contract-registration";
+import { focusRing } from "./proposal-styles";
 
 export function ContractConfirmation({
   contract,
@@ -19,13 +20,20 @@ export function ContractConfirmation({
 
   return (
     <div className="mt-4">
-      <h3 className="text-lg font-semibold" ref={headingRef} tabIndex={-1}>
+      <h3
+        className={`text-lg font-semibold ${focusRing}`}
+        ref={headingRef}
+        tabIndex={-1}
+      >
         Contrato cadastrado
       </h3>
       <p>Número do contrato: {contract.number}</p>
       <p>Cliente: {contract.customer.name}</p>
       <p>Data limite de aviso: {formatCalendarDay(contract.noticeDeadline)}</p>
-      <Link className="mt-2 inline-block underline" to="/contratos">
+      <Link
+        className={`mt-2 inline-block underline ${focusRing}`}
+        to="/contratos"
+      >
         Ver em Contratos e avisos
       </Link>
     </div>
