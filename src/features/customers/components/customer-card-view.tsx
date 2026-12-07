@@ -22,7 +22,7 @@ export function CustomerCardView({
       <CreditBlock credit={customer.credit} />
       <IdentityBlock customer={customer} showSeller={showSeller} />
       <OverdueTable receivables={customer.overdueReceivables} />
-      <RiskBlock />
+      <RiskBlock risk={customer.risk} />
     </>
   );
 }

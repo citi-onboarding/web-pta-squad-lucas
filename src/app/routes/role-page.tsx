@@ -4,6 +4,7 @@ import { LastSyncBadge } from "@/features/erp-sync/components/last-sync-badge";
 import { getApiClient } from "../api-client";
 import { AppShell } from "../layout/app-shell";
 import { rolePages, tracksOwnOrders } from "../role-access";
+import { ChurnRiskRoute } from "./churn-risk-route";
 import { ContractsRoute } from "./contracts-route";
 import { CustomersRoute } from "./customers-route";
 import { DashboardPage } from "./dashboard-page";
@@ -18,6 +19,7 @@ const featurePages: Partial<
   Record<string, (props: { user: User }) => React.JSX.Element>
 > = {
   "/clientes": CustomersRoute,
+  "/clientes-em-risco": ChurnRiskRoute,
   "/contratos": ContractsRoute,
   "/usuarios": UsersRoute,
   "/sincronizacao": SyncRunsRoute,
@@ -32,10 +34,16 @@ export function RolePage({ path, user }: { path: string; user: User }) {
       ? undefined
       : featurePages[path];
   const isDashboard = Boolean(page) && path === "/painel";
+  const usesInlineSyncBadge =
+    isDashboard || (Boolean(page) && path === "/clientes-em-risco");
 
   return (
     <AppShell
-      banner={isDashboard ? null : <LastSyncBadge apiClient={getApiClient()} />}
+      banner={
+        usesInlineSyncBadge ? null : (
+          <LastSyncBadge apiClient={getApiClient()} />
+        )
+      }
       user={user}
     >
       {!page ? (
