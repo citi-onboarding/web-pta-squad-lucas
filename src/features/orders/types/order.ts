@@ -15,7 +15,25 @@ export const timestampSchema = z.string().transform((value, context) => {
   }
 });
 
-const centsSchema = z.number().int();
+export const centsSchema = z.number().int();
+
+export const orderStatusSchema = z.enum([
+  "DRAFT",
+  "SENDING",
+  "SEND_ERROR",
+  "SENT_TO_ERP",
+  "CREDIT_BLOCKED",
+  "AWAITING_FINANCE",
+  "APPROVED",
+  "REJECTED",
+]);
+
+// The customer as an order names it: erpId is the customer code.
+export const orderCustomerSchema = z.object({
+  id: z.uuid(),
+  erpId: z.string(),
+  name: z.string(),
+});
 
 const draftSummarySchema = z.object({
   id: z.uuid(),
@@ -29,7 +47,7 @@ export const draftListSchema = z.object({
   orders: z.array(draftSummarySchema),
 });
 
-const draftItemSchema = z.object({
+export const draftItemSchema = z.object({
   id: z.uuid(),
   productId: z.uuid(),
   product: z.object({
@@ -69,7 +87,7 @@ export const draftSchema = draftSummarySchema.extend({
   draftRevision: z.string().min(1),
   sellerId: z.uuid().nullable(),
   createdAt: timestampSchema,
-  customer: z.object({ id: z.uuid(), erpId: z.string(), name: z.string() }),
+  customer: orderCustomerSchema,
   availableCreditCents: centsSchema,
   creditDecision: creditDecisionSchema,
   items: z.array(draftItemSchema),
@@ -89,6 +107,7 @@ export const productListSchema = z.object({
   products: z.array(catalogProductSchema),
 });
 
+export type OrderStatus = z.output<typeof orderStatusSchema>;
 export type Draft = z.output<typeof draftSchema>;
 export type CreditDecision = Draft["creditDecision"];
 export type CreditBlock = z.output<typeof creditBlockSchema>;

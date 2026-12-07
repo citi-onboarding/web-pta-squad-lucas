@@ -49,16 +49,22 @@ const roleMenus = [
   },
 ];
 
-// The contracts menu item opens the real page, whose heading differs from the
-// menu text. The other pages are still provisional and use the menu text.
+// Real pages whose heading differs from the menu text. The other pages use the
+// menu text.
 const headingByPath: Record<string, string> = {
   "/contratos": "Contratos de fornecimento",
+};
+
+// Finance keeps the provisional page at /pedidos, titled as its menu entry.
+const headingByRoleAndPath: Record<string, string> = {
+  "MANAGER /pedidos": "Meus pedidos",
 };
 
 const allowedPages = roleMenus.flatMap(({ role, entries }) =>
   entries.map(([title = "", path = ""]) => ({
     role,
-    title: headingByPath[path] ?? title,
+    title:
+      headingByRoleAndPath[`${role} ${path}`] ?? headingByPath[path] ?? title,
     path,
   })),
 );

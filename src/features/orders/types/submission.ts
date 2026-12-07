@@ -1,19 +1,12 @@
 import { z } from "zod";
 
-import { creditBlockSchema, timestampSchema } from "./order";
+import {
+  centsSchema,
+  creditBlockSchema,
+  orderStatusSchema,
+  timestampSchema,
+} from "./order";
 
-const statusSchema = z.enum([
-  "DRAFT",
-  "SENDING",
-  "SEND_ERROR",
-  "SENT_TO_ERP",
-  "CREDIT_BLOCKED",
-  "AWAITING_FINANCE",
-  "APPROVED",
-  "REJECTED",
-]);
-
-const centsSchema = z.number().int();
 const opaqueSchema = z.string().min(1);
 
 const problemCodeSchema = z.enum([
@@ -93,8 +86,8 @@ export const refusalSchema = z.discriminatedUnion("code", [
 ]);
 
 const historyEntrySchema = z.object({
-  previousStatus: statusSchema.nullable(),
-  nextStatus: statusSchema,
+  previousStatus: orderStatusSchema.nullable(),
+  nextStatus: orderStatusSchema,
   actorId: z.uuid(),
   occurredAt: timestampSchema,
   reason: z.string().nullable(),
@@ -127,7 +120,7 @@ export const submissionSchema = z.discriminatedUnion("status", [
     draftRevision: opaqueSchema,
   }),
   snapshotFields.extend({
-    status: statusSchema.exclude(["DRAFT"]),
+    status: orderStatusSchema.exclude(["DRAFT"]),
     draftRevision: z.null(),
   }),
 ]);
