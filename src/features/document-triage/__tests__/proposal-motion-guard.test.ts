@@ -15,6 +15,7 @@ const components = path.join(
 // The upload, the document viewer, and the screen around the result are not
 // part of the proposal.
 const outsideProposal = new Set([
+  "pdf-viewer.tsx",
   "triage-document.tsx",
   "triage-file-picker.tsx",
   "triage-screen.tsx",

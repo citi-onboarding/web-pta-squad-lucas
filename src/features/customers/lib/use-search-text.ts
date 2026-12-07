@@ -44,7 +44,13 @@ export function useSearchText() {
   }
 
   useEffect(() => {
-    const timer = setTimeout(searchNow, SEARCH_RULES.debounceMs);
+    // A text too short to search clears the results at once; only a text that
+    // will be requested waits out the pause between keystrokes.
+    const wait =
+      typed.trim().length < SEARCH_RULES.minLength
+        ? 0
+        : SEARCH_RULES.debounceMs;
+    const timer = setTimeout(searchNow, wait);
 
     return () => clearTimeout(timer);
     // Only a new text or address restarts the pause.

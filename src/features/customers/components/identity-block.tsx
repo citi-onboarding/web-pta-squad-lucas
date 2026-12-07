@@ -1,40 +1,39 @@
 import { formatCnpj } from "../lib/format-cnpj";
 import { cardTexts, commonTexts, fieldLabels } from "../lib/texts";
 import type { CustomerCard } from "../types/customer";
-import { cardSurface } from "./card-surface";
-import { LabeledValue } from "./labeled-value";
 
 type IdentityBlockProps = { customer: CustomerCard; showSeller: boolean };
 
-const field = "min-w-0 flex-[1_1_12.5rem]";
+const label = "text-text-secondary text-xs";
+const value = "text-text-primary mt-0.5 text-sm font-medium break-words";
 
-// Code and status are in the header.
+// Code, segment and status are in the header.
 export function IdentityBlock({ customer, showSeller }: IdentityBlockProps) {
   return (
-    <dl className={`${cardSurface} flex flex-wrap gap-x-6 gap-y-5 px-6 py-5`}>
-      <LabeledValue
-        className={field}
-        label={fieldLabels.cnpj}
-        valueClassName="tabular-nums"
-      >
-        {formatCnpj(customer.cnpj)}
-      </LabeledValue>
-      <LabeledValue className={field} label={fieldLabels.city}>
-        {customer.city}/{customer.state}
-      </LabeledValue>
-      <LabeledValue className={field} label={cardTexts.segment}>
-        {customer.segment}
-      </LabeledValue>
+    <dl className="border-border-default bg-surface-card grid grid-cols-1 gap-x-6 gap-y-3 rounded-lg border px-5 py-3.5 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="min-w-0">
+        <dt className={label}>{fieldLabels.cnpj}</dt>
+        <dd className={`${value} tabular-nums`}>{formatCnpj(customer.cnpj)}</dd>
+      </div>
+      <div className="min-w-0">
+        <dt className={label}>{fieldLabels.city}</dt>
+        <dd className={value}>
+          {customer.city}/{customer.state}
+        </dd>
+      </div>
       {showSeller ? (
-        <LabeledValue className={field} label={fieldLabels.seller}>
-          {customer.seller?.name ?? commonTexts.noSeller}
-          {/* Without an account, the ERP name is the only clue to the seller. */}
-          {!customer.seller && customer.erpSellerName ? (
-            <p className="text-muted mt-1 text-sm font-normal">
-              {cardTexts.erpSeller} {customer.erpSellerName}
-            </p>
-          ) : null}
-        </LabeledValue>
+        <div className="min-w-0">
+          <dt className={label}>{fieldLabels.seller}</dt>
+          <dd className={value}>
+            {customer.seller?.name ?? commonTexts.noSeller}
+            {/* Without an account, the ERP name is the only clue to the seller. */}
+            {!customer.seller && customer.erpSellerName ? (
+              <span className="text-text-secondary block text-xs font-normal">
+                {cardTexts.erpSeller} {customer.erpSellerName}
+              </span>
+            ) : null}
+          </dd>
+        </div>
       ) : null}
     </dl>
   );

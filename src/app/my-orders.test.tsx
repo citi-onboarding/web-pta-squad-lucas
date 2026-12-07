@@ -243,7 +243,7 @@ describe("order tracking access by role", () => {
     openAt(`/pedidos/${firstDraft.id}/editar`);
 
     expect(
-      await screen.findByRole("heading", { name: "Itens" }),
+      await screen.findByRole("heading", { name: "Itens do pedido" }),
     ).toBeInTheDocument();
     expect(requests).toHaveLength(0);
   });

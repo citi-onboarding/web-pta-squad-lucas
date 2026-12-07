@@ -1,0 +1,107 @@
+/*
+ * The frame after a sign-in: it is energized once. A thin amber line runs
+ * along the workspace, the menu, the header and the page appear in overlapping
+ * groups, and nothing is left behind. It exists only while `data-energize` is
+ * set, and the attribute is removed shortly after.
+ */
+.shell {
+  position: relative;
+}
+
+.shell-energy {
+  display: none;
+}
+
+@media (min-width: 861px) {
+  .shell[data-energize] .shell-energy {
+    position: absolute;
+    z-index: 6;
+    top: 8px;
+    right: 8px;
+    bottom: 8px;
+    left: 232px;
+    display: block;
+    width: calc(100% - 240px);
+    height: calc(100% - 16px);
+    overflow: visible;
+    pointer-events: none;
+    animation: shell-energy-fade 220ms ease-in 400ms both;
+  }
+
+  .shell[data-energize][data-collapsed="true"] .shell-energy {
+    left: 64px;
+    width: calc(100% - 72px);
+  }
+
+  .shell-energy rect {
+    fill: none;
+    stroke: var(--color-brand-amber);
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-dasharray: 30 70;
+    filter: drop-shadow(0 0 5px rgb(244 165 36 / 70%));
+    animation: shell-energy-run 500ms cubic-bezier(0.45, 0, 0.35, 1) 100ms both;
+  }
+}
+
+@keyframes shell-energy-run {
+  from {
+    stroke-dashoffset: 30;
+  }
+
+  to {
+    stroke-dashoffset: -70;
+  }
+}
+
+@keyframes shell-energy-fade {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Menu and header, then the page: short and overlapping. */
+  .shell[data-energize] .shell-side {
+    animation: shell-reveal-side 240ms ease-out 80ms both;
+  }
+
+  .shell[data-energize] .shell-header {
+    animation: shell-reveal-top 240ms ease-out 140ms both;
+  }
+
+  /* The page appears as one group, not child by child. */
+  .shell[data-energize] .shell-content > main {
+    animation: shell-reveal-page 300ms ease-out 220ms both;
+  }
+
+  .shell[data-energize] .shell-content > main > *,
+  .shell[data-energize] .shell-content [aria-busy] > * {
+    animation: none;
+  }
+}
+
+@keyframes shell-reveal-side {
+  from {
+    opacity: 0;
+    translate: -6px 0;
+  }
+}
+
+@keyframes shell-reveal-top {
+  from {
+    opacity: 0;
+    translate: 0 -6px;
+  }
+}
+
+@keyframes shell-reveal-page {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}

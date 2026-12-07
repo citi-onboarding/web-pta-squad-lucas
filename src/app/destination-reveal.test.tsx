@@ -109,6 +109,21 @@ describe("destination revealed after identity confirmation", () => {
     expect(queryDestination()).toBeInTheDocument();
   });
 
+  it("removes the entrance highlight one second after the first frame", async () => {
+    const identity = await placeDestination();
+    identity.confirm();
+    await settle();
+    const frame = screen
+      .getByRole("navigation", { name: "Menu principal" })
+      .closest(".shell");
+
+    expect(frame).toHaveAttribute("data-energize", "true");
+    await advance(999);
+    expect(frame).toHaveAttribute("data-energize", "true");
+    await advance(1);
+    expect(frame).not.toHaveAttribute("data-energize");
+  });
+
   it("keeps the cover through a 600 ms identity check", async () => {
     const identity = await placeDestination();
 
@@ -148,7 +163,8 @@ describe("destination revealed after identity confirmation", () => {
     {
       answer: "a server error",
       respond: () => problem(500),
-      shown: () => screen.queryByText("Não foi possível verificar sua sessão."),
+      shown: () =>
+        screen.queryByRole("heading", { name: "Não foi possível conectar" }),
     },
     {
       answer: "unauthorized",

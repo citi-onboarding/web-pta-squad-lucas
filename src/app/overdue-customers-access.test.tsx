@@ -23,12 +23,15 @@ const overdueUrl = new URL(
   `${env.VITE_API_URL}/`,
 ).toString();
 
+const contractsUrl = new URL("api/v1/contracts", env.VITE_API_URL).toString();
+
 describe("role-based access to /painel overdue customers", () => {
   it.each(["MANAGER", "FINANCE"] as const)(
     "renders the overdue customers table on /painel for %s",
     async (role) => {
       handleIdentity(() => HttpResponse.json(buildUser(role)));
       server.use(
+        http.get(contractsUrl, () => HttpResponse.json([])),
         http.get(overdueUrl, () => HttpResponse.json(overdueCustomersFixture)),
         http.get(revenueUrl, () => HttpResponse.json(weeklyRevenue)),
       );
@@ -38,9 +41,27 @@ describe("role-based access to /painel overdue customers", () => {
       expect(
         await screen.findByRole("heading", { name: "Painel do comercial" }),
       ).toBeInTheDocument();
+      expect(screen.getByText("Olá, Test")).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          "Faturamento da semana, comparação com a anterior e vendedores.",
+        ),
+      ).toBeInTheDocument();
+      expect(screen.getByRole("tab", { name: "Semana" })).toHaveAttribute(
+        "aria-selected",
+        "true",
+      );
+      expect(
+        screen.getByRole("tab", { name: /Evolução mensal/ }),
+      ).toBeDisabled();
       await userEvent
         .setup()
         .click(await screen.findByRole("tab", { name: "Clientes em atraso" }));
+      expect(
+        screen.getByText(
+          "Acompanhe os clientes com títulos vencidos e priorize a cobrança.",
+        ),
+      ).toBeInTheDocument();
       const table = await screen.findByRole("table", {
         name: /Clientes em atraso/i,
       });
@@ -56,6 +77,7 @@ describe("role-based access to /painel overdue customers", () => {
       const requests: Request[] = [];
       handleIdentity(() => HttpResponse.json(buildUser(role)));
       server.use(
+        http.get(contractsUrl, () => HttpResponse.json([])),
         http.get(overdueUrl, ({ request }) => {
           requests.push(request.clone());
           return HttpResponse.json(overdueCustomersFixture);
@@ -87,6 +109,7 @@ describe("role-based access to /painel overdue customers", () => {
     async ({ erpAvailable, text }) => {
       handleIdentity(() => HttpResponse.json(buildUser("MANAGER")));
       server.use(
+        http.get(contractsUrl, () => HttpResponse.json([])),
         http.get(overdueUrl, () => HttpResponse.json(overdueCustomersFixture)),
         http.get(revenueUrl, () => HttpResponse.json(weeklyRevenue)),
         http.get(syncStatusUrl, () =>
@@ -100,7 +123,10 @@ describe("role-based access to /painel overdue customers", () => {
 
       renderAt("/painel");
 
-      expect(await screen.findByText(text)).toBeInTheDocument();
+      const status = await screen.findByRole("button", { name: text });
+      const header = status.closest<HTMLElement>(".shell-header");
+      expect(header).not.toBeNull();
+      expect(within(header!).getByRole("status")).toHaveTextContent(text);
       expect(
         screen.queryByText(/^Sincronizado com o ERP em /),
       ).not.toBeInTheDocument();

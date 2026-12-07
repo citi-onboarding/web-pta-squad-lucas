@@ -1,6 +1,8 @@
+import { LineIcon } from "@/shared/components/line-icon";
+
 import { fieldLabels, statusLabels } from "../lib/texts";
 import type { CustomerCard, CustomerStatus } from "../types/customer";
-import { NewOrderAction } from "./new-order-action";
+import { NewOrderAction, NewOrderReason } from "./new-order-action";
 
 // Decorative: the status word is always written beside it.
 const statusDot: Record<CustomerStatus, string> = {
@@ -10,34 +12,39 @@ const statusDot: Record<CustomerStatus, string> = {
   PROSPECT: "bg-status-prospect",
 };
 
-const chip =
-  "inline-flex items-center gap-2 rounded-full bg-brand-navy-raised px-3 py-1.5 text-[13px]";
-const chipLabel = "inline-flex items-center gap-2 text-on-navy-muted";
-const chipValue = "font-semibold text-white";
-
 export function CustomerHeader({ customer }: { customer: CustomerCard }) {
   return (
-    <header className="bg-brand-navy flex flex-wrap items-center justify-between gap-5 rounded-2xl px-6 py-7 sm:px-8">
-      <div className="flex min-w-0 flex-[1_1_18rem] flex-col gap-3.5">
-        <h1 className="text-3xl leading-tight font-bold break-words text-white">
-          {customer.name}
-        </h1>
-        <dl className="flex flex-wrap gap-2.5">
-          <div className={chip}>
-            <dt className={chipLabel}>{fieldLabels.code}</dt>
-            <dd className={`${chipValue} break-all`}>{customer.erpId}</dd>
-          </div>
-          <div className={chip}>
-            <dt className={chipLabel}>
-              <span
-                aria-hidden="true"
-                className={`size-2 rounded-full ${statusDot[customer.status]}`}
-              />
-              {fieldLabels.status}
-            </dt>
-            <dd className={chipValue}>{statusLabels[customer.status]}</dd>
-          </div>
-        </dl>
+    <header className="bg-surface-institutional flex flex-wrap items-center justify-between gap-x-5 gap-y-3 rounded-lg px-5 py-4">
+      <div className="flex min-w-0 flex-[1_1_18rem] items-start gap-3">
+        <span className="mt-1">
+          <LineIcon name="building" size="h-6 w-6" />
+        </span>
+        <div className="min-w-0">
+          <h1 className="text-2xl leading-8 font-semibold tracking-tight break-words text-white">
+            {customer.name}
+          </h1>
+          <dl className="text-on-navy-muted mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+            <div className="flex gap-1.5">
+              <dt className="sr-only">{fieldLabels.code}</dt>
+              <dd className="font-mono tabular-nums">{customer.erpId}</dd>
+            </div>
+            <div className="flex gap-1.5">
+              <dt className="sr-only">Segmento</dt>
+              <dd>{customer.segment}</dd>
+            </div>
+            <div className="flex items-center gap-2">
+              <dt className="sr-only">{fieldLabels.status}</dt>
+              <dd className="inline-flex items-center gap-2 font-medium text-white">
+                <span
+                  aria-hidden="true"
+                  className={`size-2 rounded-full ${statusDot[customer.status]}`}
+                />
+                {statusLabels[customer.status]}
+              </dd>
+            </div>
+          </dl>
+          <NewOrderReason customer={customer} />
+        </div>
       </div>
       <NewOrderAction customer={customer} />
     </header>

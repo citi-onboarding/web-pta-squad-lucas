@@ -3,6 +3,12 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import type { Locator, Page } from "@playwright/test";
+import { waitForSettledAnimations } from "./support/settled-animations";
+import {
+  appearances,
+  chooseAppearance,
+  expectAppearance,
+} from "./support/appearance";
 
 const customerId = "00000000-0000-4000-8000-000000000001";
 const name = "Construtora Maracatu Ltda";
@@ -102,6 +108,7 @@ async function mockApi(page: Page, { role = "SELLER", cardStatus = 200 } = {}) {
 }
 
 async function expectAccessible(page: Page) {
+  await waitForSettledAnimations(page);
   const { violations } = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
     .analyze();
@@ -204,31 +211,38 @@ test("a customer that is not found offers the way back", async ({ page }) => {
   await expect(page).toHaveURL("/clientes");
 });
 
-test.describe("at 390 px", () => {
-  test.use({ viewport: { width: 390, height: 844 } });
+for (const appearance of appearances)
+  for (const width of [1280, 390]) {
+    test.describe(`at ${width} px, ${appearance}`, () => {
+      test.use({ viewport: { width, height: 844 } });
 
-  test("the search and the card fit and have no axe violation", async ({
-    page,
-  }) => {
-    await mockApi(page, { role: "MANAGER" });
-    const expectNoSideScroll = async () =>
-      expect(
-        await page.evaluate(
-          () =>
-            document.documentElement.scrollWidth -
-            document.documentElement.clientWidth,
-        ),
-      ).toBe(0);
+      test("the search and the card fit and have no axe violation", async ({
+        page,
+      }) => {
+        await chooseAppearance(page, appearance);
+        await mockApi(page, { role: "MANAGER" });
+        const expectNoSideScroll = async () =>
+          expect(
+            await page.evaluate(
+              () =>
+                document.documentElement.scrollWidth -
+                document.documentElement.clientWidth,
+            ),
+          ).toBe(0);
 
-    await page.goto("/clientes?q=maracatu");
-    await expect(page.getByRole("link", { name })).toBeVisible();
-    await expectNoSideScroll();
-    await expectAccessible(page);
+        await page.goto("/clientes?q=maracatu");
+        await expect(page.getByRole("link", { name })).toBeVisible();
+        await expectAppearance(page, appearance);
+        await expectNoSideScroll();
+        await expectAccessible(page);
 
-    await page.getByRole("link", { name }).click();
-    await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
-    await expect(page.getByRole("table")).toBeVisible();
-    await expectNoSideScroll();
-    await expectAccessible(page);
-  });
-});
+        await page.getByRole("link", { name }).click();
+        await expect(
+          page.getByRole("heading", { level: 1, name }),
+        ).toBeVisible();
+        await expect(page.getByRole("table")).toBeVisible();
+        await expectNoSideScroll();
+        await expectAccessible(page);
+      });
+    });
+  }

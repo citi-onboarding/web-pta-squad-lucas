@@ -46,3 +46,10 @@ export function tracksOwnOrders(role: User["role"]) {
 export function destinationFor(role: User["role"]) {
   return rolePages[role][0].path;
 }
+
+// The page of the sync runs, offered from the status in the header to the role
+// that can open it.
+export function syncPage(user: { role: User["role"] }) {
+  return rolePages[user.role].find(({ path }) => path === "/sincronizacao")
+    ?.path;
+}

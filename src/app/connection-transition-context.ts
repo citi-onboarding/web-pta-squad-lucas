@@ -14,6 +14,9 @@ export type ConnectionTransition = {
   coverSignOut: () => Promise<void>;
   isReturnPending: () => boolean;
   consumeReturn: () => void;
+  // The frame about to appear follows a successful sign-in, once.
+  isEntryPending: () => boolean;
+  consumeEntry: () => void;
 };
 
 const nothing = () => {};
@@ -26,6 +29,8 @@ export const ConnectionTransitionContext = createContext<ConnectionTransition>({
   coverSignOut: () => Promise.resolve(),
   isReturnPending: () => false,
   consumeReturn: nothing,
+  isEntryPending: () => false,
+  consumeEntry: nothing,
 });
 
 export const useConnectionTransition = () =>

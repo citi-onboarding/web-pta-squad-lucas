@@ -1,91 +1,187 @@
-import type { ReactNode } from "react";
+import { useRef } from "react";
 
+import { MetricGroupSkeleton } from "@/shared/components/metric-group-skeleton";
 import type { ApiClient } from "@/shared/lib/api/create-client";
 import { getFailureReason } from "@/shared/lib/get-failure-reason";
 
-import { mondayOf, stepWeek, todayInRecife } from "../lib/revenue-format";
+import {
+  mondayOf,
+  stepWeek,
+  todayInRecife,
+  weekRangeLong,
+} from "../lib/revenue-format";
 import { useWeeklyRevenue } from "../queries/use-weekly-revenue";
-import { RevenueCards } from "./revenue-cards";
-import { RevenueTables } from "./revenue-tables";
+import { ChurnRiskCard } from "./churn-risk-card";
+import { PendingPanel } from "./pending-panel";
+import type { PendingItem } from "./pending-panel";
+import { StateRevenue } from "./revenue-tables";
+import { SellerRevenue } from "./seller-revenue";
+import { WeeklyComparison } from "./weekly-comparison";
 
 type Props = {
   client: ApiClient;
   weekStart?: string;
   onWeekChange: (day?: string) => void;
   onUnauthorized: () => void;
-  overdueSummary?: ReactNode;
+  contractItem: PendingItem;
+  overdueItem: PendingItem;
 };
 
-const controlClass =
-  "rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-[#0E1B3D] disabled:opacity-60 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100";
+const arrowButton =
+  "border-border-default text-brand-navy hover:bg-surface-hover grid size-9 place-items-center rounded-md border bg-surface-card transition-colors disabled:cursor-default disabled:text-text-muted disabled:opacity-50 disabled:hover:bg-surface-card motion-reduce:transition-none";
+
+function Chevron({ direction }: { direction: "left" | "right" }) {
+  return (
+    <svg
+      aria-hidden="true"
+      className="size-4"
+      fill="none"
+      stroke="currentColor"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      strokeWidth="1.75"
+      viewBox="0 0 24 24"
+    >
+      <path d={direction === "left" ? "m15 6-6 6 6 6" : "m9 6 6 6-6 6"} />
+    </svg>
+  );
+}
 
 export function WeeklyRevenueView({
   client,
   weekStart,
   onWeekChange,
   onUnauthorized,
-  overdueSummary,
+  contractItem,
+  overdueItem,
 }: Props) {
   const { data, error, isError, isFetching, isPending, refetch } =
     useWeeklyRevenue(client, weekStart, onUnauthorized);
+  const calendar = useRef<HTMLInputElement>(null);
 
   const referenceDay = data?.weekStart;
   function move(direction: -1 | 1) {
     if (referenceDay) onWeekChange(stepWeek(referenceDay, direction));
   }
 
+  // Orders waiting for finance have no endpoint for the manager yet.
+  const financeItem: PendingItem = {
+    label: "Pedidos no financeiro",
+    icon: "wallet",
+    tone: "navy",
+    value: "—",
+    detail: "Indisponível no momento",
+  };
+
   return (
-    <div className="grid min-w-0 gap-4">
-      <div className="flex flex-wrap items-end gap-2">
-        <label className="grid gap-1 text-sm font-medium text-[#4A5672] dark:text-zinc-300">
-          Semana de referência
-          <input
-            className={controlClass}
-            type="date"
-            max={todayInRecife(new Date())}
-            value={weekStart ?? referenceDay ?? ""}
-            onChange={(event) => {
-              const day = event.currentTarget.value;
-              onWeekChange(day ? mondayOf(day) : undefined);
-            }}
-          />
-        </label>
-        <button
-          className={controlClass}
-          disabled={!referenceDay}
-          onClick={() => move(-1)}
-          type="button"
-        >
-          Semana anterior
-        </button>
-        <button
-          className={controlClass}
-          disabled={!referenceDay || data.isCurrentWeek}
-          onClick={() => move(1)}
-          type="button"
-        >
-          Próxima semana
-        </button>
+    <div className="min-w-0">
+      <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2">
+        <div className="flex items-center gap-2">
+          <button
+            aria-label="Semana anterior"
+            className={arrowButton}
+            disabled={!referenceDay}
+            onClick={() => move(-1)}
+            title="Semana anterior"
+            type="button"
+          >
+            <Chevron direction="left" />
+          </button>
+
+          <div className="relative">
+            <button
+              aria-label={
+                referenceDay && data
+                  ? `Escolher a semana. Semana de ${weekRangeLong(data.weekStart, data.weekEnd)}`
+                  : "Escolher a semana"
+              }
+              className="border-border-default text-brand-navy hover:bg-surface-hover bg-surface-card flex h-9 min-w-52 items-center justify-center gap-2 rounded-md border px-4 text-sm font-medium tabular-nums transition-colors motion-reduce:transition-none"
+              disabled={!referenceDay}
+              onClick={() => calendar.current?.showPicker()}
+              title="Escolher a semana no calendário"
+              type="button"
+            >
+              {data ? weekRangeLong(data.weekStart, data.weekEnd) : "…"}
+            </button>
+            {/* The native calendar, opened by the button above. */}
+            <label className="sr-only" htmlFor="weekly-revenue-day">
+              Semana de referência
+            </label>
+            <input
+              className="pointer-events-none absolute inset-0 opacity-0"
+              id="weekly-revenue-day"
+              max={todayInRecife(new Date())}
+              onChange={(event) => {
+                const day = event.currentTarget.value;
+                onWeekChange(day ? mondayOf(day) : undefined);
+              }}
+              ref={calendar}
+              tabIndex={-1}
+              type="date"
+              value={weekStart ?? referenceDay ?? ""}
+            />
+          </div>
+
+          <button
+            aria-label="Próxima semana"
+            className={arrowButton}
+            disabled={!referenceDay || data.isCurrentWeek}
+            onClick={() => move(1)}
+            title="Próxima semana"
+            type="button"
+          >
+            <Chevron direction="right" />
+          </button>
+        </div>
+
         {weekStart !== undefined ? (
           <button
-            className={controlClass}
+            className="text-text-secondary hover:text-brand-navy text-sm font-medium underline-offset-2 hover:underline"
             onClick={() => onWeekChange()}
             type="button"
           >
-            Semana atual
+            Voltar à semana atual
           </button>
         ) : null}
       </div>
 
       {isPending ? (
-        <p role="status" className="text-sm">
-          Carregando faturamento da semana…
-        </p>
+        <>
+          <p className="sr-only" role="status">
+            Carregando faturamento da semana…
+          </p>
+          <div
+            aria-hidden="true"
+            className="animate-pulse motion-reduce:animate-none"
+          >
+            <MetricGroupSkeleton className="mt-5" />
+            <div className="mt-6 grid gap-6 lg:grid-cols-2">
+              {[0, 1].map((panel) => (
+                <div
+                  className="border-border-default bg-surface-card overflow-hidden rounded-lg border"
+                  key={panel}
+                >
+                  <div className="bg-surface-institutional h-[50px]" />
+                  {[0, 1, 2].map((row) => (
+                    <div
+                      className="border-border-default border-t px-5 py-4"
+                      key={row}
+                    >
+                      <div className="bg-surface-track h-4 w-40 rounded" />
+                      <div className="bg-surface-track mt-3 h-2 w-full rounded" />
+                    </div>
+                  ))}
+                </div>
+              ))}
+            </div>
+          </div>
+        </>
       ) : null}
+
       {isError ? (
         <div
+          className="mt-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-900"
           role="alert"
-          className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-900 dark:border-red-800 dark:bg-red-950 dark:text-red-200"
         >
           <p className="font-medium">
             Não foi possível carregar o faturamento da semana.
@@ -101,13 +197,23 @@ export function WeeklyRevenueView({
           </button>
         </div>
       ) : null}
+
       {data ? (
-        <>
-          <div className="grid min-w-0 gap-4 lg:grid-cols-2">
-            <RevenueCards revenue={data} />
+        <div aria-busy={false}>
+          <div className="mt-5 grid items-stretch gap-6 lg:grid-cols-[64fr_36fr]">
+            <WeeklyComparison revenue={data} />
+            <ChurnRiskCard />
           </div>
-          <RevenueTables revenue={data} overdueSummary={overdueSummary} />
-        </>
+
+          <div className="mt-6">
+            <PendingPanel items={[overdueItem, contractItem, financeItem]} />
+          </div>
+
+          <div className="mt-6 grid items-start gap-6 lg:grid-cols-2">
+            <SellerRevenue revenue={data} />
+            <StateRevenue revenue={data} />
+          </div>
+        </div>
       ) : null}
     </div>
   );

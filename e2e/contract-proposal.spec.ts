@@ -189,21 +189,17 @@ const confirmation = (page: Page) =>
   page.getByRole("heading", { name: "Contrato cadastrado" });
 const section = (page: Page) => page.getByRole("region", { name: HEADING });
 
-// The browser's PDF viewer may take the focus while it loads, so the keyboard
-// steps start only once it has the document.
+// The portal's PDF viewer draws the document after it loads, so the keyboard
+// steps start only once the page is drawn. Before develop's redesign this
+// waited for the browser's own viewer in a frame, which the portal no longer
+// uses.
 async function waitForViewer(page: Page) {
-  await expect
-    .poll(() =>
-      Promise.all(
-        page
-          .frames()
-          .slice(1)
-          .map((frame) =>
-            frame.evaluate(() => document.contentType).catch(() => ""),
-          ),
-      ),
-    )
-    .toContain("application/pdf");
+  await expect(
+    page
+      .getByRole("region", { name: "Documento original" })
+      .locator("canvas")
+      .first(),
+  ).toBeVisible();
 }
 
 async function openTriage(page: Page) {
@@ -438,18 +434,22 @@ for (const width of [1040, 375]) {
     await expectNoHorizontalScroll(page);
     await expectAccessible(page);
 
-    const proposalBox = (await section(page).boundingBox())!;
+    // Develop's review workspace: the document on the left, or above on a
+    // narrow screen, and the proposal panel beside or below it.
+    const proposalBox = (await page
+      .getByRole("region", { name: "Proposta de triagem" })
+      .boundingBox())!;
     const documentBox = (await page
-      .getByRole("region", { name: "Documento enviado" })
+      .getByRole("region", { name: "Documento original" })
       .boundingBox())!;
 
     if (width === 1040) {
-      expect(proposalBox.x + proposalBox.width).toBeLessThanOrEqual(
-        documentBox.x,
+      expect(documentBox.x + documentBox.width).toBeLessThanOrEqual(
+        proposalBox.x,
       );
     } else {
-      expect(proposalBox.y + proposalBox.height).toBeLessThanOrEqual(
-        documentBox.y,
+      expect(documentBox.y + documentBox.height).toBeLessThanOrEqual(
+        proposalBox.y,
       );
     }
 
@@ -461,8 +461,8 @@ for (const width of [1040, 375]) {
     await expectNoHorizontalScroll(page);
     await expectAccessible(page);
 
-    // The dialog.
-    await page.getByRole("button", { name: "Enviar para triagem" }).click();
+    // The dialog. With a result on screen the send action reads "Reanalisar".
+    await page.getByRole("button", { name: "Reanalisar" }).click();
     await expect(page.getByRole("dialog", { name: DIALOG })).toBeVisible();
     await expectNoHorizontalScroll(page);
     await expectAccessible(page);
@@ -618,11 +618,21 @@ for (const panel of [375, 460, 540, 700]) {
   test(`keeps one column of values in a ${panel} px panel`, async ({
     page,
   }) => {
-    // Below 1024 px the result takes the page width less 32 px of padding.
-    await page.setViewportSize({ width: panel + 32, height: 900 });
+    // Below 1024 px the review panel takes the page width less the frame
+    // around it; the window is then set so that the panel is exactly as wide.
+    await page.setViewportSize({ width: panel + 34, height: 900 });
     await mockApi(page);
     await triage(page);
+    const reviewPanel = page.getByRole("region", {
+      name: "Proposta de triagem",
+    });
+    const { width: drawn } = (await reviewPanel.boundingBox())!;
+    await page.setViewportSize({
+      width: Math.round(panel + 34 + panel - drawn),
+      height: 900,
+    });
     await settle(page);
+    expect(Math.round((await reviewPanel.boundingBox())!.width)).toBe(panel);
 
     for (const part of await section(page)
       .locator("[data-proposal-section]")

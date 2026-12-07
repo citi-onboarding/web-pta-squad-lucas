@@ -1,0 +1,79 @@
+/* The status of the sync in the header, in small. */
+.sync-trigger {
+  transition: background-color 150ms ease;
+}
+
+.sync-state-icon {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  color: #64748b;
+  transition: color 250ms ease;
+}
+
+.sync-state-icon svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+.sync-state-icon[data-state="synced"] {
+  color: var(--color-success);
+}
+
+.sync-state-icon[data-state="failed"] {
+  color: var(--color-danger);
+}
+
+.sync-state-icon[data-state="running"] {
+  color: var(--color-brand-amber);
+}
+
+.sync-state-icon[data-state="running"] svg {
+  animation: sync-spin 1000ms linear infinite;
+}
+
+@keyframes sync-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+
+.sync-chevron {
+  transition: rotate 180ms ease;
+}
+
+.sync-chevron[data-open="true"] {
+  rotate: 180deg;
+}
+
+.sync-popover {
+  box-shadow: 0 8px 24px rgb(11 22 51 / 12%);
+  animation: sync-popover-in 160ms ease-out both;
+}
+
+@keyframes sync-popover-in {
+  from {
+    opacity: 0;
+    translate: 0 -4px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sync-trigger,
+  .sync-state-icon,
+  .sync-chevron {
+    transition: none;
+  }
+
+  .sync-state-icon svg,
+  .sync-popover {
+    animation: none !important;
+  }
+}

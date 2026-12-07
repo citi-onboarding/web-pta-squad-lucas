@@ -75,6 +75,11 @@ const pdf = (name: string) =>
   new File(["%PDF-1.7 test"], name, { type: "application/pdf" });
 const sendButton = () =>
   screen.getByRole("button", { name: "Enviar para triagem" });
+// With a result on screen, the same send button reads "Reanalisar".
+const sendAgainButton = () =>
+  screen.getByRole("button", { name: "Reanalisar" });
+// The heading of the contracts page that the menu opens.
+const CONTRACTS_PAGE = "Contratos e avisos";
 const numberField = () =>
   screen.getByRole("textbox", { name: "Número do contrato" });
 const dialog = () => screen.queryByRole("dialog", { name: TITLE });
@@ -164,7 +169,7 @@ describe("leaving the page with unsaved contract changes", () => {
 
     await choose(DISCARD);
 
-    await heading("Contratos de fornecimento");
+    await heading(CONTRACTS_PAGE);
     expect(router.state.location.pathname).toBe("/contratos");
     expect(dialog()).toBeNull();
   });
@@ -184,7 +189,7 @@ describe("leaving the page with unsaved contract changes", () => {
     handleSession("MANAGER");
     handleServer();
     const router = renderAt("/contratos");
-    await heading("Contratos de fornecimento");
+    await heading(CONTRACTS_PAGE);
     await act(() => router.navigate("/triagem"));
     const actor = await triage();
     await actor.type(numberField(), "-X");
@@ -202,7 +207,7 @@ describe("leaving the page with unsaved contract changes", () => {
     const router = renderAt("/triagem");
     await heading("Triagem de documentos");
     await act(() => router.navigate("/contratos"));
-    await heading("Contratos de fornecimento");
+    await heading(CONTRACTS_PAGE);
     await act(() => router.navigate(-1));
     const actor = await triage();
     await actor.type(numberField(), "-X");
@@ -313,7 +318,9 @@ describe("another file or sending again with unsaved changes", () => {
     await choose(DISCARD);
 
     expect(screen.queryByText("contrato.pdf")).toBeNull();
-    expect(screen.getByText("Nenhum arquivo escolhido.")).toBeInTheDocument();
+    expect(
+      screen.getByText("Arraste seu documento até aqui"),
+    ).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Salvar contrato" }),
     ).toBeNull();
@@ -322,14 +329,14 @@ describe("another file or sending again with unsaved changes", () => {
   it("does not send again until the changes are discarded", async () => {
     const { actor, router, triageRequests } = await openChangedForm();
 
-    await actor.click(sendButton());
+    await actor.click(sendAgainButton());
     await expectDialog();
     await choose(KEEP);
 
     expectFormKept(router);
     expect(triageRequests).toHaveLength(1);
 
-    await actor.click(sendButton());
+    await actor.click(sendAgainButton());
     await expectDialog();
     await choose(DISCARD);
 
@@ -361,7 +368,7 @@ describe("reload or close", () => {
     expect(asksOnReload()).toBe(false);
     await actor.click(menuLink("Contratos e avisos"));
 
-    await heading("Contratos de fornecimento");
+    await heading(CONTRACTS_PAGE);
     expect(router.state.location.pathname).toBe("/contratos");
     expect(dialog()).toBeNull();
   });
@@ -376,7 +383,7 @@ describe("nothing to protect", () => {
 
     await actor.click(menuLink("Contratos e avisos"));
 
-    await heading("Contratos de fornecimento");
+    await heading(CONTRACTS_PAGE);
     expect(router.state.location.pathname).toBe("/contratos");
   });
 
@@ -432,7 +439,7 @@ describe("nothing to protect", () => {
     await actor.click(menuLink("Contratos e avisos"));
     await expectDialog();
     await choose(DISCARD);
-    await heading("Contratos de fornecimento");
+    await heading(CONTRACTS_PAGE);
 
     await act(() => router.navigate("/triagem"));
     await heading("Triagem de documentos");
@@ -491,7 +498,7 @@ describe("acting right after the first change", () => {
 
   it("asks before sending again", async () => {
     const { triageRequests } = await openForm();
-    const send = sendButton();
+    const send = sendAgainButton();
 
     changeNumberAndAtOnce(() => send.click());
 

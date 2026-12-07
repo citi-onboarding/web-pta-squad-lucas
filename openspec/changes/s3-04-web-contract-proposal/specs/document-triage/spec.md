@@ -422,7 +422,7 @@ When a manager has changed any value of the form or the chosen customer from wha
 
 ### Requirement: Contract proposal usable by keyboard, screen readers, and small screens
 
-Every field of the manager's form SHALL have a visible label that is its accessible name; its hint, document texts, warnings, and error SHALL be part of its accessible description. The whole flow, including choosing and searching the customer, saving, the confirmation, and the unsaved-changes dialog, SHALL be operable by keyboard with visible focus: a 2 px outline in the text color, and in amber on the dark surfaces of the summary and the confirmation. The page SHALL have no horizontal page scroll and no automatically detectable WCAG 2.1 A or AA violation at 375 px and at 1040 px wide, for the manager's form, the seller's proposal, the form with errors, the confirmation, and the dialog. At 1040 px the proposal SHALL be beside the document; at 375 px, above it. The content drawn by the browser's own PDF viewer is outside this check.
+Every field of the manager's form SHALL have a visible label that is its accessible name; its hint, document texts, warnings, and error SHALL be part of its accessible description. The whole flow, including choosing and searching the customer, saving, the confirmation, and the unsaved-changes dialog, SHALL be operable by keyboard with visible focus: a 2 px outline in the text color, and in amber on the dark surfaces of the summary and the confirmation. The page SHALL have no horizontal page scroll and no automatically detectable WCAG 2.1 A or AA violation at 375 px and at 1040 px wide, for the manager's form, the seller's proposal, the form with errors, the confirmation, and the dialog. At 1040 px the proposal SHALL be beside the document; at 375 px, below it, as defined by "Review workspace". The content of the shown PDF is outside this check.
 
 #### Scenario: Keyboard only
 
@@ -582,38 +582,38 @@ After a triage result with a proposal arrives, the summary and the sections SHAL
 
 ### Requirement: Classification result
 
-On success the system SHALL show the document type as "Pedido" (`order`), "Contrato" (`contract`), or "Outro documento" (`other`), together with the reason received. It SHALL state that this is a proposal to be checked and that nothing was saved, until a contract of that result is saved or may have been saved, as defined by "Successful registration".
+On success the system SHALL show, in a section named "Proposta de triagem", the document type as "Pedido" (`order`), "Contrato" (`contract`), or "Outro documento" (`other`), together with the reason received. For a result without a contract proposal, the section SHALL show the notice "Esta é uma proposta para você conferir. Nada foi salvo.", the reason under "Justificativa", closed by default and opened by keyboard, and SHALL end with the customer state in words, as defined by "Customer outcome", followed by "Nada foi salvo.".
 
-For a contract result with a proposal, the result SHALL show, in this order: the proposal summary; "Tipo de documento" as a small label with "Contrato" and the reason, the reason shortened to two lines with "ver completo" (then "ver menos") when it is longer than 160 characters, followed by the proposal notice; the rest of the proposal; "Observações" in a box; and "Passo a passo" folded, opened and closed by its title, with the steps unchanged. The results of other types keep their layout.
+For a contract result with a proposal, the section SHALL show, in this order: the proposal summary; "Tipo de documento" as a small label with "Contrato" and the reason, the reason shortened to two lines with "ver completo" (then "ver menos") when it is longer than 160 characters, followed by the proposal notice "Esta é uma proposta para você conferir. Nada foi salvo." until a contract of that result is saved or may have been saved, as defined by "Successful registration"; the rest of the proposal; "Observações" in a box; and "Passo a passo" folded, opened and closed by its title, with the steps unchanged. It SHALL NOT show the notice bar, "Justificativa", or the closing customer line of the other results, because its notice may stop being true and its customer is the proposal's.
 
 #### Scenario: Order
 
 - **WHEN** the answer classifies the document as `order`
-- **THEN** "Pedido" and the reason are shown with the proposal notice
+- **THEN** "Pedido" is shown with the proposal notice, and opening "Justificativa" shows the reason
 
 #### Scenario: Contract and other
 
 - **WHEN** the answer classifies the document as `contract` or `other`
-- **THEN** "Contrato" or "Outro documento" respectively is shown with the reason
+- **THEN** "Contrato" or "Outro documento" respectively is shown with the reason: for `other` under "Justificativa", for `contract` under "Tipo de documento" with the proposal notice
 
 #### Scenario: Contract result layout
 
 - **WHEN** a contract result with a proposal is shown
-- **THEN** the summary comes before "Tipo de documento", and the steps are shown only after "Passo a passo" is opened
+- **THEN** the summary comes before "Tipo de documento", the steps are shown only after "Passo a passo" is opened, and neither "Justificativa" nor a closing "Cliente:" line is shown
 
 ### Requirement: Customer outcome
 
-For a result that is not classified as `contract`, the system SHALL show the customer outcome received, with each customer's name, ERP code, and CNPJ formatted as `00.000.000/0000-00`; a CNPJ value that is not exactly 14 digits SHALL be shown as received. For `confirmed` it SHALL show the one customer as confirmed by CNPJ. For `needs_choice` it SHALL say that a person must choose and offer every option in the order received for choosing, with none chosen in advance. For `not_found` it SHALL say that no customer was found. It MUST NOT offer to save or confirm a customer. For a result classified as `contract`, the customer SHALL be shown only as defined by "Customer of a contract".
+For a result that is not classified as `contract`, the system SHALL show the customer outcome received, with each customer's name, ERP code, and CNPJ formatted as `00.000.000/0000-00`; a CNPJ value that is not exactly 14 digits SHALL be shown as received. For `confirmed` it SHALL show "Correspondência automática · confirmado pelo CNPJ" and the one customer under "Cliente confirmado pelo CNPJ:". For `needs_choice` it SHALL show "Conferência necessária · sem correspondência automática", say "Uma pessoa deve escolher o cliente entre as opções:" and offer every option in the order received for choosing, with none chosen in advance. For `not_found` it SHALL show "Sem correspondência" and "Cliente não encontrado.". The end of the proposal SHALL read "Cliente: correspondência automática.", "Cliente: aguardando escolha.", "Cliente: seleção manual." after a choice, or "Cliente: sem correspondência.". It MUST NOT offer to save or confirm a customer. For a result classified as `contract`, the customer SHALL be shown only as defined by "Customer of a contract".
 
 #### Scenario: Confirmed
 
 - **WHEN** the outcome is `confirmed`
-- **THEN** that customer's name, ERP code, and formatted CNPJ are shown as confirmed
+- **THEN** that customer's name, ERP code, and formatted CNPJ are shown as confirmed, and the end reads "Cliente: correspondência automática. Nada foi salvo."
 
 #### Scenario: Choice needed
 
 - **WHEN** the outcome is `needs_choice` with three options
-- **THEN** the three customers are offered in order, with the statement that a person must choose, none is chosen, and none is presented as confirmed
+- **THEN** the three customers are offered in order, with the statement that a person must choose, none is chosen, none is presented as confirmed, and the end reads "Cliente: aguardando escolha."
 
 #### Scenario: CNPJ that is not 14 digits
 
@@ -624,6 +624,11 @@ For a result that is not classified as `contract`, the system SHALL show the cus
 
 - **WHEN** the outcome is `not_found`
 - **THEN** "Cliente não encontrado." is shown and no customer is listed
+
+#### Scenario: Choice made
+
+- **WHEN** the user chooses one of the options
+- **THEN** a status announces "Cliente escolhido · seleção manual" with the chosen customer and "A escolha vale apenas nesta tela e não foi salva.", and the end reads "Cliente: seleção manual. Nada foi salvo."
 
 #### Scenario: Contract result
 
@@ -682,3 +687,27 @@ Choosing another file or sending again SHALL remove the previous result, failure
 
 - **WHEN** a manager corrected the contract form, discarded the changes by leaving, and returns to the page
 - **THEN** the page is empty, no value of the form is in the address or browser storage, and no request is repeated
+
+### Requirement: Notes and step by step
+
+The system SHALL list the notes received under "Pontos de atenção" as a plain list with markers, not inside a highlighted box, and the steps received, in order, under "Passo a passo", closed by default, each step labelled "Leitura" (`read`), "Consulta" (`query`), or "Conclusão" (`conclusion`). With no notes it SHALL say "Nenhuma observação.". For a contract result with a proposal, the notes SHALL instead be listed under "Observações" in a box, as defined by "Classification result", with the same labels, order, and "Nenhuma observação.". All text received, including reason, notes, and step descriptions, SHALL be shown as plain text and never interpreted as markup or links.
+
+#### Scenario: Notes and steps
+
+- **WHEN** the answer has two notes and steps of the three kinds and the user opens "Passo a passo"
+- **THEN** both notes and all steps are shown in order with their labels
+
+#### Scenario: No notes
+
+- **WHEN** the answer has no notes
+- **THEN** "Nenhuma observação." is shown
+
+#### Scenario: Markup in a note
+
+- **WHEN** a note contains HTML markup
+- **THEN** the markup appears literally as text
+
+#### Scenario: Notes of a contract result
+
+- **WHEN** a contract result with a proposal has two notes
+- **THEN** both are listed under "Observações", and no "Pontos de atenção" list is shown

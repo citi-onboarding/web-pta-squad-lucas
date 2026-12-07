@@ -56,7 +56,9 @@ export function FormField({
   return (
     <div className="min-w-0">
       {isCheckbox ? (
-        <div className="flex items-start gap-2.5">
+        // As wide as its text, so that it moves under the marks rather than
+        // breaking beside them.
+        <div className="flex w-max max-w-full items-start gap-2.5">
           {control}
           {labelElement}
         </div>

@@ -1,7 +1,7 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { server } from "@/shared/testing/msw/server";
 import { apiUrl, createTestApiClient } from "@/shared/testing/test-api-client";
@@ -43,7 +43,7 @@ function fileInput() {
 }
 
 function sendButton() {
-  return screen.getByRole("button");
+  return screen.getByRole("button", { name: /Enviar para triagem|Reanalisar/ });
 }
 
 // The input's `accept` hint must not hide the refusal from the test.
@@ -212,8 +212,10 @@ describe("TriageScreen while the answer is pending", () => {
     await chooseAndSend();
 
     expect(isAnnouncingProgress()).toBe(true);
-    expect(sendButton()).toBeDisabled();
-    await send();
+    expect(
+      screen.queryByRole("button", { name: /Enviar para triagem|Reanalisar/ }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByText("Analisando documento")).toBeVisible();
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 
@@ -357,7 +359,7 @@ describe("TriageScreen result", () => {
     });
 
     expect(screen.getByText(markup)).toBeInTheDocument();
-    expect(document.querySelector("img, a")).toBeNull();
+    expect(screen.getByText(markup).querySelector("img, a")).toBeNull();
   });
 });
 
@@ -477,5 +479,366 @@ describe("TriageScreen result lifetime", () => {
     expect(window.localStorage).toHaveLength(0);
     expect(window.sessionStorage).toHaveLength(0);
     expect(window.location.href).toBe(address);
+  });
+});
+
+// jsdom has no object URLs, view transitions or media queries: these record
+// what reaches them.
+const stubbed: [object, string, PropertyDescriptor | undefined][] = [];
+
+function stub(target: object, name: string, value: unknown) {
+  stubbed.push([target, name, Object.getOwnPropertyDescriptor(target, name)]);
+  Object.defineProperty(target, name, { configurable: true, value });
+}
+
+function stubBrowser() {
+  beforeEach(() => {
+    stub(URL, "createObjectURL", () => "blob:document-1");
+    stub(URL, "revokeObjectURL", () => {});
+    stub(navigator, "pdfViewerEnabled", true);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    for (const [target, name, descriptor] of stubbed.splice(0).reverse()) {
+      if (descriptor) Object.defineProperty(target, name, descriptor);
+      else Reflect.deleteProperty(target, name);
+    }
+  });
+}
+
+function stubReducedMotion(reduced: boolean) {
+  stub(window, "matchMedia", (query: string) => ({
+    matches: reduced && query === "(prefers-reduced-motion: reduce)",
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }));
+}
+
+function stubViewTransition() {
+  const start = vi.fn((update: () => void) => {
+    update();
+    return {};
+  });
+  stub(document, "startViewTransition", start);
+
+  return start;
+}
+
+const advance = (ms: number) =>
+  act(async () => {
+    await vi.advanceTimersByTimeAsync(ms);
+  });
+
+// Sends a file under fake timers and leaves the answer to the test.
+async function sendFrozen() {
+  vi.useFakeTimers();
+  const pending = pendingFetch();
+  renderScreen(pending.fetch);
+  fireEvent.change(fileInput(), { target: { files: [file()] } });
+  fireEvent.click(sendButton());
+  await advance(0);
+
+  return pending;
+}
+
+const analysis = () =>
+  screen.getByRole("region", { name: "Análise do documento" });
+const proposal = () =>
+  screen.queryByRole("region", { name: "Proposta de triagem" });
+
+describe("TriageScreen analysis in progress", () => {
+  stubBrowser();
+
+  it("shows the empty modules and no way to send or choose", async () => {
+    const { fetch } = pendingFetch();
+    renderScreen(fetch);
+
+    await chooseAndSend(file("pedido.pdf"));
+
+    const picture = within(analysis());
+    expect(picture.getByText("Analisando documento")).toBeInTheDocument();
+    expect(
+      picture.getByText("Isso pode levar cerca de um minuto."),
+    ).toBeInTheDocument();
+    expect(picture.getByText("pedido.pdf")).toBeInTheDocument();
+    for (const label of ["Tipo de documento", "Cliente", "Pontos de atenção"]) {
+      const module = picture.getByText(label).closest(".tp-module")!;
+      expect(module).toHaveAttribute("data-filled", "false");
+      expect(module.querySelector(".tp-value")).toHaveTextContent(/^$/);
+    }
+    expect(fileInput()).not.toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: /Enviar para triagem|Reanalisar/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("fills the modules when the answer arrives and opens the review 700 ms later", async () => {
+    const transition = stubViewTransition();
+    const { respond } = await sendFrozen();
+
+    respond(
+      Response.json({
+        ...triageResult,
+        notes: ["First note.", "Second note."],
+      }),
+    );
+    await advance(100);
+
+    const picture = within(analysis());
+    expect(picture.getByText("Pedido")).toBeInTheDocument();
+    expect(picture.getByText("Example Customer 1")).toBeInTheDocument();
+    expect(picture.getByText("2 pontos de atenção")).toBeInTheDocument();
+    expect(picture.getByText("Documento analisado")).toBeInTheDocument();
+    expect(
+      picture.getByText("Proposta pronta para conferência"),
+    ).toBeInTheDocument();
+    expect(proposal()).toBeNull();
+
+    await advance(598);
+    expect(proposal()).toBeNull();
+    await advance(2);
+
+    expect(proposal()).toBeInTheDocument();
+    expect(
+      screen.queryByRole("region", { name: "Análise do documento" }),
+    ).not.toBeInTheDocument();
+    expect(transition).toHaveBeenCalledTimes(1);
+  });
+
+  it("summarizes a choice and a missing customer in the modules", async () => {
+    stubViewTransition();
+    const { respond } = await sendFrozen();
+
+    respond(
+      Response.json({
+        ...triageResult,
+        notes: [],
+        customer: {
+          outcome: "needs_choice",
+          match: null,
+          options: [customer(1), customer(2), customer(3)],
+        },
+      }),
+    );
+    await advance(100);
+
+    const picture = within(analysis());
+    expect(picture.getByText("3 clientes possíveis")).toBeInTheDocument();
+    expect(picture.getByText("Nenhuma observação")).toBeInTheDocument();
+  });
+
+  it("opens the review at once with reduced motion", async () => {
+    stubReducedMotion(true);
+    const transition = stubViewTransition();
+    const { respond } = await sendFrozen();
+
+    respond(Response.json(triageResult));
+    await advance(50);
+
+    expect(proposal()).toBeInTheDocument();
+    expect(transition).not.toHaveBeenCalled();
+  });
+
+  it("opens the review at once in a browser without view transitions", async () => {
+    stubReducedMotion(false);
+    const { respond } = await sendFrozen();
+
+    respond(Response.json(triageResult));
+    await advance(50);
+
+    expect(proposal()).toBeInTheDocument();
+  });
+
+  it("returns to the file choice with the document and the failure", async () => {
+    stubTriage(failure(502));
+    renderScreen();
+
+    await chooseAndSend(file("pedido.pdf"));
+
+    await expectAlert("Não foi possível concluir a triagem. Tente novamente.");
+    expect(
+      screen.queryByRole("region", { name: "Análise do documento" }),
+    ).not.toBeInTheDocument();
+    expect(fileInput()).toBeVisible();
+    expect(
+      screen.getByRole("region", { name: "Documento original" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("pedido.pdf", { selector: "[title]" }),
+    ).toBeVisible();
+  });
+});
+
+describe("TriageScreen review workspace", () => {
+  stubBrowser();
+
+  function bar() {
+    return within(fileInput().closest("form")!);
+  }
+
+  it("shows the file, its state and the actions in the bar", async () => {
+    await showResult();
+
+    expect(bar().getByText("order.pdf")).toBeInTheDocument();
+    expect(bar().getByText("Proposta pronta para conferência")).toBeVisible();
+    const link = bar().getByRole("link", { name: "Abrir em nova aba" });
+    expect(link).toHaveAttribute("href", "blob:document-1");
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(bar().getByText("Trocar")).toBeInTheDocument();
+    expect(bar().getByRole("button", { name: "Reanalisar" })).toBeEnabled();
+    expect(
+      screen.getByRole("region", { name: "Documento original" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("region", { name: "Proposta de triagem" }),
+    ).toBeInTheDocument();
+  });
+
+  it("does not offer to open in a new tab when the browser cannot show PDFs", async () => {
+    stub(navigator, "pdfViewerEnabled", false);
+    await showResult();
+
+    expect(bar().getByText("Proposta pronta para conferência")).toBeVisible();
+    expect(
+      screen.queryByRole("link", { name: "Abrir em nova aba" }),
+    ).not.toBeInTheDocument();
+    expect(bar().getByText("Trocar")).toBeInTheDocument();
+  });
+});
+
+describe("TriageScreen classification proposal", () => {
+  stubBrowser();
+
+  it("says that the order is a proposal to check and that nothing was saved", async () => {
+    await showResult();
+
+    expect(
+      screen.getByText(
+        "Esta é uma proposta para você conferir. Nada foi salvo.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Pedido")).toBeInTheDocument();
+  });
+
+  it("keeps the reason closed until it is opened", async () => {
+    await showResult();
+    const summary = screen.getByText("Justificativa");
+    const details = summary.closest("details")!;
+
+    expect(details).not.toHaveAttribute("open");
+    expect(screen.getByText(triageResult.reason)).not.toBeVisible();
+
+    await actor().click(summary);
+
+    expect(details).toHaveAttribute("open");
+    expect(screen.getByText(triageResult.reason)).toBeVisible();
+  });
+
+  it("is a native disclosure that Tab reaches", async () => {
+    await showResult();
+    const summary = screen.getByText("Justificativa");
+
+    // Enter and Space on a focused summary are the browser's own behavior.
+    for (
+      let turn = 0;
+      turn < 12 && document.activeElement !== summary;
+      turn++
+    ) {
+      await actor().tab();
+    }
+
+    expect(summary).toHaveFocus();
+    expect(summary.tagName).toBe("SUMMARY");
+    expect(summary.parentElement?.tagName).toBe("DETAILS");
+  });
+
+  it("keeps the step by step closed by default", async () => {
+    await showResult();
+
+    expect(
+      screen.getByText("Passo a passo").closest("details"),
+    ).not.toHaveAttribute("open");
+  });
+});
+
+describe("TriageScreen customer outcome wording", () => {
+  stubBrowser();
+
+  it("shows the confirmed customer and the automatic match footer", async () => {
+    await showResult();
+
+    expect(
+      screen.getByText("Correspondência automática · confirmado pelo CNPJ"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Cliente confirmado pelo CNPJ:"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Example Customer 1")).toBeInTheDocument();
+    expect(
+      screen.getByText("código C-001 · CNPJ 12.345.678/0001-95"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Cliente: correspondência automática. Nada foi salvo."),
+    ).toBeInTheDocument();
+  });
+
+  it("asks a person to choose and ends waiting for the choice", async () => {
+    await showResult({
+      customer: {
+        outcome: "needs_choice",
+        match: null,
+        options: [customer(1), customer(2), customer(3)],
+      },
+    });
+
+    expect(
+      screen.getByText(
+        "Conferência necessária · sem correspondência automática",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Uma pessoa deve escolher o cliente entre as opções:"),
+    ).toBeInTheDocument();
+    expect(screen.getAllByRole("radio")).toHaveLength(3);
+    for (const radio of screen.getAllByRole("radio")) {
+      expect(radio).not.toBeChecked();
+    }
+    expect(
+      screen.getByText("Cliente: aguardando escolha. Nada foi salvo."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/confirmado pelo CNPJ/)).not.toBeInTheDocument();
+  });
+
+  it("ends with a manual selection after a choice", async () => {
+    await showResult({
+      customer: {
+        outcome: "needs_choice",
+        match: null,
+        options: [customer(1), customer(2)],
+      },
+    });
+
+    await actor().click(screen.getAllByRole("radio")[1]!);
+
+    expect(
+      screen.getByText("Cliente: seleção manual. Nada foi salvo."),
+    ).toBeInTheDocument();
+  });
+
+  it("says that no customer matched", async () => {
+    await showResult({
+      customer: { outcome: "not_found", match: null, options: [] },
+    });
+
+    expect(screen.getAllByText("Sem correspondência").length).toBeGreaterThan(
+      0,
+    );
+    expect(
+      screen.getByText("Cliente: sem correspondência. Nada foi salvo."),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /salvar|confirmar/i }),
+    ).not.toBeInTheDocument();
   });
 });

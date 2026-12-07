@@ -133,3 +133,11 @@ export type DraftLine = {
   // False when the product was deactivated after it entered the draft.
   active: boolean;
 };
+
+// The part of the customer's credit that the draft does not carry: the limit
+// and what is committed. Supplied by the application, which owns the customer.
+export type CreditBreakdown = {
+  limitCents: number;
+  openCents: number;
+  overdueCents: number;
+};

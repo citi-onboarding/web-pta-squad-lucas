@@ -24,9 +24,15 @@ type RegistrationDialogProps = {
   onUnauthorized: () => void;
 };
 
+const formId = "registration-form";
+const labelClassName = "text-text-primary block text-sm font-medium";
 const fieldClassName =
-  "mt-1 block w-full rounded-md border border-zinc-500 bg-transparent px-3 py-2";
-const errorClassName = "mt-1 text-sm text-red-700 dark:text-red-400";
+  "border-border-default text-text-primary placeholder:text-text-muted focus-visible:border-focus focus-visible:ring-focus/15 aria-[invalid=true]:border-danger mt-1 block h-10 w-full rounded-md border bg-surface-card px-3 text-sm transition-[border-color,box-shadow] focus-visible:ring-3 focus-visible:outline-none disabled:opacity-60";
+const errorClassName = "text-danger mt-1 text-xs";
+const helpClassName = "text-text-secondary mt-1 text-xs";
+
+type FieldName = "name" | "email" | "role" | "erpSellerName";
+type FieldErrors = Partial<Record<FieldName, string>>;
 
 export function RegistrationDialog({
   apiClient,
@@ -36,6 +42,7 @@ export function RegistrationDialog({
 }: RegistrationDialogProps) {
   const queryClient = useQueryClient();
   const [role, setRole] = useState<Role | "">("");
+  const [errors, setErrors] = useState<FieldErrors>({});
   const erpSellerNames = useQuery(erpSellerNamesQueryOptions(apiClient));
   const { mutate, error, isPending } = useMutation(
     registerUserMutationOptions(apiClient),
@@ -53,19 +60,71 @@ export function RegistrationDialog({
   useReportUnauthorized(error, onUnauthorized);
   useReportUnauthorized(erpSellerNames.error, onUnauthorized);
 
+  // Messages stay next to their fields; the server conflicts do too.
+  const messageFor = (field: FieldName) =>
+    errors[field] ??
+    (conflict?.field === field && field === "email"
+      ? "Este e-mail já está cadastrado."
+      : conflict?.field === field && field === "erpSellerName"
+        ? "Este vendedor do ERP já está ligado a outro usuário."
+        : undefined);
+
+  function validate(form: HTMLFormElement): FieldErrors {
+    const found: FieldErrors = {};
+    const data = new FormData(form);
+    const email = form.elements.namedItem("email") as HTMLInputElement;
+
+    if (String(data.get("name")).trim() === "") {
+      found.name = "Informe o nome completo.";
+    }
+
+    if (email.value.trim() === "") {
+      found.email = "Informe o e-mail.";
+    } else if (!email.validity.valid) {
+      found.email = "Informe um e-mail válido.";
+    }
+
+    if (role === "") {
+      found.role = "Escolha o perfil de acesso.";
+    }
+
+    if (isSeller && String(data.get("erpSellerName") ?? "") === "") {
+      found.erpSellerName = "Escolha o vendedor no ERP.";
+    }
+
+    return found;
+  }
+
   const handleSubmit: NonNullable<ComponentProps<"form">["onSubmit"]> = (
     event,
   ) => {
     event.preventDefault();
 
-    const form = new FormData(event.currentTarget);
+    // The seller choice is not possible yet: the button says so.
+    if (sellerBlocked) {
+      return;
+    }
+
+    const formElement = event.currentTarget;
+    const found = validate(formElement);
+    setErrors(found);
+
+    const [first] = Object.keys(found);
+
+    if (first) {
+      (formElement.elements.namedItem(first) as HTMLElement | null)?.focus();
+
+      return;
+    }
+
+    const form = new FormData(formElement);
     const name = String(form.get("name"));
 
     mutate(
       {
         name,
         email: String(form.get("email")),
-        role: String(form.get("role")) as Role,
+        role: role as Role,
         ...(isSeller
           ? { erpSellerName: String(form.get("erpSellerName")) }
           : {}),
@@ -86,121 +145,16 @@ export function RegistrationDialog({
     );
   };
 
+  const clear = (field: FieldName) =>
+    setErrors((current) => ({ ...current, [field]: undefined }));
+
   return (
     <ModalDialog
       dismissible={!isPending}
-      onClose={onCancel}
-      title="Cadastrar usuário"
-    >
-      <form onSubmit={handleSubmit}>
-        <label className="mt-3 block text-sm font-medium">
-          Nome
-          <input
-            autoComplete="off"
-            className={fieldClassName}
-            name="name"
-            required
-            type="text"
-          />
-        </label>
-        <label className="mt-3 block text-sm font-medium">
-          E-mail
-          <input
-            aria-describedby={
-              conflict?.field === "email" ? "email-error" : undefined
-            }
-            autoComplete="off"
-            className={fieldClassName}
-            name="email"
-            required
-            type="email"
-          />
-        </label>
-        {conflict?.field === "email" ? (
-          <p className={errorClassName} id="email-error">
-            Este e-mail já está cadastrado.
-          </p>
-        ) : null}
-        <label className="mt-3 block text-sm font-medium">
-          Papel
-          <select
-            className={fieldClassName}
-            name="role"
-            onChange={(event) => setRole(event.target.value as Role | "")}
-            required
-            value={role}
-          >
-            <option value="">Selecione</option>
-            {(Object.keys(roleNames) as Role[]).map((value) => (
-              <option key={value} value={value}>
-                {roleNames[value]}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="mt-3 block text-sm font-medium">
-          Vendedor no ERP (só para vendedores)
-          <select
-            aria-describedby={
-              conflict?.field === "erpSellerName"
-                ? "erp-seller-error"
-                : noErpSeller
-                  ? "erp-seller-empty"
-                  : undefined
-            }
-            className={fieldClassName}
-            disabled={!isSeller || loadingNames || Boolean(namesFailure)}
-            name="erpSellerName"
-            required={isSeller}
-          >
-            <option value="">
-              {loadingNames ? "Carregando vendedores…" : "Selecione"}
-            </option>
-            {isSeller
-              ? (erpSellerNames.data ?? []).map((name) => (
-                  <option key={name} value={name}>
-                    {name}
-                  </option>
-                ))
-              : null}
-          </select>
-        </label>
-        {namesFailure ? (
-          <div className="mt-1 text-sm">
-            <div className="text-red-700 dark:text-red-400" role="alert">
-              <p>Não foi possível carregar os vendedores do ERP.</p>
-              <p>{getFailureReason(namesFailure)}</p>
-            </div>
-            <button
-              className="mt-2 rounded-md border border-zinc-500 px-3 py-1"
-              onClick={() => void erpSellerNames.refetch()}
-              type="button"
-            >
-              Tentar novamente
-            </button>
-          </div>
-        ) : null}
-        {noErpSeller ? (
-          <p className="mt-1 text-sm" id="erp-seller-empty">
-            Nenhum vendedor do ERP disponível. Aguarde a próxima sincronização.
-          </p>
-        ) : null}
-        {conflict?.field === "erpSellerName" ? (
-          <p className={errorClassName} id="erp-seller-error">
-            Este vendedor do ERP já está ligado a outro usuário.
-          </p>
-        ) : null}
-        <p className="mt-3 text-sm">
-          A pessoa recebe um link para criar a senha.
-        </p>
-        {otherFailure ? (
-          <div className={errorClassName} role="alert">
-            <p>{getFailureReason(otherFailure)}</p>
-          </div>
-        ) : null}
-        <div className="mt-4 flex justify-end gap-3">
+      footer={
+        <>
           <button
-            className="rounded-md border border-zinc-500 px-4 py-2 disabled:opacity-60"
+            className="border-border-default text-brand-navy hover:bg-surface-hover focus-visible:outline-brand-navy bg-surface-card rounded-lg border px-4 py-2 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-60"
             disabled={isPending}
             onClick={onCancel}
             type="button"
@@ -208,13 +162,173 @@ export function RegistrationDialog({
             Cancelar
           </button>
           <button
-            className="bg-foreground text-background rounded-md px-4 py-2 font-medium disabled:opacity-60"
-            disabled={isPending || sellerBlocked}
+            aria-disabled={sellerBlocked || undefined}
+            className="bg-action focus-visible:outline-brand-navy hover:bg-action-hover inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold text-white transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-60 aria-disabled:cursor-not-allowed aria-disabled:opacity-60"
+            disabled={isPending}
+            form={formId}
             type="submit"
           >
-            {isPending ? "Cadastrando…" : "Cadastrar"}
+            {isPending ? (
+              <span
+                aria-hidden="true"
+                className="size-4 animate-spin rounded-full border-2 border-white/40 border-t-white motion-reduce:animate-none"
+              />
+            ) : null}
+            {isPending ? "Cadastrando…" : "Cadastrar usuário"}
           </button>
+        </>
+      }
+      icon="userPlus"
+      onClose={onCancel}
+      title="Cadastrar usuário"
+    >
+      <form id={formId} noValidate onSubmit={handleSubmit}>
+        <div>
+          <label className={labelClassName} htmlFor="reg-name">
+            Nome completo
+          </label>
+          <input
+            aria-describedby={messageFor("name") ? "name-error" : undefined}
+            aria-invalid={Boolean(messageFor("name"))}
+            autoComplete="off"
+            className={fieldClassName}
+            id="reg-name"
+            name="name"
+            onChange={() => clear("name")}
+            placeholder="Ex.: Maria da Silva"
+            type="text"
+          />
+          {messageFor("name") ? (
+            <p className={errorClassName} id="name-error">
+              {messageFor("name")}
+            </p>
+          ) : null}
         </div>
+        <div className="mt-4">
+          <label className={labelClassName} htmlFor="reg-email">
+            E-mail
+          </label>
+          <input
+            aria-describedby={messageFor("email") ? "email-error" : undefined}
+            aria-invalid={Boolean(messageFor("email"))}
+            autoComplete="off"
+            className={fieldClassName}
+            id="reg-email"
+            name="email"
+            onChange={() => clear("email")}
+            placeholder="nome@distrilux.com.br"
+            type="email"
+          />
+          {messageFor("email") ? (
+            <p className={errorClassName} id="email-error">
+              {messageFor("email")}
+            </p>
+          ) : null}
+        </div>
+        <div className="mt-4">
+          <label className={labelClassName} htmlFor="reg-role">
+            Perfil de acesso
+          </label>
+          <select
+            aria-describedby={messageFor("role") ? "role-error" : undefined}
+            aria-invalid={Boolean(messageFor("role"))}
+            className={fieldClassName}
+            id="reg-role"
+            name="role"
+            onChange={(event) => {
+              setRole(event.target.value as Role | "");
+              clear("role");
+              // A seller link never follows the person to another profile.
+              clear("erpSellerName");
+            }}
+            value={role}
+          >
+            <option value="">Selecione o perfil</option>
+            {(Object.keys(roleNames) as Role[]).map((value) => (
+              <option key={value} value={value}>
+                {roleNames[value]}
+              </option>
+            ))}
+          </select>
+          {messageFor("role") ? (
+            <p className={errorClassName} id="role-error">
+              {messageFor("role")}
+            </p>
+          ) : null}
+        </div>
+        {isSeller ? (
+          <div className="mt-4">
+            <label className={labelClassName} htmlFor="reg-erp-seller">
+              Vendedor no ERP
+            </label>
+            <select
+              aria-describedby={
+                messageFor("erpSellerName")
+                  ? "erp-seller-error"
+                  : noErpSeller
+                    ? "erp-seller-empty"
+                    : "erp-seller-help"
+              }
+              aria-invalid={Boolean(messageFor("erpSellerName"))}
+              className={fieldClassName}
+              disabled={loadingNames || Boolean(namesFailure)}
+              id="reg-erp-seller"
+              name="erpSellerName"
+              onChange={() => clear("erpSellerName")}
+            >
+              <option value="">
+                {loadingNames ? "Carregando vendedores…" : "Selecione"}
+              </option>
+              {(erpSellerNames.data ?? []).map((name) => (
+                <option key={name} value={name}>
+                  {name}
+                </option>
+              ))}
+            </select>
+            {messageFor("erpSellerName") ? (
+              <p className={errorClassName} id="erp-seller-error">
+                {messageFor("erpSellerName")}
+              </p>
+            ) : null}
+            <p className={helpClassName} id="erp-seller-help">
+              O vínculo define a carteira de clientes que a pessoa poderá
+              acessar.
+            </p>
+            {namesFailure ? (
+              <div className="mt-2 text-sm">
+                <div className="text-danger" role="alert">
+                  <p>Não foi possível carregar os vendedores do ERP.</p>
+                  <p>{getFailureReason(namesFailure)}</p>
+                </div>
+                <button
+                  className="border-border-default text-brand-navy hover:bg-surface-hover mt-2 rounded-md border px-3 py-1.5 text-xs font-medium"
+                  onClick={() => void erpSellerNames.refetch()}
+                  type="button"
+                >
+                  Tentar novamente
+                </button>
+              </div>
+            ) : null}
+            {noErpSeller ? (
+              <p className={helpClassName} id="erp-seller-empty">
+                Nenhum vendedor do ERP disponível. Aguarde a próxima
+                sincronização.
+              </p>
+            ) : null}
+          </div>
+        ) : null}
+        <p className={`${helpClassName} mt-4`}>
+          Depois do cadastro, o sistema gera um link para criar a senha. Você o
+          copia e entrega à pessoa: nenhum e-mail é enviado.
+        </p>
+        {otherFailure ? (
+          <div
+            className="mt-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-900"
+            role="alert"
+          >
+            <p>{getFailureReason(otherFailure)}</p>
+          </div>
+        ) : null}
       </form>
     </ModalDialog>
   );

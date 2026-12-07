@@ -3,12 +3,16 @@ import { Navigate } from "react-router-dom";
 import { destinationFor } from "../role-access";
 import { useIdentity } from "../use-identity";
 import { IdentityFailure } from "./identity-failure";
+import { useRetainedFailure } from "./use-retained-failure";
 
 export function RootRoute() {
-  const { data: user, error, isSuccess, refetch } = useIdentity();
+  const { data: user, error, isFetching, isSuccess, refetch } = useIdentity();
+  const failure = useRetainedFailure(error, isFetching);
 
-  if (error) {
-    return <IdentityFailure error={error} onRetry={() => void refetch()} />;
+  if (failure) {
+    return (
+      <IdentityFailure isRetrying={isFetching} onRetry={() => void refetch()} />
+    );
   }
 
   if (!isSuccess) {

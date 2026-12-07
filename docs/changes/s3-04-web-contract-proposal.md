@@ -213,6 +213,23 @@ Checked by looking at both images of each pair: the prototype (`Painel-1280-stan
 | 17  | Dialog                                                                                    | matches `refs/460-05-nao-salvas.png`                                                                                                                                 |
 | 18  | Other details (radii, shadows, gradients, texture, glow, motion)                          | matches; entrance order and delays as the prototype, nothing moves under reduced motion; fonts differ (none loaded)                                                  |
 
+### Merge with develop (teammate redesign, 2026-12-07)
+
+`develop` (`8ea59b8`) brought the redesign of the internal frame, the light and dark appearance ("Aparência"), the triage review workspace, the file picker, the analysis picture, and the contracts page. Ownership followed one rule: the frame, the theme mechanism and its tokens, the triage layout, the picker, the analysis picture, and the contracts list are `develop`'s; the contract proposal area and the result's type block, notes box, and steps are this change's.
+
+- `docs/changes/README.md`: every row of both sides, newest first, this change on top.
+- `src/shared/styles/globals.css`: `develop`'s file whole, then this change's proposal block unchanged. No token name or value collides (`develop` adds no `proposal-` name and none of its values equals a proposal value), so nothing was renamed. Three additions to the proposal block: the dark values of the proposal tokens (below); a rule that gives each proposal animation back the delay of its utility (`animation-delay: revert-layer`), because the frame's page entrance (`app-shell.css`) sets `animation-delay` on every nth child of the page and replaced the proposal's sequence (entrance 0 to 560 ms, timeline 250 to 700 ms).
+- `triage-screen.tsx`: `develop`'s file, with this change's wiring added again: the props `canRegisterContracts`, `reader`, `onContractRegistered`, `onUnsavedChange`; the unsaved-changes guard on choosing a file ("Trocar") and on sending again ("Reanalisar"); `registration` and `key={submittedAt}` on the proposal; the discard dialog. One class changed: the review grid is `overflow-clip` instead of `overflow-hidden` (same clipping), so that "Salvar contrato" stays at the bottom of the window on a narrow screen. The analysis picture and the picker are unchanged.
+- `triage-file-picker.tsx`: `develop`'s file with `onChoose` answering whether the choice was taken, and the input emptied when it was not.
+- `triage-proposal.tsx`: `develop`'s panel ("Proposta de triagem") and its content for orders and other documents; a contract result shows this change's area inside the same panel, with 16 px inside it, as in the prototype at 460 and 540 px: the summary first, "Tipo de documento" under it, then warnings, sections, "Observações", and "Passo a passo". The panel's notice bar, "Justificativa", and closing "Cliente: … Nada foi salvo." line are not shown for a contract, because the notice may stop being true after a save and the customer is the proposal's. That panel scrolls on its own only from 1024 px. `classificationLabels` now comes from `develop`'s `lib/classification-labels.ts`. In `develop`'s part, three motion classes were written in their equivalent `motion-safe:` form (`motion-safe:animate-results-in`, `motion-safe:transition-transform`, `motion-safe:transition-colors` instead of the class plus `motion-reduce:*-none`), so that the motion guard of the proposal still holds for the file.
+- `contracts-page.tsx`: `develop`'s file. This change's diff there (`formatDate` replaced by `formatCalendarDay`) is not needed for the list refresh after a save, which lives in `src/app/routes/triage-route.tsx` (query key `["contracts"]`, unchanged). It was kept only as the import swap, because this change removed `lib/format-date.ts` (design D5) and `develop`'s page and its new `lib/contract-notices.ts` still imported it.
+- `form-field.tsx`: the checkbox row is as wide as its text (`w-max max-w-full`), so that in the narrower panel it moves under the marks instead of breaking beside them.
+- Specification: the MODIFIED "Classification result" and "Customer outcome" now start from `develop`'s text ("Justificativa", the closing customer line) with the contract exception; "Notes and step by step" is MODIFIED with the same exception ("Observações" in a box); the keyboard requirement places the proposal below the document at 375 px, as `develop`'s "Review workspace" does.
+
+#### Dark appearance
+
+The proposal was designed for light. Under `develop`'s dark theme (`:root[data-theme="dark"] .shell`), the proposal tokens received the "Dark mode" column of the prototype's `Tokens.html`, additively, on the same selector. Field cards, inputs' frames, the warnings box, the customer, the timeline frame, chips, and the save button are then readable. Still unreadable or low contrast in dark, and left undecided: the summary banner, the navy section bars, and the confirmation (they paint `brand-navy`, which `develop`'s theme turns into a light text color), the warning lines inside the check cards and the timeline dates (`text-foreground`, which stays dark), and the notes and steps boxes and the dialog (`bg-white`, with the frame's light text). These use shared tokens, not proposal tokens; fixing them needs a decision (proposal tokens for these surfaces, or scoped values of shared tokens).
+
 ## Resulting behavior
 
 - A contract result shows the proposal with dates as `dd/mm/aaaa`, the amount in reais, the document texts, the amendments, and the warnings.
@@ -242,6 +259,12 @@ Checked by looking at both images of each pair: the prototype (`Painel-1280-stan
 - `e2e/contract-proposal.spec.ts` (restyle): `expectVisibleFocus` accepts the amber outline on the navy confirmation (heading and link); `expectAccessible` waits for the entrance animations to end before axe.
 - `contract-proposal-presentation.test.tsx` (second round): the sections test expects no number "01"; the manager's customer marks are read on the card inside the group "Cliente" (the group is now the section, not the card); the timeline test finds `aria-hidden` on the drawing, not on the whole timeline, because the status under it is read; the entrance test expects the prototype's order (summary 0, sections 3 to 6).
 - `e2e/contract-proposal.spec.ts` (second round): the entrance test expects nine delays, 0 to 560 ms, for the summary, the type, the warnings, the four sections, the notes, and the steps.
+- Merge with `develop`, because of its new layout (every behavior assertion kept):
+  - `src/app/triage-unsaved-changes.test.tsx`: the contracts page heading is now "Contratos e avisos"; with a result on screen the send action reads "Reanalisar"; the empty picker reads "Arraste seu documento até aqui".
+  - `contract-proposal.test.tsx`: the read-only and plain-text checks are scoped to the panel "Proposta de triagem", because the workspace around it now has its own text field (the viewer's page number) and links ("Abrir em nova aba"); the plain-text test also checks the whole page for the injected link and for any image or script.
+  - `proposal-motion-guard.test.ts`: `pdf-viewer.tsx`, `develop`'s document viewer, is outside the proposal, like `triage-document.tsx`.
+  - `e2e/contract-proposal.spec.ts`: `waitForViewer` waits for the portal viewer's canvas instead of the browser's viewer frame; the layout test reads the regions "Documento original" and "Proposta de triagem" with the document first; the dialog is opened with "Reanalisar"; the one-column test sets the window so that the panel is exactly 375, 460, 540, or 700 px wide.
+  - New: `contract-proposal-presentation.test.tsx`, "shows no Justificativa, no closing customer line, and the notes under Observações" (written after the merge code; shown to fail with a closing customer line added to the contract panel).
 
 ## Validations executed
 
@@ -307,6 +330,27 @@ Run on 2026-12-07 on the final code of the second round:
 | `pnpm exec openspec validate s3-04-web-contract-proposal --strict --no-interactive` | valid                                                                                                  |
 
 - **The failing browser test** is the intermittent user-administration test already recorded above, outside this change. Run alone with its sister test, ten times each, 10 of the 20 runs failed; round one measured 14 of 20 failing on `develop`.
+
+### After the merge with develop
+
+Run on 2026-12-07 on the merged working tree (`develop` at `8ea59b8`), time zones run from PowerShell:
+
+| Command                                                                             | Result                                                                                                                            |
+| ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm format:check --end-of-line auto`                                              | passed                                                                                                                            |
+| `pnpm verify`                                                                       | passed: 1986 tests in 132 files; 23 specs and changes valid; skills check passed                                                  |
+| `pnpm test:coverage`                                                                | 1986 passed; statements 83.52 %, branches 92.91 %, functions 90.05 %, lines 83.92 %                                               |
+| `pnpm exec vitest run tests/architecture`                                           | 4 of 4                                                                                                                            |
+| `pnpm exec vitest run` in `America/Recife`                                          | 1986 of 1986                                                                                                                      |
+| `pnpm exec vitest run` in `UTC`                                                     | 36 failed, 1950 passed; all 36 also fail on a copy of `develop` (lists compared)                                                  |
+| `pnpm exec vitest run` in `Asia/Tokyo`                                              | 37 failed, 1949 passed; all 37 also fail on a copy of `develop` (lists compared)                                                  |
+| `e2e/contract-proposal.spec.ts`                                                     | 19 of 19                                                                                                                          |
+| `pnpm test:e2e` (includes `pnpm build`)                                             | **238 passed, 18 failed**: 17 axe `color-contrast` failures on pages outside this change and the intermittent Escape test (below) |
+| `pnpm exec openspec validate s3-04-web-contract-proposal --strict --no-interactive` | valid                                                                                                                             |
+
+- **Zone failures:** internal frame, ERP sync badge, message, runs screen and pages, one user-administration review test, and in `Asia/Tokyo` the weekly revenue page. The copy of `develop` fails two more tests (the skills mirror checks), because it is not a git checkout.
+- **Browser failures outside this change:** `dashboard.spec.ts` (3), `erp-sync-runs.spec.ts` (2), `erp-sync-status.spec.ts` (3), `internal-frame.spec.ts` (6, `/usuarios` and `/sincronizacao`), `my-orders.spec.ts` (3), all axe `color-contrast`. The same five specs on a build of `develop`: 15 of these fail; the other two ("ERP panel at 390 px in dark mode", "my orders, the unavailable screen") are intermittent there too (4 of 6 repeated runs failed on `develop`, 3 of 6 on this branch).
+- **Intermittent Escape test:** `review-fixes.spec.ts`, "Escape does not close the dialog while a new invitation is pending", failed 5 of 5 repeated runs on this branch and 5 of 5 on `develop`; its sister test for a pending registration passed 5 of 5 on both.
 
 ## Related artifacts
 

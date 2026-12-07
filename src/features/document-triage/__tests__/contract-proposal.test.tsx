@@ -92,6 +92,11 @@ async function showProposal(
   return view;
 }
 
+// The review panel that holds the proposal. The workspace around it has its
+// own controls: the file control, the document viewer, and their links.
+const proposalPanel = () =>
+  screen.getByRole("region", { name: "Proposta de triagem" });
+
 // The read-only value of a field: its term and the definition after it.
 function field(label: string) {
   const term = screen
@@ -350,7 +355,11 @@ describe("document text behind each value", () => {
       expect(
         screen.getByText(`No documento: ${instruction}`),
       ).toBeInTheDocument();
-      expect(document.querySelector("img, a, script")).toBeNull();
+      expect(document.querySelector("img, script")).toBeNull();
+      expect(
+        document.querySelector('a[href="https://example.com"]'),
+      ).toBeNull();
+      expect(proposalPanel().querySelector("img, a, script")).toBeNull();
       expect(requests).toEqual(["POST /api/v1/triage"]);
     },
   );
@@ -548,11 +557,13 @@ describe("read-only proposal for a seller", () => {
   it("shows the proposal as text, with no field and no save", async () => {
     await showProposal();
 
+    const panel = within(proposalPanel());
+
     expect(screen.getByText(SELLER_NOTICE)).toBeInTheDocument();
-    expect(screen.queryAllByRole("textbox")).toHaveLength(0);
-    expect(screen.queryAllByRole("checkbox")).toHaveLength(0);
-    expect(screen.queryAllByRole("radio")).toHaveLength(0);
-    expect(screen.queryAllByRole("searchbox")).toHaveLength(0);
+    expect(panel.queryAllByRole("textbox")).toHaveLength(0);
+    expect(panel.queryAllByRole("checkbox")).toHaveLength(0);
+    expect(panel.queryAllByRole("radio")).toHaveLength(0);
+    expect(panel.queryAllByRole("searchbox")).toHaveLength(0);
     expect(
       screen.queryByRole("button", { name: "Salvar contrato" }),
     ).toBeNull();

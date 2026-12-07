@@ -2,11 +2,18 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import type { Locator, Page } from "@playwright/test";
 
+import { HOSTILE_FLAG, hostilePdf, threePagePdf } from "./support/pdf-fixtures";
+import {
+  appearances,
+  chooseAppearance,
+  expectAppearance,
+} from "./support/appearance";
+
 // Simulated API and fake documents: these tests prove nothing about cookies,
 // CORS, the real multipart handling or the backend.
 
 // The default headless shell has no PDF viewer; the full build has one.
-test.use({ channel: "chromium" });
+test.use({ channel: "chromium", reducedMotion: "reduce" });
 
 const PATH = "/triagem";
 const UNSUPPORTED =
@@ -117,8 +124,13 @@ const fileInput = (page: Page) => page.getByLabel("Arquivo PDF");
 const sendButton = (page: Page) =>
   page.getByRole("button", { name: "Enviar para triagem" });
 const documentRegion = (page: Page) =>
-  page.getByRole("region", { name: "Documento enviado" });
-const viewer = (page: Page) => documentRegion(page).locator("iframe");
+  page.getByRole("region", { name: "Documento original" });
+const proposal = (page: Page) =>
+  page.getByRole("region", { name: "Proposta de triagem" });
+const viewer = (page: Page) =>
+  documentRegion(page).getByRole("toolbar", {
+    name: "Ferramentas do documento",
+  });
 const options = (page: Page) =>
   page.getByRole("group", { name: "Escolha o cliente" }).getByRole("radio");
 const chosen = (page: Page) =>
@@ -162,7 +174,7 @@ async function expectNoHorizontalScroll(page: Page) {
 // Every part of the result column, from the document type to the last step.
 function resultParts(page: Page) {
   const heading = (name: string) =>
-    page.getByRole("heading", { level: 2, name, exact: true });
+    page.getByRole("heading", { level: 3, name, exact: true });
   const item = (text: string) =>
     page.getByRole("listitem").filter({ hasText: text });
 
@@ -173,9 +185,9 @@ function resultParts(page: Page) {
     "customer heading": heading("Cliente"),
     "customer options": page.getByRole("group", { name: "Escolha o cliente" }),
     "chosen customer": chosen(page),
-    "notes heading": heading("Observações"),
+    "notes heading": heading("Pontos de atenção"),
     note: item(result.notes[0]!),
-    "steps heading": heading("Passo a passo"),
+    "steps heading": page.getByText("Passo a passo", { exact: true }),
     ...Object.fromEntries(
       result.steps.map((step) => [`${step.kind} step`, item(step.description)]),
     ),
@@ -209,11 +221,15 @@ test("shows a successful triage beside the document", async ({ page }) => {
 
   await chooseAndSend(page);
 
-  await expect(page.getByText(REASON)).toBeVisible();
+  await expect(proposal(page)).toBeVisible();
   await expect(page.getByText("Pedido", { exact: true })).toBeVisible();
   await expect(options(page)).toHaveCount(2);
+  await expect(page.getByText(REASON)).toBeHidden();
+  await page.getByText("Justificativa", { exact: true }).click();
+  await expect(page.getByText(REASON)).toBeVisible();
+  await page.getByText("Passo a passo", { exact: true }).click();
   await expect(page.getByText("Read the fake document.")).toBeVisible();
-  await expect(viewer(page)).toHaveAttribute("src", /^blob:/);
+  await expect(viewer(page)).toBeVisible();
   expect(requests).toHaveLength(1);
   expect(requests[0]?.["content-type"]).toMatch(
     /^multipart\/form-data; boundary=/,
@@ -262,7 +278,7 @@ test("completes the triage and the choice with the keyboard only", async ({
   await (await chooser).setFiles(fakePdf());
   await tabTo(sendButton(page));
   await page.keyboard.press("Enter");
-  await expect(page.getByText(REASON)).toBeVisible();
+  await expect(proposal(page)).toBeVisible();
 
   await tabTo(options(page).first());
   await expect(options(page).first()).not.toBeChecked();
@@ -282,10 +298,12 @@ test("lets keyboard focus enter and leave the PDF viewer", async ({ page }) => {
   await openTriage(page);
   expect(await page.evaluate(() => navigator.pdfViewerEnabled)).toBe(true);
   await chooseAndSend(page);
-  await expect(page.getByText(REASON)).toBeVisible();
+  await expect(proposal(page)).toBeVisible();
 
   const inViewer = () =>
-    page.evaluate(() => document.activeElement?.tagName === "IFRAME");
+    viewer(page).evaluate((toolbar) =>
+      toolbar.contains(document.activeElement),
+    );
 
   async function pressUntil(key: string, wanted: boolean) {
     for (let turn = 0; turn < 40; turn++) {
@@ -314,17 +332,22 @@ test("puts the result and the document side by side on a wide window", async ({
   await mockApi(page);
   await openTriage(page);
   await chooseAndSend(page);
-  await expect(page.getByText(REASON)).toBeVisible();
+  await expect(proposal(page)).toBeVisible();
   await options(page).first().check();
 
-  const shown = (await documentRegion(page).boundingBox())!;
-
+  await page.getByText("Justificativa", { exact: true }).click();
+  await page.getByText("Passo a passo", { exact: true }).click();
   for (const [name, part] of Object.entries(resultParts(page))) {
+    // The result column scrolls on its own, so each part is brought into view
+    // before it is compared with the document beside it.
+    await part.scrollIntoViewIfNeeded();
+    const shown = (await documentRegion(page).boundingBox())!;
     const area = await drawnArea(part);
 
-    expect(area.right, `${name} ends before the document`).toBeLessThanOrEqual(
-      shown.x,
-    );
+    expect(
+      area.left,
+      `${name} starts after the document`,
+    ).toBeGreaterThanOrEqual(shown.x + shown.width);
     expect(area.bottom, `${name} is beside the document`).toBeGreaterThan(
       shown.y,
     );
@@ -332,7 +355,7 @@ test("puts the result and the document side by side on a wide window", async ({
   await expectNoHorizontalScroll(page);
 });
 
-test("stacks the document below the result at 390 px without horizontal scroll", async ({
+test("stacks the document above the result at 390 px without horizontal scroll", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -340,18 +363,20 @@ test("stacks the document below the result at 390 px without horizontal scroll",
   await openTriage(page);
   const name = `${"pedido-ficticio-com-nome-muito-longo-".repeat(4)}.pdf`;
   await chooseAndSend(page, name);
-  await expect(page.getByText(REASON)).toBeVisible();
-  await expect(documentRegion(page).getByText(name)).toBeVisible();
+  await expect(proposal(page)).toBeVisible();
+  await expect(page.getByText(name, { exact: true })).toBeVisible();
   await options(page).first().check();
   await expect(chosen(page)).toContainText(customers[0]!.name);
 
+  await page.getByText("Justificativa", { exact: true }).click();
+  await page.getByText("Passo a passo", { exact: true }).click();
   const shown = (await documentRegion(page).boundingBox())!;
 
   for (const [name, part] of Object.entries(resultParts(page))) {
     const area = await drawnArea(part);
 
-    expect(area.bottom, `${name} is above the document`).toBeLessThanOrEqual(
-      shown.y,
+    expect(area.top, `${name} is below the document`).toBeGreaterThanOrEqual(
+      shown.y + shown.height,
     );
     expect(area.left, `${name} starts on screen`).toBeGreaterThanOrEqual(0);
     expect(area.right, `${name} ends on screen`).toBeLessThanOrEqual(390);
@@ -359,29 +384,143 @@ test("stacks the document below the result at 390 px without horizontal scroll",
   await expectNoHorizontalScroll(page);
 });
 
-test("shows the viewer in a browser with PDF support", async ({ page }) => {
+const tools = (page: Page) =>
+  page.getByRole("toolbar", { name: "Ferramentas do documento" });
+
+async function showInViewer(page: Page, file: ReturnType<typeof threePagePdf>) {
   await mockApi(page);
   await openTriage(page);
-  expect(await page.evaluate(() => navigator.pdfViewerEnabled)).toBe(true);
+  await fileInput(page).setInputFiles(file);
+  await expect(
+    tools(page).getByRole("button", { name: "Aumentar zoom" }),
+  ).toBeEnabled();
+  await expect(
+    documentRegion(page).locator('.page[data-loaded="true"]').first(),
+  ).toBeVisible();
+}
+
+test("goes to a typed page of a real document and zooms in", async ({
+  page,
+}) => {
+  await showInViewer(page, threePagePdf());
+  await expect(tools(page)).toContainText("/ 3");
+
+  const field = tools(page).getByRole("textbox", { name: "Página" });
+  await field.fill("3");
+  await field.press("Enter");
+
+  const third = documentRegion(page).locator('.page[data-page-number="3"]');
+  await expect(third).toBeInViewport();
+  await expect(field).toHaveValue("3");
+  await expect(
+    tools(page).getByRole("button", { name: "Página anterior" }),
+  ).toBeEnabled();
+
+  const before = (await third.boundingBox())!.width;
+  await tools(page).getByRole("button", { name: "Aumentar zoom" }).click();
+  await expect
+    .poll(async () => (await third.boundingBox())!.width)
+    .toBeGreaterThan(before);
+});
+
+test("searches a real document and moves between the matches", async ({
+  page,
+}) => {
+  await showInViewer(page, threePagePdf());
+
+  await tools(page)
+    .getByRole("button", { name: "Buscar no documento" })
+    .click();
+  const search = page.getByRole("searchbox", { name: "Buscar no documento" });
+  await search.fill("Pedido");
+
+  await expect(page.getByText("1 de 2", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Próximo resultado" }).click();
+  await expect(page.getByText("2 de 2", { exact: true })).toBeVisible();
+
+  await search.fill("Inexistente");
+  await expect(page.getByText("Sem resultados", { exact: true })).toBeVisible();
+
+  await search.press("Escape");
+  await expect(page.getByRole("searchbox")).toHaveCount(0);
+});
+
+test("draws on a real document, undoes it and sends nothing", async ({
+  page,
+}) => {
+  await showInViewer(page, threePagePdf());
+  const sent: string[] = [];
+  page.on("request", (request) => {
+    if (request.method() !== "GET") {
+      sent.push(`${request.method()} ${request.url()}`);
+    }
+  });
+
+  await tools(page).getByRole("button", { name: "Desenhar" }).click();
+  await expect(
+    tools(page).getByRole("button", { name: "Desenhar" }),
+  ).toHaveAttribute("aria-pressed", "true");
+
+  const first = documentRegion(page).locator('.page[data-page-number="1"]');
+  const box = (await first.boundingBox())!;
+  await page.mouse.move(box.x + box.width * 0.3, box.y + box.height * 0.3);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.4, {
+    steps: 8,
+  });
+  await page.mouse.move(box.x + box.width * 0.6, box.y + box.height * 0.6, {
+    steps: 8,
+  });
+  await page.mouse.up();
+
+  const undo = tools(page).getByRole("button", { name: "Desfazer marcação" });
+  await expect(undo).toBeEnabled();
+  await undo.click();
+
+  await expect(
+    tools(page).getByRole("button", { name: "Refazer marcação" }),
+  ).toBeEnabled();
+  await expect(
+    page.getByText(
+      "As marcações ficam só nesta tela. Nada foi salvo nem enviado.",
+    ),
+  ).toBeVisible();
+  expect(sent).toEqual([]);
+});
+
+test("shows a hostile PDF without running its script or its font matrix", async ({
+  page,
+}) => {
+  const dialogs: string[] = [];
+  page.on("dialog", (dialog) => {
+    dialogs.push(dialog.message());
+    void dialog.dismiss();
+  });
+
+  await showInViewer(page, hostilePdf());
+  await expect(documentRegion(page).locator("canvas").first()).toBeVisible();
+
+  expect(
+    await page.evaluate(
+      (flag) => (window as unknown as Record<string, unknown>)[flag],
+      HOSTILE_FLAG,
+    ),
+  ).toBeUndefined();
+  expect(dialogs).toEqual([]);
+});
+
+test("renders the PDF in the portal viewer", async ({ page }) => {
+  await mockApi(page);
+  await openTriage(page);
 
   await fileInput(page).setInputFiles(fakePdf());
 
   await expect(viewer(page)).toBeVisible();
-  await expect(viewer(page)).toHaveAttribute("src", /^blob:/);
-  await expect(page.getByText(UNSUPPORTED)).toHaveCount(0);
-  // The browser's own viewer took the document: its frame reports a PDF.
-  await expect
-    .poll(async () => {
-      const frames = page.frames().slice(1);
-      const types = await Promise.all(
-        frames.map((frame) =>
-          frame.evaluate(() => document.contentType).catch(() => ""),
-        ),
-      );
-
-      return types;
-    })
-    .toContain("application/pdf");
+  await expect(
+    viewer(page).getByRole("button", { name: "Aumentar zoom" }),
+  ).toBeEnabled();
+  await expect(documentRegion(page).locator("canvas")).toBeVisible();
+  await expect(page.locator("iframe")).toHaveCount(0);
 });
 
 test("explains instead of showing a viewer without PDF support, and still sends", async ({
@@ -392,6 +531,7 @@ test("explains instead of showing a viewer without PDF support, and still sends"
       get: () => false,
     });
   });
+  await page.route("**/assets/pdf.worker*.mjs", (route) => route.abort());
   const requests = await mockApi(page);
   await openTriage(page);
 
@@ -399,7 +539,7 @@ test("explains instead of showing a viewer without PDF support, and still sends"
 
   await expect(documentRegion(page).getByText(UNSUPPORTED)).toBeVisible();
   await expect(page.locator("iframe")).toHaveCount(0);
-  await expect(page.getByText(REASON)).toBeVisible();
+  await expect(proposal(page)).toBeVisible();
   expect(requests).toHaveLength(1);
   await expectAccessible(page);
 });
@@ -423,44 +563,52 @@ test("loses the document, result and choice on reload", async ({ page }) => {
   expect(requests).toHaveLength(1);
 });
 
-for (const width of [1280, 390]) {
-  test(`has no accessibility violation before sending, with a result and a choice at ${width} px`, async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width, height: 844 });
-    let releaseAnswer = () => {};
-    await mockApi(page, {
-      wait: new Promise<void>((resolve) => {
-        releaseAnswer = resolve;
-      }),
+for (const appearance of appearances)
+  for (const width of [1280, 390]) {
+    test(`has no accessibility violation before sending, with a result and a choice at ${width} px, ${appearance}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await chooseAppearance(page, appearance);
+      let releaseAnswer = () => {};
+      await mockApi(page, {
+        wait: new Promise<void>((resolve) => {
+          releaseAnswer = resolve;
+        }),
+      });
+      await openTriage(page);
+      await expectAppearance(page, appearance);
+      await expectAccessible(page);
+
+      await chooseAndSend(page);
+      await expect(
+        page.getByText("Analisando documento", { exact: true }),
+      ).toBeVisible();
+      await expect(documentRegion(page)).toHaveCount(0);
+      await expectAccessible(page);
+
+      releaseAnswer();
+      await expect(proposal(page)).toBeVisible();
+      await expect(viewer(page)).toBeVisible();
+      await expectAccessible(page);
+
+      await options(page).first().check();
+      await expect(chosen(page)).toContainText(NOTICE);
+      await expectAccessible(page);
     });
-    await openTriage(page);
-    await expectAccessible(page);
 
-    await chooseAndSend(page);
-    await expect(page.getByText(/Analisando o documento/)).toBeVisible();
-    await expectAccessible(page);
+    test(`has no accessibility violation with a failure at ${width} px, ${appearance}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await chooseAppearance(page, appearance);
+      await mockApi(page, { status: 502 });
+      await openTriage(page);
+      await expectAppearance(page, appearance);
 
-    releaseAnswer();
-    await expect(page.getByText(REASON)).toBeVisible();
-    await expect(viewer(page)).toBeVisible();
-    expect(await expectAccessible(page)).toContain("frame-title");
+      await chooseAndSend(page);
 
-    await options(page).first().check();
-    await expect(chosen(page)).toContainText(NOTICE);
-    await expectAccessible(page);
-  });
-
-  test(`has no accessibility violation with a failure at ${width} px`, async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width, height: 844 });
-    await mockApi(page, { status: 502 });
-    await openTriage(page);
-
-    await chooseAndSend(page);
-
-    await expect(page.getByRole("alert")).toHaveText(FAILURE);
-    await expectAccessible(page);
-  });
-}
+      await expect(page.getByRole("alert")).toHaveText(FAILURE);
+      await expectAccessible(page);
+    });
+  }

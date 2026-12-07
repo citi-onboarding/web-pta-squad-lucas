@@ -581,4 +581,20 @@ describe("layout of a contract result", () => {
       reason.compareDocumentPosition(notice) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
   });
+
+  // Since the merge with the review workspace of develop: the panel's parts for
+  // the other results stay out of a contract result.
+  it("shows no Justificativa, no closing customer line, and the notes under Observações", async () => {
+    await showToSeller();
+
+    const panel = within(
+      screen.getByRole("region", { name: "Proposta de triagem" }),
+    );
+    expect(panel.getByRole("heading", { name: HEADING })).toBeInTheDocument();
+    expect(panel.queryByText("Justificativa")).toBeNull();
+    expect(panel.queryByText(/^Cliente: /)).toBeNull();
+    expect(panel.queryByText("Pontos de atenção")).toBeNull();
+    const notes = panel.getByRole("heading", { name: "Observações" });
+    expect(notes.parentElement).toHaveTextContent("Delivery date is missing.");
+  });
 });
