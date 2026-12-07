@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import type { ReactNode } from "react";
 
+import { SectionHeader } from "@/shared/components/section-header";
 import { ApiError } from "@/shared/lib/api/errors";
 import type { ApiClient } from "@/shared/lib/api/create-client";
 
@@ -13,6 +14,16 @@ import {
   truncateErrorDetail,
 } from "../lib/sync-run-labels";
 import { syncRunsQueryOptions } from "../queries/sync-runs-query";
+import type { SyncRun } from "../types/sync-run";
+
+// The label carries the meaning; the dot only repeats it.
+function resultDot(result: SyncRun["result"]) {
+  if (result === null) return "bg-brand-amber";
+  if (result === "SUCCESS") return "bg-status-active";
+  if (result === "PARTIAL") return "bg-brand-amber";
+
+  return "bg-status-blocked";
+}
 
 const columns = ["Início", "Tipo", "Resultado", "Detalhe"] as const;
 const gridClassName =
@@ -21,16 +32,30 @@ const gridClassName =
 function Cell({ label, children }: { label: string; children: ReactNode }) {
   return (
     <>
-      <span
-        aria-hidden="true"
-        className="text-xs text-zinc-600 md:hidden dark:text-zinc-400"
-      >
+      <span aria-hidden="true" className="text-text-muted text-xs md:hidden">
         {label}
       </span>
       <div className="[overflow-wrap:anywhere]" role="cell">
         {children}
       </div>
     </>
+  );
+}
+
+// The history sits in the same framed section as the rest of the portal.
+function Panel({ children }: { children: ReactNode }) {
+  return (
+    <section
+      aria-labelledby="sync-runs-title"
+      className="border-border-default bg-surface-card mt-6 overflow-hidden rounded-lg border"
+    >
+      <SectionHeader
+        icon="clock"
+        title="Histórico de execuções"
+        titleId="sync-runs-title"
+      />
+      {children}
+    </section>
   );
 }
 
@@ -55,9 +80,9 @@ export function SyncRunsTable({ client, onUnauthorized }: SyncRunsTableProps) {
           ? "empty"
           : "table";
 
-  // Focus follows the state that replaces the previous one.
+  // Keep the state available to keyboard users without scrolling past the menu.
   useEffect(() => {
-    focusTarget.current?.focus();
+    focusTarget.current?.focus({ preventScroll: true });
   }, [view]);
 
   useEffect(() => {
@@ -74,97 +99,115 @@ export function SyncRunsTable({ client, onUnauthorized }: SyncRunsTableProps) {
 
   if (isError) {
     return (
-      <div
-        className="mt-6"
-        ref={(element) => {
-          focusTarget.current = element;
-        }}
-        tabIndex={-1}
-      >
-        <p role="alert">Não foi possível carregar as execuções.</p>
-        <button
-          className="mt-3 rounded-md border border-zinc-500 px-4 py-2"
-          onClick={() => void refetch()}
-          type="button"
+      <Panel>
+        <div
+          className="p-4"
+          ref={(element) => {
+            focusTarget.current = element;
+          }}
+          tabIndex={-1}
         >
-          Tentar novamente
-        </button>
-      </div>
+          <p role="alert">Não foi possível carregar as execuções.</p>
+          <button
+            className="border-border-default hover:bg-surface-hover text-text-primary mt-3 rounded-md border px-4 py-2 text-sm font-medium"
+            onClick={() => void refetch()}
+            type="button"
+          >
+            Tentar novamente
+          </button>
+        </div>
+      </Panel>
     );
   }
 
   if (!data) {
     return (
-      <p
-        className="mt-6"
-        ref={(element) => {
-          focusTarget.current = element;
-        }}
-        role="status"
-        tabIndex={-1}
-      >
-        Carregando execuções…
-      </p>
+      <Panel>
+        <p
+          className="text-text-secondary p-4"
+          ref={(element) => {
+            focusTarget.current = element;
+          }}
+          role="status"
+          tabIndex={-1}
+        >
+          Carregando execuções…
+        </p>
+      </Panel>
     );
   }
 
   if (data.length === 0) {
     return (
-      <p
-        className="mt-6"
-        ref={(element) => {
-          focusTarget.current = element;
-        }}
-        tabIndex={-1}
-      >
-        Nenhuma execução registrada.
-      </p>
+      <Panel>
+        <p
+          className="text-text-secondary p-4"
+          ref={(element) => {
+            focusTarget.current = element;
+          }}
+          tabIndex={-1}
+        >
+          Nenhuma execução registrada.
+        </p>
+      </Panel>
     );
   }
 
   return (
-    <div
-      aria-label="Execuções da sincronização com o ERP"
-      className="mt-6 text-sm"
-      ref={(element) => {
-        focusTarget.current = element;
-      }}
-      role="table"
-      tabIndex={-1}
-    >
-      <div role="rowgroup">
-        <div
-          className={`sr-only md:not-sr-only md:border-b md:border-zinc-500 md:pb-2 md:font-semibold ${gridClassName}`}
-          role="row"
-        >
-          {columns.map((column) => (
-            <div key={column} role="columnheader">
-              {column}
+    <Panel>
+      <div
+        aria-label="Execuções da sincronização com o ERP"
+        className="text-sm"
+        ref={(element) => {
+          focusTarget.current = element;
+        }}
+        role="table"
+        tabIndex={-1}
+      >
+        <div role="rowgroup">
+          <div
+            className={`md:bg-surface-table-head md:text-text-secondary md:border-border-default sr-only md:not-sr-only md:border-b md:px-4 md:py-2.5 md:text-xs md:font-semibold ${gridClassName}`}
+            role="row"
+          >
+            {columns.map((column) => (
+              <div key={column} role="columnheader">
+                {column}
+              </div>
+            ))}
+          </div>
+        </div>
+        <div role="rowgroup">
+          {data.map((run) => (
+            <div
+              className={`border-border-default hover:bg-surface-hover flex flex-col gap-1 border-b px-4 py-3 transition-colors last:border-b-0 motion-reduce:transition-none md:items-start ${gridClassName}`}
+              key={run.id}
+              role="row"
+            >
+              <Cell label="Início">{formatDateTime(run.startedAt)}</Cell>
+              <Cell label="Tipo">{getKindLabel(run.kind)}</Cell>
+              <Cell label="Resultado">
+                <span className="inline-flex items-center gap-2">
+                  <span
+                    aria-hidden="true"
+                    className={`size-2 shrink-0 rounded-full ${resultDot(run.result)}`}
+                  />
+                  {getResultLabel(run.result)}
+                </span>
+              </Cell>
+              <Cell label="Detalhe">
+                <span>
+                  {getCountsLabel(run.recordsRead, run.recordsChanged)}
+                </span>
+                {run.errorDetail ? (
+                  <span className="text-text-secondary mt-1 block [overflow-wrap:anywhere] whitespace-pre-wrap">
+                    {truncateErrorDetail(run.errorDetail)}
+                  </span>
+                ) : null}
+              </Cell>
             </div>
           ))}
         </div>
       </div>
-      <div role="rowgroup">
-        {data.map((run) => (
-          <div
-            className={`flex flex-col gap-1 border-b border-zinc-300 py-3 md:items-start dark:border-zinc-700 ${gridClassName}`}
-            key={run.id}
-            role="row"
-          >
-            <Cell label="Início">{formatDateTime(run.startedAt)}</Cell>
-            <Cell label="Tipo">{getKindLabel(run.kind)}</Cell>
-            <Cell label="Resultado">{getResultLabel(run.result)}</Cell>
-            <Cell label="Detalhe">
-              <span>{getCountsLabel(run.recordsRead, run.recordsChanged)}</span>
-              {run.errorDetail ? (
-                <span className="mt-1 block [overflow-wrap:anywhere] whitespace-pre-wrap text-zinc-600 dark:text-zinc-400">
-                  {truncateErrorDetail(run.errorDetail)}
-                </span>
-              ) : null}
-            </Cell>
-          </div>
-        ))}
-      </div>
-    </div>
+    </Panel>
   );
 }
