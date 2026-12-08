@@ -76,11 +76,19 @@ function summary() {
   return screen.getByRole("heading", { name: HEADING }).closest("header")!;
 }
 
-function counts() {
-  return within(screen.getByRole("list", { name: "Resumo dos valores" }))
-    .getAllByRole("listitem")
-    .map(({ textContent }) => textContent);
+// "Alterado N" in the summary, the only count it shows, or null.
+function changedLegend() {
+  const legend = within(summary()).queryByText(
+    (_, element) =>
+      element?.tagName === "P" &&
+      /^Alterado \d+$/.test(element.textContent ?? ""),
+  );
+
+  return legend?.textContent ?? null;
 }
+
+// The removed source and attention marks and counts.
+const REMOVED_MARKS = /Do documento|Calculado|Atenção/;
 
 // The card of a value: its marks and its state.
 function cardOf(element: HTMLElement) {
@@ -119,14 +127,18 @@ function timeline() {
 }
 
 describe("contract proposal summary", () => {
-  it("shows the Ipojuca number, customer, and counts to a seller", async () => {
+  it("shows the Ipojuca number and customer to a seller, with no counts", async () => {
     await showToSeller();
 
     expect(within(summary()).getByText("CF-2025-019")).toBeInTheDocument();
     expect(
       within(summary()).getByText("Construções Ipojuca S.A."),
     ).toBeInTheDocument();
-    expect(counts()).toEqual(["Do documento 7", "Calculado 3", "Atenção 2"]);
+    expect(summary()).not.toHaveTextContent(REMOVED_MARKS);
+    expect(changedLegend()).toBeNull();
+    expect(
+      screen.queryByRole("list", { name: "Resumo dos valores" }),
+    ).not.toBeInTheDocument();
   });
 
   it("keeps the notices in the summary", async () => {
@@ -146,13 +158,13 @@ describe("contract proposal summary", () => {
     await showToSeller(twoOptions);
 
     expect(summary()).not.toHaveTextContent("Construções");
-    expect(counts()).toEqual(["Do documento 6", "Calculado 3", "Atenção 3"]);
   });
 
   it("shows no Alterado count for an unchanged form", async () => {
     await showContractForm();
 
-    expect(counts()).toEqual(["Do documento 7", "Calculado 3", "Atenção 2"]);
+    expect(changedLegend()).toBeNull();
+    expect(summary()).not.toHaveTextContent(REMOVED_MARKS);
   });
 
   it("counts the changed notice days and the chosen customer", async () => {
@@ -165,12 +177,8 @@ describe("contract proposal summary", () => {
       }),
     );
 
-    expect(counts()).toEqual([
-      "Do documento 6",
-      "Calculado 3",
-      "Atenção 3",
-      "Alterado 2",
-    ]);
+    expect(changedLegend()).toBe("Alterado 2");
+    expect(summary()).not.toHaveTextContent(REMOVED_MARKS);
   });
 
   it("follows the number typed in the form", async () => {
@@ -199,19 +207,17 @@ describe("contract proposal summary", () => {
 });
 
 describe("marks of each value", () => {
-  it("marks the Ipojuca values for a seller", async () => {
+  it("puts no source or attention mark on the Ipojuca values for a seller", async () => {
     await showToSeller();
 
-    expect(marksOf(sellerCard("Número do contrato"))).toEqual(["Do documento"]);
-    expect(marksOf(sellerCard("Início da vigência"))).toEqual([
-      "Calculado",
-      "Atenção",
-    ]);
-    expect(marksOf(sellerCard("Fim da vigência"))).toEqual([
-      "Calculado",
-      "Atenção",
-    ]);
-    expect(marksOf(sellerCard("Data limite de aviso"))).toEqual(["Calculado"]);
+    for (const label of [
+      "Número do contrato",
+      "Início da vigência",
+      "Fim da vigência",
+      "Data limite de aviso",
+    ]) {
+      expect(marksOf(sellerCard(label)), label).toEqual([]);
+    }
     expect(sellerCard("Início da vigência")).toHaveAttribute(
       "data-state",
       "attention",
@@ -234,22 +240,20 @@ describe("marks of each value", () => {
     );
   });
 
-  it("marks the Ipojuca values in the manager's form", async () => {
+  it("puts no source or attention mark in the manager's form", async () => {
     await showContractForm();
 
-    expect(marksOf(cardOf(fields.number()))).toEqual(["Do documento"]);
-    expect(marksOf(cardOf(fields.startDate()))).toEqual([
-      "Calculado",
-      "Atenção",
-    ]);
+    expect(marksOf(cardOf(fields.number()))).toEqual([]);
+    expect(marksOf(cardOf(fields.startDate()))).toEqual([]);
     expect(cardOf(fields.endDate())).toHaveAttribute("data-state", "attention");
-    expect(marksOf(customerCard())).toEqual(["Do documento"]);
+    expect(marksOf(customerCard())).toEqual([]);
   });
 
-  it("marks a customer to choose as needing attention", async () => {
+  it("tints a customer to choose without a mark", async () => {
     await showContractForm(twoOptions);
 
-    expect(marksOf(customerCard())).toEqual(["Atenção"]);
+    expect(marksOf(customerCard())).toEqual([]);
+    expect(customerCard()).toHaveAttribute("data-state", "attention");
   });
 
   it("marks a changed value", async () => {
@@ -257,23 +261,21 @@ describe("marks of each value", () => {
 
     await retype(actor, fields.noticeDays(), "20");
 
-    expect(marksOf(cardOf(fields.noticeDays()))).toEqual([
-      "Do documento",
-      "Alterado",
-    ]);
+    expect(marksOf(cardOf(fields.noticeDays()))).toEqual(["Alterado"]);
     expect(cardOf(fields.noticeDays())).toHaveAttribute(
       "data-state",
       "changed",
     );
   });
 
-  it("leaves the marks out of the label and the description", async () => {
-    await showContractForm();
+  it("leaves the mark out of the label and the description", async () => {
+    const { actor } = await showContractForm();
 
+    await retype(actor, fields.noticeDays(), "20");
+
+    expect(fields.noticeDays()).not.toHaveAccessibleName(/Alterado/);
+    expect(fields.noticeDays()).not.toHaveAccessibleDescription(/Alterado/);
     expect(fields.startDate()).toHaveAccessibleName("Início da vigência");
-    expect(fields.startDate()).not.toHaveAccessibleDescription(
-      /Calculado|Atenção|Do documento/,
-    );
   });
 
   it("shows a value refused by the server in the error state", async () => {
@@ -494,23 +496,27 @@ describe("summary details", () => {
   });
 });
 
-// Spec: marks of each value (a dot and a word, no outline and no fill).
+// Spec: marks of each value, as adjusted: only "Alterado", a colored word.
 describe("look of the marks", () => {
-  it("draws each mark as a dot and its word, with no outline or fill", async () => {
+  it("draws Alterado as a colored word, with no dot, outline, or fill", async () => {
+    const { actor } = await showContractForm();
+
+    await retype(actor, fields.noticeDays(), "20");
+
+    const chip = within(cardOf(fields.noticeDays()))
+      .getByText("Alterado")
+      .closest<HTMLElement>("[data-mark]");
+    expect(chip).not.toBeNull();
+    expect(chip).toHaveTextContent(/^Alterado$/);
+    expect(chip!.className).not.toMatch(/(^|\s)(border|bg-|rounded)/);
+    expect(chip!.querySelector('[aria-hidden="true"]')).toBeNull();
+  });
+
+  it("shows no Do documento, Calculado, or Atenção anywhere", async () => {
     await showToSeller();
 
-    const marks = [
-      within(sellerCard("Número do contrato")).getByText("Do documento"),
-      within(sellerCard("Início da vigência")).getByText("Calculado"),
-      within(sellerCard("Início da vigência")).getByText("Atenção"),
-    ];
-
-    for (const mark of marks) {
-      const chip = mark.closest<HTMLElement>("[data-mark]");
-      expect(chip, mark.textContent!).not.toBeNull();
-      expect(chip!.className).not.toMatch(/(^|\s)(border|bg-|rounded)/);
-      expect(chip!.querySelector('[aria-hidden="true"]')).not.toBeNull();
-    }
+    expect(document.body).not.toHaveTextContent(REMOVED_MARKS);
+    expect(document.querySelectorAll("[data-mark]")).toHaveLength(0);
   });
 });
 

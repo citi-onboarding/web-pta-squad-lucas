@@ -2,9 +2,14 @@ import type { CSSProperties, ReactNode } from "react";
 
 import type { ProposalSectionKey } from "../lib/proposal-sections";
 import { proposalSection } from "../lib/proposal-sections";
-import { entrance } from "./proposal-styles";
+import {
+  cardTitle,
+  entrance,
+  proposalCard,
+  sectionHeader,
+} from "./proposal-styles";
 
-// The prototype's picture of each section, drawn in amber on the title bar.
+// The prototype's picture of each section, drawn on the title bar.
 const icons: Record<ProposalSectionKey, string> = {
   contract: "M9 3 7 21M17 3l-2 18M4 8h17M3 16h17",
   customer:
@@ -13,7 +18,7 @@ const icons: Record<ProposalSectionKey, string> = {
   payment: "M3 7h18v12H3zM16 13h2M3 7l12-4 2 4",
 };
 
-// ".sh": the navy title bar of a section, with its picture.
+// ".sh": the flat title bar of a section, with its picture.
 export function SectionBar({
   section,
   children,
@@ -22,10 +27,10 @@ export function SectionBar({
   children: ReactNode;
 }) {
   return (
-    <div className="from-proposal-navy-bar-top to-brand-navy shadow-proposal-highlight flex w-full items-center gap-2.5 bg-linear-to-b px-3.5 py-2.5 text-white">
+    <div className={sectionHeader}>
       <svg
         aria-hidden="true"
-        className="text-brand-amber shrink-0"
+        className="text-proposal-bar-icon shrink-0"
         fill="none"
         height="18"
         stroke="currentColor"
@@ -44,16 +49,8 @@ export function SectionBar({
 
 // ".st": the title of a section.
 export function SectionTitle({ section }: { section: ProposalSectionKey }) {
-  return (
-    <h3 className="min-w-0 flex-1 text-[14.5px] leading-[1.25] font-bold text-white">
-      {proposalSection(section).title}
-    </h3>
-  );
+  return <h3 className={cardTitle}>{proposalSection(section).title}</h3>;
 }
-
-// ".sec": the white card of a section.
-export const sectionCard =
-  "border-line shadow-proposal-raised rounded-proposal-frame mt-3.5 min-w-0 overflow-hidden border bg-white";
 
 // ".sbody": the values of a section, in one column.
 export const sectionBody = "flex flex-col gap-2.5 p-3";
@@ -72,7 +69,7 @@ export function ProposalSection({
 }: ProposalSectionProps) {
   return (
     <section
-      className={`${sectionCard} ${entrance}`}
+      className={`${proposalCard} ${entrance}`}
       data-proposal-section={section}
       style={{ "--proposal-stagger-index": index } as CSSProperties}
     >

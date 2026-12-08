@@ -133,9 +133,9 @@ Current state that shapes the approach:
 
 ### D18: Visual restyle of the proposal from the final prototype (2026-12-07)
 
-- **Choice:** the proposal area follows the final prototype (`evidencias-s3-04/prototipo-final`, read as a visual reference only; no markup, runtime, or font of it is copied): a navy summary with the number, the customer, the notices, and the value counts; the warnings box; four numbered section bars; field cards with source and state marks; a term timeline; a sticky "Salvar contrato" bar; a navy confirmation. Behavior, props, field names, texts, roles, focus handling, and the unsaved-changes guard are unchanged; the new visible texts are only the section titles, the marks, the counts, and "ver completo"/"ver menos".
-- **Pure rules:** the source and attention of each value, the counts, the changed values, the timeline points, and the long-text rule are pure functions in `lib/`, tested without rendering; the notice tone of a registration failure is part of `registrationFailure`.
-- **Marks in a description list:** the read-only value keeps `dt` followed by `dd` (the existing tests and assistive technology read them so), and its marks sit before the `dl` (and before the label of a form field), floated to the right of the card's first line; the marks are never part of a label or a description. The manager's customer group keeps its `fieldset`: its `legend` holds only text-level elements (the decorative number and picture, hidden, and the word "Cliente"), shown as the section title, and the card with the marks follows inside the group.
+- **Choice:** the proposal area follows the final prototype (`evidencias-s3-04/prototipo-final`, read as a visual reference only; no markup, runtime, or font of it is copied): a summary with the number, the customer, and the notices; the warnings; four sections; field cards with their states; a term timeline; a sticky "Salvar contrato"; a confirmation card. D21 gives the final look. Behavior, props, field names, texts, roles, focus handling, and the unsaved-changes guard are unchanged; the new visible texts are only the section titles, "Alterado", and "ver completo"/"ver menos".
+- **Pure rules:** the attention of each value, the changed values, the timeline points, and the long-text rule are pure functions in `lib/`, tested without rendering; the notice tone of a registration failure is part of `registrationFailure`.
+- **Mark outside the field:** the read-only value keeps `dt` followed by `dd` (the existing tests and assistive technology read them so). "Alterado" sits before the label of a form field, floated to the right of the card's first line, and is never part of a label or a description. The manager's customer group keeps its `fieldset`: its `legend` holds only text-level elements, shown as the section title, and the card follows inside the group.
 - **Long texts:** shortened with a two-line clamp in CSS, so that the whole text stays in the page and in the description; one "ver completo" control per value, outside the element the description points to, so that its name is not read as part of the description. The rule is a character count (160), because the panel width changes and a test cannot measure layout.
 - **Timeline:** decorative and hidden from assistive technology, because every date in it is a field read just below. It shows no contract status: the prototype's status chip computes the status from today in the browser, which is the server's rule (Goals; the contracts list shows it).
 - **Panel width:** the proposal is a size container; type sizes and the timeline adapt to its width (container queries), from 375 px to a 540 px panel.
@@ -156,15 +156,27 @@ The first round read the prototype as a reference and did not look like it. The 
 - **Contract result order.** For a contract with a proposal, `TriageProposal` renders the summary first, then "Tipo de documento" (label, "Contrato", reason clamped with the 160-character rule), the proposal, "Observações" in a box, and "Passo a passo" in a native `details` element (closed), whose `summary` holds the existing level-2 heading. The summary is rendered by the proposal view as before; `TriageProposal` passes the "Tipo de documento" block to it so that it stands right after the summary. Results of other types keep their layout. The notice "Esta é uma proposta para você conferir. Nada foi salvo." keeps its text and rule and moves under the reason.
 - **Timeline status.** A pure function gives the status from today's calendar day in the browser (built from the local year, month, and day, no time) and the proposal's end and deadline, with the prototype's rule. It is presentation only, shown only while the timeline shows the proposal's deadline. The 30-day window is the prototype's.
 - **One column.** Inside the panel every value takes the section's width at every panel width; container queries are kept only for the summary's type size.
-- **No numbers.** The sections lose "01" to "04" and the amber tile; the title bar holds the amber picture and the white title. The customer group keeps its `legend`, shown as the title bar.
+- **No numbers.** The sections lose "01" to "04" and the amber tile. The customer group keeps its `legend`, shown as the title.
 - **Dialog.** `ModalDialog` is shared and not changed. Its frame (amber top line, radius, white surface, overlay shadow) and the amber picture before the title come from one rule in the `proposal-` block of `globals.css`, scoped with `dialog:has([data-proposal-dialog])`, using tokens only.
-- **Confirmation.** Each of the three values stands in its own translucent box with the label above the value; a space keeps the text "Número do contrato: CF-2025-019" whole for assistive technology and the existing tests.
+- **Confirmation.** Each of the three values stands in its own box with the label above the value; a space keeps the text "Número do contrato: CF-2025-019" whole for assistive technology and the existing tests.
 
-- **Marks beside labels.** The marks float at the top right of each card; a label that does not fit beside them moves under them whole (`width: max-content`, `max-width: 100%`, its own formatting context). This keeps each seller term followed by its definition, which the prototype's wrapping row would split.
+- **Mark beside labels.** "Alterado" floats at the top right of its card; a label that does not fit beside it moves under it whole (`width: max-content`, `max-width: 100%`, its own formatting context).
 - **Status read.** The timeline drawing and labels stay hidden from assistive technology; the status chip under them is read, since nothing else shows it.
 - **Kept texts with no place in the prototype.** "Esta é uma proposta para você conferir. Nada foi salvo." stands under the reason; "Salvando o contrato…" stays visible above the save button; the notes keep the heading "Observações".
 
 Rejected: adding the prototype's fonts (the task forbids fonts); changing `ModalDialog` (shared); a status from the contracts feature (modules do not import each other, and the list's rule is the server's).
+
+### D21: Final visual decisions (2026-12-07)
+
+Given by the owner after the merge with `develop`; where they differ from D16 and D18 to D20, these apply.
+
+- **One sans font** in the whole proposal, inputs and timeline dates included; digits use `tabular-nums`. No fixed-width font.
+- **Flat surfaces.** The summary is one solid color of the institutional surface with a 1 px border, with no stripes, texture, gradient, glow, or inner highlight. The headers of the sections and of the saved card are flat: portal navy with white title and picture in the light theme, a `#202e46` strip with a bottom border and an amber picture in the dark one. Cards and the summary keep the 14 px radius, with the soft raised shadow in light and the border alone in dark.
+- **Warnings.** "Avisos para conferir" is a card of the same shape: a pale header strip (`#eef2f9` light, `#202e46` dark) with a 20 px amber picture, body on the card surface, no amber fill or border.
+- **Marks.** Only "Alterado", as a colored word with no dot. The summary shows "Alterado N" only when N is above 0. Values with warnings keep a subtle tint and their warning texts.
+- **Dark theme** on `develop`'s theme tokens, which it already remaps. `proposal-` tokens remain only where the theme has no equivalent, each with a light and a dark value; the earlier dark block copied from the prototype's tokens is gone.
+- **Saved card** flat, in the same style as the sections, with its check in the header: white in light, amber in dark.
+- **Buttons.** "Salvar contrato" stays amber with navy text in both themes; "Continuar editando" uses the theme's action color.
 
 ## Decisions given by the user (2026-12-06)
 
@@ -191,7 +203,7 @@ To be confirmed in task 1.3.
 ## Risks / Trade-offs
 
 - [Animated entrance] Text is briefly transparent while the sections appear, so an automatic contrast check run mid-animation can fail. → The browser tests wait for the animations to end; reduced motion shows everything at once.
-- [Floated marks] On a narrow card, a long label wraps beside the marks. → The marks wrap onto their own lines and the label flows around them; nothing overflows at 375 px (browser test).
+- [Floated mark] On a narrow card, a long label may not fit beside "Alterado". → The label moves under it; nothing overflows at 375 px (browser test).
 
 - [Customer search copied from S2-02] Two implementations of the same search rules. → D4 follow-up; the rules are constants with a comment pointing at S2-02.
 - [`401` while editing] The session check sends the person to sign-in and the corrections are lost. → Accepted: a session that ended cannot save; the message says to sign in again. Not blocked by the unsaved-changes guard (D12).

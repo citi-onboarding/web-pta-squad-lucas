@@ -378,7 +378,10 @@ describe("successful registration", () => {
       name: "Contrato cadastrado",
     });
     await waitFor(() => expect(heading).toHaveFocus());
-    const confirmation = heading.parentElement!;
+    // The card of the saved contract, whose header strip holds the heading.
+    const confirmation = heading.closest<HTMLElement>(
+      "[data-proposal-confirmation]",
+    )!;
     expect(confirmation).toHaveTextContent("CF-2025-019");
     expect(confirmation).toHaveTextContent("Construções Ipojuca S.A.");
     expect(confirmation).toHaveTextContent("Data limite de aviso: 24/11/2026");

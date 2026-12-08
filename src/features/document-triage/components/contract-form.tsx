@@ -24,7 +24,6 @@ import {
 import {
   changedValues,
   needsAttention,
-  valueSource,
   valueState,
 } from "../lib/proposal-marks";
 import { proposalFieldLabels } from "../lib/proposal-texts";
@@ -44,8 +43,7 @@ import { CheckIcon } from "./proposal-icons";
 import {
   attentionBox,
   besideSaveBar,
-  bigMonoInput,
-  bigSansInput,
+  bigInput,
   capsLabel,
   errorBox,
   focusRing,
@@ -226,11 +224,7 @@ export function ContractForm({
 
     return (
       <div className={valueCard[state]} data-state={state}>
-        <ProposalValueMarks
-          attention={attention}
-          changed={isChanged}
-          source={valueSource(field, proposal)}
-        />
+        <ProposalValueMarks changed={isChanged} />
         {content}
       </div>
     );
@@ -305,7 +299,7 @@ export function ContractForm({
         ref={formRef}
       >
         <ProposalSection index={3} section="contract">
-          {textField("number", { className: bigMonoInput })}
+          {textField("number", { className: bigInput })}
         </ProposalSection>
         <ContractCustomerChoice
           apiClient={apiClient}
@@ -319,7 +313,6 @@ export function ContractForm({
           readOnly={isPending}
           reader={reader}
           searchRef={searchRef}
-          source={valueSource("customer", proposal)}
           staggerIndex={4}
         />
         <ProposalSection index={5} section="term">
@@ -330,16 +323,16 @@ export function ContractForm({
           {textField("startDate", {
             hint: "dd/mm/aaaa",
             inputMode: "numeric",
-            className: bigMonoInput,
+            className: bigInput,
           })}
           {textField("endDate", {
             hint: "dd/mm/aaaa",
             inputMode: "numeric",
-            className: bigMonoInput,
+            className: bigInput,
           })}
           {textField("noticeDays", {
             inputMode: "numeric",
-            className: "font-mono",
+            className: "tabular-nums",
           })}
           {card(
             "noticeDeadline",
@@ -389,7 +382,7 @@ export function ContractForm({
                 <input
                   {...control}
                   autoComplete="off"
-                  className={`${textInput} ${bigSansInput}`}
+                  className={`${textInput} ${bigInput}`}
                   inputMode="decimal"
                   name="minVolumeCents"
                   onChange={(event) => change("minVolume", event.target.value)}
@@ -429,7 +422,7 @@ export function ContractForm({
             {isPending ? (
               <span
                 aria-hidden="true"
-                className="border-foreground motion-safe:animate-proposal-spin size-4 shrink-0 rounded-full border-2 border-t-transparent"
+                className="border-proposal-on-amber motion-safe:animate-proposal-spin size-4 shrink-0 rounded-full border-2 border-t-transparent"
               />
             ) : (
               <CheckIcon />

@@ -9,12 +9,7 @@ import {
   contractTimeline,
   noticeStatus,
 } from "../lib/contract-timeline";
-import {
-  needsAttention,
-  proposalCounts,
-  valueSource,
-  valueState,
-} from "../lib/proposal-marks";
+import { needsAttention, valueState } from "../lib/proposal-marks";
 import { KEY_DAYS, PROPOSAL_SECTIONS } from "../lib/proposal-sections";
 import {
   customerOutcomeTexts,
@@ -35,16 +30,17 @@ import { WarningIcon } from "./proposal-icons";
 import { ProposalSection } from "./proposal-section";
 import {
   capsLabel,
+  cardHeader,
+  cardTitle,
   entrance,
   fieldLabel,
   keyDay,
   keyValue,
   plainValue,
+  proposalCard,
   valueCard,
-  warningBox,
 } from "./proposal-styles";
 import { ProposalSummary } from "./proposal-summary";
-import { ProposalValueMarks } from "./proposal-value-marks";
 
 const NOT_STATED = "Não informado";
 
@@ -122,7 +118,7 @@ function valueClass(field: ProposalField) {
     return keyValue;
   }
 
-  return field === "number" ? `${plainValue} font-mono` : plainValue;
+  return field === "number" ? `${plainValue} tabular-nums` : plainValue;
 }
 
 function labelClass(field: ProposalField) {
@@ -145,10 +141,6 @@ function ShownValue({
 
   return (
     <div className={valueCard[state]} data-state={state}>
-      <ProposalValueMarks
-        attention={attention}
-        source={valueSource(field, proposal)}
-      />
       <dl>
         <dt className={`${labelClass(field)} mb-1.5`}>
           {proposalFieldLabels[field]}
@@ -183,7 +175,8 @@ function ShownSections({ proposal }: { proposal: ContractProposal }) {
   ));
 }
 
-// ".wbox": the warnings of the proposal, beside an amber picture.
+// ".wbox": the warnings of the proposal, on a card like the sections, under a
+// flat strip with an amber picture.
 function WarningSummary({
   warnings,
 }: {
@@ -193,22 +186,16 @@ function WarningSummary({
 
   return (
     <div
-      className={`${warningBox} mt-3.5 ${entrance}`}
+      className={`${proposalCard} ${entrance}`}
       style={{ "--proposal-stagger-index": 2 } as CSSProperties}
     >
-      <span
-        aria-hidden="true"
-        className="bg-proposal-amber-soft text-proposal-attention-ink rounded-proposal-control inline-flex size-8 shrink-0 items-center justify-center"
-      >
-        <WarningIcon size={18} />
-      </span>
-      <div className="min-w-0">
-        <h3
-          className="mb-1 text-[14.5px] leading-[1.3] font-extrabold"
-          id={titleId}
-        >
+      <div className={cardHeader}>
+        <WarningIcon className="text-brand-amber" size={20} />
+        <h3 className={cardTitle} id={titleId}>
           Avisos para conferir
         </h3>
+      </div>
+      <div className="text-ink-soft px-3.5 py-3 text-[13px] leading-normal">
         {warnings.length === 0 ? (
           <p>Nenhum aviso para conferir.</p>
         ) : (
@@ -220,7 +207,9 @@ function WarningSummary({
               <li key={index}>
                 {field ? (
                   <>
-                    <strong>{proposalFieldLabels[field]}:</strong>{" "}
+                    <strong className="text-text-primary">
+                      {proposalFieldLabels[field]}:
+                    </strong>{" "}
                   </>
                 ) : null}
                 {warningTexts[code]}
@@ -257,7 +246,7 @@ export function ContractProposalView({
   const warnings = <WarningSummary warnings={proposal.warnings} />;
 
   return (
-    <section aria-labelledby={headingId} className="min-w-0">
+    <section aria-labelledby={headingId} className="text-text-primary min-w-0">
       {registration ? (
         <ContractForm
           {...registration}
@@ -265,12 +254,11 @@ export function ContractProposalView({
           summary={(values, changed) => (
             <>
               <ProposalSummary
-                counts={proposalCounts(proposal, changed)}
+                changedCount={changed.length}
                 customer={values.customer}
                 headingId={headingId}
                 isReadOnly={false}
                 number={values.number.trim() ? values.number : NOT_STATED}
-                showsChanged={changed.length > 0}
                 showsCheckNote={!mayBeStored}
               />
               {documentType}
@@ -281,12 +269,11 @@ export function ContractProposalView({
       ) : (
         <>
           <ProposalSummary
-            counts={proposalCounts(proposal, [])}
+            changedCount={0}
             customer={confirmedCustomer(proposal.proposed.customer)}
             headingId={headingId}
             isReadOnly
             number={proposal.proposed.number ?? NOT_STATED}
-            showsChanged={false}
             showsCheckNote={!mayBeStored}
           />
           {documentType}

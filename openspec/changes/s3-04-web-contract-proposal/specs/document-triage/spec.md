@@ -422,7 +422,7 @@ When a manager has changed any value of the form or the chosen customer from wha
 
 ### Requirement: Contract proposal usable by keyboard, screen readers, and small screens
 
-Every field of the manager's form SHALL have a visible label that is its accessible name; its hint, document texts, warnings, and error SHALL be part of its accessible description. The whole flow, including choosing and searching the customer, saving, the confirmation, and the unsaved-changes dialog, SHALL be operable by keyboard with visible focus: a 2 px outline in the text color, and in amber on the dark surfaces of the summary and the confirmation. The page SHALL have no horizontal page scroll and no automatically detectable WCAG 2.1 A or AA violation at 375 px and at 1040 px wide, for the manager's form, the seller's proposal, the form with errors, the confirmation, and the dialog. At 1040 px the proposal SHALL be beside the document; at 375 px, below it, as defined by "Review workspace". The content of the shown PDF is outside this check.
+Every field of the manager's form SHALL have a visible label that is its accessible name; its hint, document texts, warnings, and error SHALL be part of its accessible description. The whole flow, including choosing and searching the customer, saving, the confirmation, and the unsaved-changes dialog, SHALL be operable by keyboard with visible focus: a 2 px outline in the focus color of the theme (the text color in the light theme, amber in the dark one), and in amber on the header of the confirmation. The page SHALL have no horizontal page scroll and no automatically detectable WCAG 2.1 A or AA violation at 375 px and at 1040 px wide, for the manager's form, the seller's proposal, the form with errors, the confirmation, and the dialog. At 1040 px the proposal SHALL be beside the document; at 375 px, below it, as defined by "Review workspace". The content of the shown PDF is outside this check.
 
 #### Scenario: Keyboard only
 
@@ -441,21 +441,14 @@ Every field of the manager's form SHALL have a visible label that is its accessi
 
 ### Requirement: Contract proposal summary
 
-The contract proposal SHALL start with a summary that shows, under the heading "Proposta de cadastro do contrato", the contract number in large fixed-width type and, below it, the name of the chosen customer followed by a line with its ERP code and formatted CNPJ ("código C0093 · CNPJ 39.098.671/0001-72"). For a manager the summary SHALL follow the form: the number as typed (or "Não informado" when the field is blank) and the customer chosen at that moment. For a seller it SHALL show the proposed number and the confirmed customer. When no customer is chosen or confirmed, no customer name SHALL be shown. The summary SHALL hold the notices "Confira os valores. Nada foi salvo." and "Somente o gerente comercial pode cadastrar este contrato." under the rules already defined for them, each after a decorative mark (a dot, and a lock for the seller's notice), and SHALL count the values of the proposal as a list:
-
-- "Do documento" followed by the number of values taken from the document;
-- "Calculado" followed by the number of values calculated from other values;
-- "Atenção" followed by the number of values that need attention;
-- for a manager, once any value or the customer differs from the proposal, "Alterado" followed by the number of changed values.
-
-The ten values counted are those of "Contract proposal values". A value is calculated when it is the notice deadline, the start taken from the signing date (warning `start_date_from_signing`), or the end computed from a term (warning `end_date_from_term`). A value is taken from the document when it is not calculated and the document supplied it: a proposed value that is not `null`, a confirmed customer, automatic renewal when the document has a renewal clause, and the amendment flag. Any other value is counted in neither group. A value needs attention when a warning names it, or, for the customer, when the outcome is not `confirmed`. A bar SHALL show the share of each group; it SHALL be decorative and hidden from assistive technology.
+The contract proposal SHALL start with a summary that shows, under the heading "Proposta de cadastro do contrato", the contract number in large type and, below it, the name of the chosen customer followed by a line with its ERP code and formatted CNPJ ("código C0093 · CNPJ 39.098.671/0001-72"). For a manager the summary SHALL follow the form: the number as typed (or "Não informado" when the field is blank) and the customer chosen at that moment. For a seller it SHALL show the proposed number and the confirmed customer. When no customer is chosen or confirmed, no customer name SHALL be shown. The summary SHALL hold the notices "Confira os valores. Nada foi salvo." and "Somente o gerente comercial pode cadastrar este contrato." under the rules already defined for them, each after a decorative picture (a dot, and a lock for the seller's notice). For a manager, once any value or the customer differs from the proposal, the summary SHALL also show "Alterado" followed by the number of changed values; with nothing changed it SHALL show no count. The summary SHALL be a flat surface of one color, with no pattern or shading.
 
 For a contract result, the summary SHALL be the first part of the result, before "Tipo de documento" (see "Classification result").
 
 #### Scenario: Ipojuca summary
 
 - **WHEN** the Ipojuca proposal is shown
-- **THEN** the summary shows "CF-2025-019", "Construções Ipojuca S.A.", "código C0093 · CNPJ 39.098.671/0001-72", "Do documento 7", "Calculado 3", and "Atenção 2", and no "Alterado" count
+- **THEN** the summary shows "CF-2025-019", "Construções Ipojuca S.A.", "código C0093 · CNPJ 39.098.671/0001-72", and no count
 
 #### Scenario: Seller's notice in the summary
 
@@ -465,7 +458,7 @@ For a contract result, the summary SHALL be the first part of the result, before
 #### Scenario: Customer to choose
 
 - **WHEN** the proposal's customer is `needs_choice` and nothing is chosen
-- **THEN** the summary shows no customer name and the customer is counted as needing attention
+- **THEN** the summary shows no customer name
 
 #### Scenario: Changed values counted
 
@@ -474,12 +467,12 @@ For a contract result, the summary SHALL be the first part of the result, before
 
 ### Requirement: Marks of each value
 
-Each value of the proposal, for a seller and for a manager, SHALL carry the visible marks of its source and state: "Do documento" or "Calculado" as defined by "Contract proposal summary" (no source mark otherwise), "Atenção" when it needs attention, and, for a manager, "Alterado" when it differs from the proposal. Each mark SHALL be a small decorative dot followed by its word, with no outline and no fill; "Do documento" SHALL be quieter than the other marks. A value that needs attention SHALL be shown on a card tinted in the cool check tone, never in amber; a value with a check or registration message SHALL be shown in the error state; a changed value in the changed state. The marks SHALL NOT change the value's label, accessible name, or accessible description.
+For a manager, a value that differs from the proposal SHALL carry the visible mark "Alterado": the word alone in the changed color, with no dot, outline, or fill. No other mark SHALL be shown on any value, for a manager or a seller. A value needs attention when a warning names it, or, for the customer, when the outcome is not `confirmed`; it SHALL be shown on a card with a subtle tint that follows the theme, never in amber, with its warning texts. A value with a check or registration message SHALL be shown in the error state; a changed value in the changed state. The mark SHALL NOT change the value's label, accessible name, or accessible description.
 
-#### Scenario: Marks of the Ipojuca values
+#### Scenario: Values of the Ipojuca proposal
 
 - **WHEN** the Ipojuca proposal is shown
-- **THEN** "Início da vigência", "Fim da vigência", and "Data limite de aviso" are marked "Calculado", the start and end are marked "Atenção" on a tinted card, and "Número do contrato" is marked "Do documento"
+- **THEN** no value carries a mark, and "Início da vigência" and "Fim da vigência" are on tinted cards with their warnings
 
 #### Scenario: Changed value
 
@@ -493,7 +486,7 @@ Each value of the proposal, for a seller and for a manager, SHALL carry the visi
 
 ### Requirement: Proposal sections
 
-The values SHALL be grouped, in form order, into four sections, each a card with a title bar holding a decorative picture and its title, and no number: "Dados do contrato" (number), "Cliente" (customer), "Vigência e prazos" (start, end, notice days, notice deadline, automatic renewal, amendment flag), and "Pagamento e volume" (payment terms and minimum monthly volume). Inside a section the values SHALL stand in one column at every width, and no word SHALL be broken in the middle. The customer group of the manager's form SHALL keep the accessible name "Cliente". The warnings list "Avisos para conferir" SHALL stand between the summary and the sections. The contract number, the dates, the notice deadline, and the minimum monthly volume SHALL be shown in large type, the number, the dates, and the deadline in fixed-width digits ("Calculada ao salvar." included). Each document text SHALL follow a decorative document picture.
+The values SHALL be grouped, in form order, into four sections, each a card with a flat header strip holding a decorative picture and its title, and no number: "Dados do contrato" (number), "Cliente" (customer), "Vigência e prazos" (start, end, notice days, notice deadline, automatic renewal, amendment flag), and "Pagamento e volume" (payment terms and minimum monthly volume). Inside a section the values SHALL stand in one column at every width, and no word SHALL be broken in the middle. The customer group of the manager's form SHALL keep the accessible name "Cliente". The warnings list "Avisos para conferir" SHALL stand between the summary and the sections, on a card of the same style as the sections, with no amber fill or outline. The contract number, the dates, the notice deadline, and the minimum monthly volume SHALL be shown in large type, in the one sans font of the portal, with digits of equal width ("Calculada ao salvar." included). No part of the proposal SHALL use a fixed-width font. The proposal SHALL follow the light or dark appearance of the portal. Each document text SHALL follow a decorative document picture.
 
 #### Scenario: Sections in order
 
@@ -547,7 +540,7 @@ While the timeline shows the notice deadline, a status SHALL be shown under it, 
 
 ### Requirement: Save action and outcomes on screen
 
-"Salvar contrato" SHALL stay visible at the bottom of the window while the manager's form is on screen, without covering the focused control: an amber button with a check picture, aligned to the right, with no bar across the panel; while saving it SHALL look unavailable and show the waiting pointer. A message shown above "Salvar contrato" SHALL be shown as an error notice, except the message for a `201` with a body outside the contract, which SHALL be shown as an attention notice, because the contract may have been saved. The confirmation "Contrato cadastrado" SHALL keep its texts, link, and focus.
+"Salvar contrato" SHALL stay visible at the bottom of the window while the manager's form is on screen, without covering the focused control: an amber button with a check picture, aligned to the right, with no bar across the panel; while saving it SHALL look unavailable and show the waiting pointer. A message shown above "Salvar contrato" SHALL be shown as an error notice, except the message for a `201` with a body outside the contract, which SHALL be shown as an attention notice, because the contract may have been saved. The confirmation "Contrato cadastrado" SHALL keep its texts, link, and focus, on a flat card of the same style as the sections.
 
 #### Scenario: Incomplete answer
 
@@ -566,7 +559,7 @@ While the timeline shows the notice deadline, a status SHALL be shown under it, 
 
 ### Requirement: Motion of the contract proposal
 
-After a triage result with a proposal arrives, the summary and the sections SHALL appear one after another; the summary bar, the timeline, the "Alterado" mark, the confirmation, and the dialog MAY also move. When the person's system asks for reduced motion, nothing of the contract proposal SHALL move: every element SHALL be shown at once in its final state.
+After a triage result with a proposal arrives, the summary and the sections SHALL appear one after another; the timeline, the "Alterado" mark and count, the confirmation, and the dialog MAY also move. When the person's system asks for reduced motion, nothing of the contract proposal SHALL move: every element SHALL be shown at once in its final state.
 
 #### Scenario: Reduced motion
 

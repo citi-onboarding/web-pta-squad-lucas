@@ -252,9 +252,9 @@ function ContractResult({
         }
       />
 
-      {/* ".pts": the notes, in a white box with amber markers. */}
+      {/* ".pts": the notes, on the card surface with amber markers. */}
       <section
-        className={`border-line shadow-proposal-card rounded-proposal-card mt-3.5 border bg-white px-[18px] pt-4 pb-[18px] ${entrance}`}
+        className={`border-line bg-surface-card rounded-proposal-card mt-3.5 border px-[18px] pt-4 pb-[18px] shadow-(--shadow-proposal-card) ${entrance}`}
         style={{ "--proposal-stagger-index": 7 } as CSSProperties}
       >
         <h2 className={smallTitle}>Observações</h2>
@@ -271,7 +271,7 @@ function ContractResult({
 
       {/* "details.steps": the steps, folded. */}
       <details
-        className={`border-line rounded-proposal-card mt-3.5 border bg-white ${entrance}`}
+        className={`border-line bg-surface-card text-text-primary rounded-proposal-card mt-3.5 border ${entrance}`}
         style={{ "--proposal-stagger-index": 8 } as CSSProperties}
       >
         <summary

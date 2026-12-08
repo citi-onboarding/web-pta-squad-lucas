@@ -225,11 +225,12 @@ async function tabTo(page: Page, target: Locator, key = "Tab") {
   throw new Error(`${key} did not reach ${String(target)}.`);
 }
 
-// The brand amber of the outline on the navy surfaces.
+// The brand amber of the save button and the timeline tick.
 const AMBER = "rgb(244, 165, 36)";
 
-// The focused control has the 2 px outline in the text color, or in amber on
-// the navy of the confirmation (design D16).
+// The focused control has the 2 px outline in the focus color of the theme,
+// which is the text color in the light theme, or in amber on the navy bar of
+// the saved contract (design D16).
 async function expectVisibleFocus(target: Locator, onNavy = false) {
   await expect(target).toBeFocused();
   const text = await target
@@ -357,7 +358,7 @@ test("registers a contract with the keyboard only", async ({ page }) => {
   ]);
   const link = page.getByRole("link", { name: "Ver em Contratos e avisos" });
   await tabTo(page, link);
-  await expectVisibleFocus(link, true);
+  await expectVisibleFocus(link);
 });
 
 test("operates the unsaved-changes dialog with the keyboard", async ({
@@ -586,20 +587,99 @@ test("shows the whole long texts without overflow at 375 px", async ({
   await expectAccessible(page);
 });
 
-// Second visual round (design D20): the prototype's computed styles.
-test("draws the marks as a dot and a word, with no outline or fill", async ({
+// Visual adjustments: "Alterado" is the only mark, a colored word with no dot,
+// outline, or fill, and the proposal uses one sans font.
+test("draws Alterado as a word, with no dot, outline, or fill", async ({
   page,
 }) => {
   await mockApi(page);
   await triage(page);
   await settle(page);
 
+  await expect(section(page).locator("[data-mark]")).toHaveCount(0);
+  await field(page, "Aviso prévio (dias)").fill("20");
+  await settle(page);
+
   const marks = section(page).locator("[data-mark]");
-  expect(await marks.count()).toBeGreaterThan(0);
-  for (const mark of await marks.all()) {
-    await expect(mark).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
-    await expect(mark).toHaveCSS("border-top-width", "0px");
-  }
+  await expect(marks).toHaveCount(1);
+  await expect(marks).toHaveText("Alterado");
+  await expect(marks).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  await expect(marks).toHaveCSS("border-top-width", "0px");
+  await expect(marks.locator("*")).toHaveCount(0);
+  await expect(section(page)).not.toContainText(
+    /Do documento|Calculado|Atenção/,
+  );
+});
+
+for (const { theme, bar } of [
+  { theme: "light", bar: "rgb(11, 22, 51)" },
+  { theme: "dark", bar: "rgb(32, 46, 70)" },
+]) {
+  test(`opens each section with a flat bar on a rounded card in the ${theme} theme`, async ({
+    page,
+  }) => {
+    await page.addInitScript(
+      (value) => localStorage.setItem("distrilux.theme", value),
+      theme,
+    );
+    await mockApi(page);
+    await triage(page);
+    await settle(page);
+
+    const card = section(page).locator('[data-proposal-section="contract"]');
+    const header = card.locator("> div").first();
+    await expect(header).toHaveCSS("background-color", bar);
+    await expect(header).toHaveCSS("background-image", "none");
+    await expect(card).toHaveCSS("border-top-left-radius", "14px");
+    if (theme === "light") {
+      await expect(header.getByRole("heading")).toHaveCSS(
+        "color",
+        "rgb(255, 255, 255)",
+      );
+      await expect(card).not.toHaveCSS("box-shadow", "none");
+    }
+
+    // The ring of a changed value follows the theme.
+    await field(page, "Aviso prévio (dias)").fill("20");
+    await settle(page);
+    await expect(section(page).locator('[data-state="changed"]')).toHaveCSS(
+      "box-shadow",
+      theme === "light" ? /rgb\(221, 243, 241\)/ : /rgb\(27, 58, 66\)/,
+    );
+  });
+}
+
+test("shows the proposal in one sans font", async ({ page }) => {
+  await mockApi(page);
+  await triage(page);
+  await settle(page);
+
+  const fonts = await section(page).evaluate((root) => [
+    ...new Set(
+      [root, ...root.querySelectorAll("*")].map(
+        (node) => getComputedStyle(node).fontFamily,
+      ),
+    ),
+  ]);
+  expect(fonts.filter((font) => /mono|consolas/i.test(font))).toEqual([]);
+});
+
+test("shows the manager's form in the dark theme without violation", async ({
+  page,
+}) => {
+  await page.addInitScript(() =>
+    localStorage.setItem("distrilux.theme", "dark"),
+  );
+  await mockApi(page);
+  await triage(page);
+  await page.getByRole("searchbox", { name: SEARCH }).fill("Pesquisado");
+  await expect(radio(page, "Pesquisado Sete")).toBeVisible();
+  await expectAccessible(page);
+
+  await field(page, "Número do contrato").fill("");
+  await save(page).click();
+  await expect(page.getByText("Informe o número do contrato.")).toBeVisible();
+  await expectAccessible(page);
 });
 
 test("marks the notice deadline with an amber tick", async ({ page }) => {

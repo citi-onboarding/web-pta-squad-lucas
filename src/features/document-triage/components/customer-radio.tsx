@@ -24,7 +24,7 @@ export function CustomerRadio({
   children,
 }: CustomerRadioProps) {
   return (
-    <label className="border-line has-checked:border-highlight-line has-checked:bg-highlight hover:border-proposal-border-input rounded-proposal-control mt-2 flex min-w-0 cursor-pointer items-start gap-2.5 border bg-white px-[11px] py-[9px] text-sm motion-safe:transition-colors motion-safe:duration-(--proposal-duration-quick)">
+    <label className="border-line has-checked:border-highlight-line has-checked:bg-highlight hover:border-proposal-border-input rounded-proposal-control bg-surface-card mt-2 flex min-w-0 cursor-pointer items-start gap-2.5 border px-[11px] py-[9px] text-sm motion-safe:transition-colors motion-safe:duration-(--proposal-duration-quick)">
       <input
         aria-invalid={invalid || undefined}
         checked={checked}
@@ -34,7 +34,7 @@ export function CustomerRadio({
         type="radio"
       />
       <span className="min-w-0 [overflow-wrap:anywhere]">
-        <CustomerDetails customer={customer} monoDigits />
+        <CustomerDetails customer={customer} tabularDigits />
         {children}
       </span>
     </label>

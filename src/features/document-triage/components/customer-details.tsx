@@ -2,15 +2,15 @@ import { formatCnpj } from "../lib/format-cnpj";
 import type { TriageCustomer } from "../types/customer-decision";
 
 // A customer's name, ERP code, and formatted CNPJ, as received. The contract
-// proposal shows the code and the CNPJ in fixed-width digits.
+// proposal lines up the digits of the code and the CNPJ.
 export function CustomerDetails({
   customer,
-  monoDigits = false,
+  tabularDigits = false,
 }: {
   customer: TriageCustomer;
-  monoDigits?: boolean;
+  tabularDigits?: boolean;
 }) {
-  if (!monoDigits) {
+  if (!tabularDigits) {
     return (
       <>
         <strong>{customer.name}</strong> · código {customer.erpId} · CNPJ{" "}
@@ -22,10 +22,8 @@ export function CustomerDetails({
   return (
     <>
       <strong>{customer.name}</strong> · código{" "}
-      <span className="font-mono tabular-nums">{customer.erpId}</span> · CNPJ{" "}
-      <span className="font-mono tabular-nums">
-        {formatCnpj(customer.cnpj)}
-      </span>
+      <span className="tabular-nums">{customer.erpId}</span> · CNPJ{" "}
+      <span className="tabular-nums">{formatCnpj(customer.cnpj)}</span>
     </>
   );
 }

@@ -266,66 +266,67 @@ body {
 }
 
 /*
- * Contract proposal of the triage result (S3-04, design D19). Only what the
- * existing tokens lack; colors keep WCAG AA on the surfaces they are used on.
+ * Contract proposal of the triage result (S3-04, design D19). It is built on
+ * the theme tokens above, which the dark theme remaps; these are only what the
+ * theme lacks, each with its light value here and its dark value below. Colors
+ * keep WCAG AA on the surfaces they are used on, in both themes.
  */
 @theme {
-  --color-proposal-navy-deep: #18295c;
+  /* The pale strip over the warnings. */
+  --color-proposal-header: #eef2f9;
+  /* The bar over a section and the saved contract: flat navy when light. */
+  --color-proposal-bar: var(--color-brand-navy);
+  --color-proposal-bar-line: var(--color-brand-navy);
+  --color-proposal-bar-text: #fff;
+  --color-proposal-bar-icon: #fff;
+  /* The text of controls and values that stand on their own surfaces. */
+  --color-proposal-ink: var(--foreground);
   --color-proposal-surface-card: #f8fafd;
+  --color-proposal-node-ring: #fff;
+  /* The edge of the summary, which is flat on the institutional surface. */
+  --color-proposal-banner-line: #15213c;
   --color-proposal-surface-inset: #f4f6fb;
-  --color-proposal-link: #2456c4;
+  --color-proposal-input: #fff;
   --color-proposal-border-input: #6b7488;
+  --color-proposal-link: #2456c4;
   --color-proposal-inverse-line: rgb(255 255 255 / 0.18);
-  --color-proposal-document-mark: #3b73e0;
-  --color-proposal-calculated: #5b3fc4;
-  --color-proposal-calculated-mark: #7c5ce6;
+  /* Navy text on the amber save button and badge, in both themes. */
+  --color-proposal-on-amber: #0b1633;
   --color-proposal-attention-ink: #8a4b00;
   --color-proposal-attention-soft: #fff1d6;
   --color-proposal-attention-line: #f4c76f;
   --color-proposal-changed: #0f6466;
   --color-proposal-changed-soft: #ddf3f1;
   --color-proposal-changed-on-navy: #6fd6c9;
+  --color-proposal-error: #b42318;
+  --color-proposal-error-soft: #fdecea;
   --color-proposal-error-line: #f3c4bf;
   --color-proposal-check-tint: #f3f6fd;
   --color-proposal-check-line: #c3d1ef;
-  --radius-proposal-card: 10px;
-  --radius-proposal-control: 8px;
-  --radius-proposal-tag: 6px;
-  --shadow-proposal-card: 0 1px 2px rgb(11 22 51 / 0.06);
-  --shadow-proposal-raised:
-    0 2px 4px rgb(11 22 51 / 0.05), 0 8px 22px rgb(11 22 51 / 0.08);
-  --ease-proposal-emphasized: cubic-bezier(0.16, 1, 0.3, 1);
-  --ease-proposal-pop: cubic-bezier(0.2, 1.5, 0.4, 1);
-  /* Second visual round (design D20): the prototype's own values. */
-  --color-proposal-amber-soft: #ffe2a6;
-  --color-proposal-navy-bar-top: #17285a;
   --color-proposal-check-soft: #e6edfb;
   --color-proposal-success: #1f7a4d;
   --color-proposal-success-soft: #e7f5ee;
   --color-proposal-scrim: rgb(11 22 51 / 0.5);
+  --radius-proposal-card: 10px;
+  --radius-proposal-control: 8px;
+  --radius-proposal-tag: 6px;
   --radius-proposal-frame: 14px;
-  --shadow-proposal-highlight: inset 0 1px 0 rgb(255 255 255 / 0.09);
-  --shadow-proposal-banner:
-    0 2px 4px rgb(11 22 51 / 0.05), 0 8px 22px rgb(11 22 51 / 0.08),
-    inset 0 1px 0 rgb(255 255 255 / 0.09);
+  --shadow-proposal-card: 0 1px 2px rgb(11 22 51 / 0.06);
+  /* The cards and the summary: raised when light, bordered only when dark. */
+  --shadow-proposal-frame:
+    0 2px 4px rgb(11 22 51 / 0.05), 0 8px 22px rgb(11 22 51 / 0.08);
+  --shadow-proposal-raised:
+    0 2px 4px rgb(11 22 51 / 0.05), 0 8px 22px rgb(11 22 51 / 0.08);
   --shadow-proposal-overlay:
     0 14px 36px rgb(11 22 51 / 0.22), 0 3px 8px rgb(11 22 51 / 0.1);
   --shadow-proposal-changed-ring: 0 0 0 3px #ddf3f1;
   --shadow-proposal-error-ring: 0 0 0 3px #fdecea;
   --shadow-proposal-tick-halo: 0 0 0 2px #f4f6fb;
+  --ease-proposal-emphasized: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-proposal-pop: cubic-bezier(0.2, 1.5, 0.4, 1);
 }
 
 :root {
-  --proposal-texture-hairline: repeating-linear-gradient(
-    135deg,
-    rgb(255 255 255 / 0.035) 0 1px,
-    transparent 1px 9px
-  );
-  --proposal-glow-amber: radial-gradient(
-    90% 140% at 100% 0%,
-    rgb(244 165 36 / 0.18),
-    transparent 55%
-  );
   --proposal-duration-enter: 320ms;
   --proposal-duration-quick: 200ms;
   --proposal-stagger-step: 70ms;
@@ -338,8 +339,6 @@ body {
     calc(var(--proposal-stagger-index, 0) * var(--proposal-stagger-step)) both;
   --animate-proposal-spin: proposal-spin 0.8s linear infinite;
   --animate-proposal-ring: proposal-ring 900ms ease-out 300ms 2;
-  --animate-proposal-segment: proposal-grow 700ms
-    var(--ease-proposal-emphasized) 250ms both;
   --animate-proposal-track: proposal-grow 800ms var(--ease-proposal-emphasized)
     300ms both;
   --animate-proposal-node: proposal-pop 300ms var(--ease-proposal-pop) 650ms
@@ -407,45 +406,46 @@ body {
 }
 
 /*
- * Dark appearance of the proposal tokens, with the "Dark mode" column of the
- * prototype's Tokens.html, on the frame's own dark theme (ADR-0007).
+ * Dark values of the proposal's own tokens, on the frame's dark theme
+ * (ADR-0007): the surfaces and lines of its dashboard, and the status colors.
  */
 :root[data-theme="dark"] .shell {
-  --color-proposal-navy-deep: #1a2752;
-  --color-proposal-surface-card: #111c3b;
-  --color-proposal-surface-inset: #0f1936;
-  --color-proposal-link: #8fb4ff;
-  --color-proposal-border-input: #7d88a8;
-  --color-proposal-document-mark: #5b8ef0;
-  --color-proposal-calculated: #c4b5fd;
-  --color-proposal-calculated-mark: #9b82f0;
-  --color-proposal-attention-ink: #ffc56b;
-  --color-proposal-attention-soft: rgb(244 165 36 / 0.16);
-  --color-proposal-attention-line: rgb(244 165 36 / 0.45);
-  --color-proposal-changed: #2fb3a6;
-  --color-proposal-changed-soft: rgb(47 179 166 / 0.22);
-  --color-proposal-error-line: rgb(249 112 102 / 0.4);
-  --color-proposal-check-tint: #121d3f;
-  --color-proposal-check-line: #2f3f72;
-  --color-proposal-check-soft: #1a2650;
-  --color-proposal-amber-soft: rgb(244 165 36 / 0.22);
-  --color-proposal-navy-bar-top: #1d2d5c;
-  --color-proposal-success: #5fd39a;
-  --color-proposal-success-soft: rgb(95 211 154 / 0.16);
+  --color-proposal-header: #202e46;
+  --color-proposal-bar: #202e46;
+  --color-proposal-bar-line: #30405b;
+  --color-proposal-bar-text: #edf2fb;
+  --color-proposal-bar-icon: #f4a524;
+  --color-proposal-ink: #edf2fb;
+  --color-proposal-surface-card: #19253b;
+  --color-proposal-node-ring: #141f35;
+  --color-proposal-banner-line: #30405b;
+  --color-proposal-surface-inset: #141f35;
+  --color-proposal-input: #141f35;
+  --color-proposal-border-input: #7585a4;
+  --color-proposal-link: #8db4ff;
+  --color-proposal-attention-ink: #f5b446;
+  --color-proposal-attention-soft: #33301f;
+  --color-proposal-attention-line: #6b5a2c;
+  --color-proposal-changed: #5fd6c9;
+  --color-proposal-changed-soft: #1b3a42;
+  --color-proposal-changed-on-navy: #5fd6c9;
+  --color-proposal-error: #ff9a90;
+  --color-proposal-error-soft: #3b1a1a;
+  --color-proposal-error-line: #7a3a36;
+  --color-proposal-check-tint: #1d2b45;
+  --color-proposal-check-line: #3a4d72;
+  --color-proposal-check-soft: #24344f;
+  --color-proposal-success: #62d69b;
+  --color-proposal-success-soft: #173326;
   --color-proposal-scrim: rgb(0 0 0 / 0.6);
-  --shadow-proposal-card: none;
-  --shadow-proposal-raised: 0 0 0 1px #22305c;
-  --shadow-proposal-banner:
-    0 0 0 1px #22305c, inset 0 1px 0 rgb(255 255 255 / 0.09);
-  --shadow-proposal-overlay: 0 14px 36px rgb(0 0 0 / 0.5);
-  --shadow-proposal-changed-ring: 0 0 0 3px rgb(47 179 166 / 0.22);
-  --shadow-proposal-error-ring: 0 0 0 3px rgb(249 112 102 / 0.14);
-  --shadow-proposal-tick-halo: 0 0 0 2px #0f1936;
-  --proposal-texture-hairline: repeating-linear-gradient(
-    135deg,
-    rgb(255 255 255 / 0.025) 0 1px,
-    transparent 1px 9px
-  );
+  /* An empty shadow, not "none", which cannot stand in a list of shadows. */
+  --shadow-proposal-card: 0 0 #0000;
+  --shadow-proposal-frame: 0 0 #0000;
+  --shadow-proposal-raised: 0 4px 14px rgb(0 0 0 / 0.35);
+  --shadow-proposal-overlay: 0 0 0 1px #30405b, 0 14px 36px rgb(0 0 0 / 0.5);
+  --shadow-proposal-changed-ring: 0 0 0 3px #1b3a42;
+  --shadow-proposal-error-ring: 0 0 0 3px #3b1a1a;
+  --shadow-proposal-tick-halo: 0 0 0 2px #141f35;
 }
 
 /*
@@ -473,7 +473,8 @@ dialog[open]:has([data-proposal-dialog]) {
   border: 0;
   border-top: 4px solid var(--color-brand-amber);
   border-radius: var(--radius-proposal-frame);
-  background: white;
+  background: var(--color-surface-card);
+  color: var(--color-proposal-ink);
   box-shadow: var(--shadow-proposal-overlay);
 }
 @media (prefers-reduced-motion: no-preference) {

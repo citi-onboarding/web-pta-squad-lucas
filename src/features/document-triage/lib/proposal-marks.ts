@@ -9,55 +9,8 @@ export const PROPOSAL_VALUES = Object.keys(
   proposalFieldLabels,
 ) as ProposalField[];
 
-export type ValueSource = "document" | "calculated";
-
-function hasWarning(
-  value: ProposalField,
-  proposal: ContractProposal,
-  code?: ContractProposal["warnings"][number]["code"],
-) {
-  return proposal.warnings.some(
-    (warning) =>
-      warning.field === value && (code === undefined || warning.code === code),
-  );
-}
-
-// Where a value came from: read in the document, calculated from other
-// values, or neither (missing, a customer to choose, or no renewal clause).
-export function valueSource(
-  value: ProposalField,
-  proposal: ContractProposal,
-): ValueSource | null {
-  const { proposed, asWritten } = proposal;
-
-  switch (value) {
-    case "noticeDeadline":
-      return proposed.noticeDeadline === null ? null : "calculated";
-    case "customer":
-      return proposed.customer.outcome === "confirmed" ? "document" : null;
-    case "autoRenew":
-      return asWritten.renewal === null ? null : "document";
-    case "hasAmendment":
-      return "document";
-    case "startDate":
-      if (proposed.startDate === null) {
-        return null;
-      }
-
-      return hasWarning(value, proposal, "start_date_from_signing")
-        ? "calculated"
-        : "document";
-    case "endDate":
-      if (proposed.endDate === null) {
-        return null;
-      }
-
-      return hasWarning(value, proposal, "end_date_from_term")
-        ? "calculated"
-        : "document";
-    default:
-      return proposed[value] === null ? null : "document";
-  }
+function hasWarning(value: ProposalField, proposal: ContractProposal) {
+  return proposal.warnings.some((warning) => warning.field === value);
 }
 
 // A value named by a warning, or a customer that a person must choose.
@@ -95,22 +48,6 @@ export function changedValues(
       ? initial.customer?.id !== current.customer?.id
       : initial[key] !== current[key];
   });
-}
-
-export function proposalCounts(
-  proposal: ContractProposal,
-  changed: readonly ProposalField[],
-) {
-  const sources = PROPOSAL_VALUES.map((value) => valueSource(value, proposal));
-
-  return {
-    document: sources.filter((source) => source === "document").length,
-    calculated: sources.filter((source) => source === "calculated").length,
-    attention: PROPOSAL_VALUES.filter((value) =>
-      needsAttention(value, proposal),
-    ).length,
-    changed: changed.length,
-  };
 }
 
 // The surface of a value: an error first, then a change, then a check.

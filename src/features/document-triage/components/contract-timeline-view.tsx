@@ -4,7 +4,7 @@ import type { ContractTimeline, NoticeStatus } from "../lib/contract-timeline";
 
 // ".nd": the end points of the term.
 const node =
-  "shadow-proposal-card motion-safe:animate-proposal-node absolute top-0 z-1 -ml-[9px] size-[18px] rounded-full border-[3px] border-white";
+  "shadow-(--shadow-proposal-card) motion-safe:animate-proposal-node border-proposal-node-ring absolute top-0 z-1 -ml-[9px] size-[18px] rounded-full border-[3px]";
 
 // ".tdot".
 const labelDot = "mt-[3px] size-2 shrink-0 rounded-full";
@@ -14,7 +14,8 @@ const statusTones: Record<NoticeStatus["tone"], string> = {
   ok: "text-proposal-success bg-proposal-success-soft border-current",
   attention:
     "text-proposal-attention-ink bg-proposal-attention-soft border-proposal-attention-line",
-  error: "text-danger bg-danger-soft border-proposal-error-line",
+  error:
+    "text-proposal-error bg-proposal-error-soft border-proposal-error-line",
 };
 
 // ".tx": a small capital label over its date.
@@ -36,7 +37,7 @@ function TimelineLabel({
         <span className="block font-bold tracking-[0.04em] uppercase">
           {label}
         </span>{" "}
-        <span className="text-foreground block font-mono text-[11px] leading-[1.3] font-semibold [overflow-wrap:anywhere]">
+        <span className="text-proposal-ink block text-[11px] leading-[1.3] font-semibold whitespace-nowrap tabular-nums">
           {day}
         </span>
       </span>
@@ -69,11 +70,12 @@ export function ContractTimelineView({
     >
       <div aria-hidden="true">
         <div className="relative mx-[9px] h-[18px]">
-          <span className="from-brand-navy to-proposal-changed motion-safe:animate-proposal-track absolute inset-x-0 top-[7px] h-1 origin-left rounded-full bg-linear-to-r" />
+          {/* A flat, neutral track. */}
+          <span className="bg-highlight-line motion-safe:animate-proposal-track absolute inset-x-0 top-[7px] h-1 origin-left rounded-full" />
           <span className={`${node} bg-brand-navy left-0`} />
           {deadline ? (
             <span
-              className="bg-brand-amber shadow-proposal-tick-halo motion-safe:animate-proposal-tick absolute -top-px z-1 -ml-[1.5px] h-5 w-[3px] rounded-[2px]"
+              className="bg-brand-amber motion-safe:animate-proposal-tick absolute -top-px z-1 -ml-[1.5px] h-5 w-[3px] rounded-[2px] shadow-(--shadow-proposal-tick-halo)"
               data-timeline-tick=""
               style={{ left: `${deadline.position}%` } as CSSProperties}
             />

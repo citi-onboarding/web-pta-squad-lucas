@@ -105,7 +105,7 @@ export function ContractCustomerSearch({
           ? customerSearchTexts.none
           : null}
         {error && !isFetching ? (
-          <p className="text-danger">{customerSearchTexts.failed}</p>
+          <p className="text-proposal-error">{customerSearchTexts.failed}</p>
         ) : null}
       </div>
       {error && !isFetching ? (
