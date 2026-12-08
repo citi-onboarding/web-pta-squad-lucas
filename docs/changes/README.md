@@ -30,6 +30,7 @@ to date as the change evolves.
 
 | Change ID                                                               | Title                                                                     | Status      | Related ADRs                 |
 | ----------------------------------------------------------------------- | ------------------------------------------------------------------------- | ----------- | ---------------------------- |
+| [s3-02-web-triage-order-draft](s3-02-web-triage-order-draft.md)         | Order draft review from the document triage                               | in-progress | —                            |
 | [redesign-app-shell](redesign-app-shell.md)                             | Redesigned internal frame, dark appearance and page transitions           | in-progress | ADR-0007, ADR-0008           |
 | [redesign-erp-sync-status](redesign-erp-sync-status.md)                 | ERP status in the frame header and run summary for administrators         | in-progress | —                            |
 | [redesign-commercial-dashboard](redesign-commercial-dashboard.md)       | Commercial dashboard with weekly tab, notices and pending items           | in-progress | —                            |
