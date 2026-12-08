@@ -6,24 +6,37 @@
 
 ## 2. Red — the developer writes the failing tests first
 
-- [ ] 2.1 Write unit tests for the money rule with every example of the spec and of design D5, including `null`
-- [ ] 2.2 Write unit tests for the duration, token, count, document type, and result texts
-- [ ] 2.3 Write unit tests for the response schema: a valid response, `null` fields, and each refusal of the spec (unknown result, fractional cost, date without offset, refused name of 65 characters, missing field)
-- [ ] 2.4 Write unit tests for `getAgentRuns` with MSW: path `api/v1/triage/runs`, no query string, no `Authorization` header
-- [ ] 2.5 Write unit tests for the query options: key, no retry, no automatic refresh
-- [ ] 2.6 Write render tests for the screen with MSW: indicator (number, zero, no cost, empty), table rows and columns, order received, plain-text names (markup, address, empty name), loading, `500` and retry, `400` without retry, contract failure, `401`, `403`, and table semantics
-- [ ] 2.7 Write app tests: `ADMIN` menu order and destination, the entry absent for `SELLER`, `MANAGER`, and `FINANCE`, their no-access page without a request, and no session sent to sign-in without a request
-- [ ] 2.8 Write the Playwright test with axe for `/execucoes-do-agente` (stubbed endpoint): runs, empty history, and failure, on a wide and a narrow viewport
-- [ ] 2.9 Run the new tests and record that they fail for the expected reason
-- [ ] 2.10 STOP: explain the Green phase in Portuguese and wait for confirmation
+- [x] 2.1 Write unit tests for the money rule with every example of the spec and of design D5, including `null`
+- [x] 2.2 Write unit tests for the texts: duration, the two token lines and the one-line card form ("3.700 entrada · 450 saída"), the date and time lines, the count note (0, 1, 12, and 50 runs), the document types, and the seven result labels with their tones (`neutral`, `warning`, `danger`)
+- [x] 2.3 Write unit tests for the completed count: some completed ("2 de 8"), none ("0 de 3"), all ("3 de 3"), empty ("0 de 0"), and 50 runs ("47 de 50")
+- [x] 2.4 Write unit tests for the response schema: a valid response, `null` fields, and each refusal of the spec (unknown result, fractional cost, date without offset, refused name of 65 characters, missing field)
+- [x] 2.5 Write unit tests for `getAgentRuns` with MSW: path `api/v1/triage/runs`, no query string, no `Authorization` header
+- [x] 2.6 Write unit tests for the query options: key, no retry, no automatic refresh
+- [x] 2.7 Write unit tests for the additive shared changes, leaving the existing tests of the three- and four-item layouts untouched: the two-item `MetricGroup` layout (two terms with their descriptions, no icon when none is given, the note not clamped), `MetricGroupSkeleton` with two cells, and the `SectionHeader` aside exposed as a status only when asked
+- [x] 2.8 Write render tests for the indicators with MSW: cost, zero, `null`, empty, some, none, and all completed, 50 runs, and the two indicators independent of each other
+- [x] 2.9 Write render tests for the history with MSW: the eight column headers in order, the two-line cells (date over time, input over output tokens), the `data-tone` of each result and no dot or icon in the result cell, the tool lists (one name per line, repeats kept, "Nenhuma"), "—" for an unknown document and a `null` cost, plain-text names (markup, address, empty name), the order received, and the card content in the order of the spec with each value next to its column name
+- [x] 2.10 Write render tests for the states with MSW: loading (placeholders and "Carregando execuções…" as a status in the header, no value or count), `500` and retry (no indicators, no count, centered failure), `400` without retry, contract failure, `401`, `403` (the existing no-access text, no indicators, no history, no retry), the empty history (texts of the spec, "0 execuções registradas."), focus on the state, and the table semantics
+- [x] 2.11 Write app tests: `ADMIN` menu order and destination, the entry absent for `SELLER`, `MANAGER`, and `FINANCE`, their existing no-access page without a request, and no session sent to sign-in without a request
+- [x] 2.12 Write the Playwright tests for `/execucoes-do-agente` with a stubbed endpoint, in the light and the dark theme: axe with runs, empty history, and failure at 1280, 1024, and 390 px; no horizontal overflow (`scrollWidth <= clientWidth` for the document, the work area, and the history container) at the same widths, with a 64-character refused name without spaces; the table at 1280 px with the menu expanded and the cards at 1024 and 390 px; the two indicators stacked at 390 px; the contrast of every `[data-tone="warning"]` and `[data-tone="danger"]` label against its background computed at 4.5:1 or more; the "Tentar novamente" button at least 44 px high
+- [x] 2.13 Write the Playwright test for a classic scrollbar in its own file, with `test.use({ launchOptions: { ignoreDefaultArgs: ["--hide-scrollbars"] } })` (Playwright starts headless Chromium with that flag, which makes every scrollbar 0 px wide): at 1280 by 800 px with the menu expanded, add the style `.shell-content { overflow-y: scroll } .shell-content::-webkit-scrollbar { width: 17px }`, assert first that the work area's `offsetWidth - clientWidth` is 17, and then, in the light and the dark theme, that the table role is present, that the eight column headers are visible side by side on one line (the role is also present in the card layout), and that `scrollWidth <= clientWidth` for the document, the work area, and the history container
+- [x] 2.14 Run the new tests and record that they fail for the expected reason (2026-12-08: the nine feature test files fail on the missing modules, and their 148 tests also fail one by one against throwaway empty stubs kept outside the repository; the application, shared, and Playwright tests fail on the missing route, menu entry, elements, or props; the guards of the unchanged shared layouts pass)
+- [ ] 2.15 STOP: explain the Green phase 3A in Portuguese and wait for confirmation
 
-## 3. Green
+## 3A. Green — behavior without visuals
 
-- [ ] 3.1 Add the feature `src/features/agent-run-log`: types, api, query, lib, screen, and table
-- [ ] 3.2 Add the one-item layout to the shared indicator group without changing the three- and four-item layouts
-- [ ] 3.3 Add the route component, the `ADMIN` menu entry, the feature page, and the menu icon in `src/app`
-- [ ] 3.4 Run the narrowest tests, then `pnpm test`, until green
-- [ ] 3.5 STOP: explain the Refactor phase in Portuguese and wait for confirmation
+- [ ] 3A.1 Add `src/features/agent-run-log` types, api, and query (design D3, D4)
+- [ ] 3A.2 Add the `lib` functions: money (D5), duration, date and time lines, token texts, count note, completed count, document type and result labels, and result tones (D13)
+- [ ] 3A.3 Add the route component, the `ADMIN` menu entry, the feature page, and the menu icon in `src/app` (D2)
+- [ ] 3A.4 Run the narrowest tests (2.1 to 2.6 and the menu and access tests of 2.11) until green
+- [ ] 3A.5 STOP: explain the Green phase 3B in Portuguese and wait for confirmation
+
+## 3B. Green — components, styles, and states
+
+- [ ] 3B.1 Add the shared, additive pieces: the two-item `MetricGroup` layout with the optional icon (D8, D12), the `MetricGroupSkeleton` item count, the `SectionHeader` status aside (D14), and the `list` and `circleAlert` line icons
+- [ ] 3B.2 Add the screen, the indicators, and the history with one DOM, the container query of D11, the geometry of D12, the tones of D13, and the tokens of D16, following the rules of D15
+- [ ] 3B.3 Add the states of D9: loading, failure through `RequestFailure` without changing it, empty, and the `403` no-access text
+- [ ] 3B.4 Run the narrowest tests, then `pnpm test` and `pnpm test:e2e`, until green
+- [ ] 3B.5 STOP: explain the Refactor phase in Portuguese and wait for confirmation
 
 ## 4. Refactor
 
@@ -33,6 +46,7 @@
 ## 5. Consolidation
 
 - [ ] 5.1 Run `pnpm format:check`, `pnpm verify` (typecheck, lint, tests, strict OpenSpec validation, skills check), `pnpm test:coverage`, `pnpm build`, and `pnpm test:e2e`, and record the results
-- [ ] 5.2 Update the `ADMIN` entries of the `auth` requirement "Role menu and page access" in `s1-04-web-authentication` (or in the main `auth` spec, if it was archived first) to include "Execuções do agente"
-- [ ] 5.3 Write `docs/changes/s3-05-web-agent-run-history.md` from `docs/templates/change.md` and record the ADR evaluation (design D10)
-- [ ] 5.4 STOP: ask for explicit confirmation immediately before archiving the change
+- [ ] 5.2 Take screenshots of the running screen (1280 px light and dark with runs, 390 px with runs, loading, failure, empty, and both indicator variants with both count notes) and compare them with the prototype prints, listing every difference and whether it is intended (design D12, D14, D16) or a defect
+- [ ] 5.3 Update the `ADMIN` entries of the `auth` requirement "Role menu and page access" in `s1-04-web-authentication` (or in the main `auth` spec, if it was archived first) to include "Execuções do agente"
+- [ ] 5.4 Write `docs/changes/s3-05-web-agent-run-history.md` from `docs/templates/change.md` and record the ADR evaluation (design D10)
+- [ ] 5.5 STOP: ask for explicit confirmation immediately before archiving the change

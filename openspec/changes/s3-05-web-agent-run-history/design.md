@@ -1,20 +1,37 @@
 ## Context
 
 See proposal.md for the motivation and specs/agent-run-log/spec.md for the
-behavior. The screen follows the administrator screen "Sincronização com o ERP"
-(`add-erp-sync-runs-admin`, `redesign-erp-sync-status`):
+behavior. After the first version of this change, the screen was prototyped and
+the prototype was approved; this design describes that prototype in the terms
+of the repository. The screen follows the administrator screen "Sincronização
+com o ERP" (`add-erp-sync-runs-admin`, `redesign-erp-sync-status`):
 
 - `src/app/role-access.ts` lists each role's menu entries and allowed pages;
-  `RolePage` shows "Você não tem acesso a esta página" for any other role and
-  never mounts the feature, so the feature makes no request for them
-  (ADR-0001). `SyncRunsRoute` gives the screen the session `ApiClient` and an
-  `onUnauthorized` that refetches the identity.
+  `RolePage` (`src/app/routes/role-page.tsx`) renders a level-1 heading "Você
+  não tem acesso a esta página" for any other role and never mounts the
+  feature, so the feature makes no request for them (ADR-0001). `SyncRunsRoute`
+  gives the screen the session `ApiClient` and an `onUnauthorized` that
+  refetches the identity.
 - `SyncRunsScreen` puts a `MetricGroup` above a `SyncRunsTable`: a framed
-  section with a `SectionHeader`, a responsive table built with ARIA table roles
-  (one grid row on wide screens, stacked labelled values on narrow ones), the
+  section with a `SectionHeader`, one DOM built with ARIA table roles (a grid
+  row from the `md` viewport breakpoint, stacked labelled values below it), the
   states, and the focus moved to each state.
+- `MetricGroup` has layouts for three and four items, always draws an icon next
+  to each label, clamps the note to two lines, and uses `rounded-lg` (8 px).
+  `MetricGroupSkeleton` always draws three cells.
+- `SectionHeader` is the navy band (`bg-surface-institutional`) of every
+  administrator section: an amber `LineIcon` of 17 px, a 16 px semibold white
+  title, and an optional `aside` text in white at 75 %, with no live role.
 - `RequestFailure` (shared) shows a failure with a reason chosen by kind of
-  failure, no retry for `400`, and the no-access text for `403`.
+  failure (`getFailureReason`), no retry for `400`, and, for `403`, only the
+  text "Você não tem acesso a esta página"; each screen gives it its look through
+  `className`, `buttonClassName`, and `noAccessClassName`.
+- The signed-in frame (`app-shell.css`): the menu is 232 px wide (64 px when
+  collapsed); from 861 px the work area has an 8 px margin on the right and
+  scrolls by itself (`overflow: auto`), and every page's `main` gets a 32 px
+  gutter on both sides and below. The dark theme sets `data-theme="dark"` on
+  `html` and swaps the `--color-*` tokens inside `.shell`; the toggle already
+  lives in the menu.
 - A feature may not import another feature, so the `erp-sync` date formatter and
   timestamp schema cannot be reused directly; `orders` and
   `user-administration` keep their own copy too.
@@ -23,8 +40,8 @@ behavior. The screen follows the administrator screen "Sincronização com o ERP
 
 **Goals:**
 
-- Same look, states, and access pattern as the sync screen, with no change to
-  existing screens.
+- The approved prototype, built from the portal's existing components, tokens,
+  and states, with no change to how existing screens look.
 - Costs converted without floating point.
 - Untrusted text from the model shown safely.
 
@@ -33,6 +50,8 @@ behavior. The screen follows the administrator screen "Sincronização com o ERP
 - Promoting the date and timestamp helpers to `src/shared` (a separate refactor
   that would touch three features).
 - Anything the back end does not return, such as totals per period.
+- A theme toggle on the screen, pagination, filters, or a refresh button.
+- Any change to the no-access page of `RolePage`, on this route or any other.
 
 ## Decisions
 
@@ -40,8 +59,9 @@ behavior. The screen follows the administrator screen "Sincronização com o ERP
 
 New folder `src/features/agent-run-log` with `types/agent-run.ts`,
 `api/get-agent-runs.ts`, `queries/agent-runs-query.ts`, `lib/` (money, duration,
-date, labels, count), and `components/` (screen and table). The capability uses
-the same name as the back end capability that records the runs.
+date, labels and tones, count, completed count), and `components/` (screen,
+indicators, history, states). The capability uses the same name as the back end
+capability that records the runs.
 
 Rejected: putting it in `document-triage`. That feature is the seller and
 manager upload flow, which `ADMIN` cannot open, and its query keys and states
@@ -55,7 +75,9 @@ Paths are one Portuguese segment (`/usuarios`, `/carga`, `/sincronizacao`). The
 label says what the list holds, in the words of the sync screen ("Histórico de
 execuções"), and is short enough for the collapsed menu tooltip. The entry is
 last in the `ADMIN` menu, so the destination stays "Usuários". A new path is
-added to the menu icon map (a gauge or pulse line in the same stroke style).
+added to the menu icon map (`nav-icon.tsx`), in the same 1.6 stroke as the
+others. In `role-page.tsx` the only edit is the new entry of `featurePages`; its
+no-access branch is not touched.
 
 Rejected: `/triagem/execucoes` (sits under a page `ADMIN` cannot open and could
 be matched by a prefix rule of the menu highlight); "Agente de IA" (does not say
@@ -126,49 +148,279 @@ Rejected: `Intl.NumberFormat` with `maximumSignificantDigits` on a float (the
 division is inexact); always two decimals (most runs would read `US$ 0,02` or
 `US$ 0,00`); always eight decimals (noise).
 
-### D6. Column order and texts
+### D6. Columns and texts
 
 Order: when, how it ended, what it read, what it cost, then what explains the
 cost (duration, tokens), then the tools, whose text is the longest and least
-predictable, last so that it does not push the numeric columns around. Tokens
-share one column ("3.700 entrada · 450 saída") to keep eight columns inside the
-page width. The result labels describe what happened without promising a retry
-or naming internals. "Limite de rodadas" is used for the 6-turn limit because
-each model call is a round of the conversation.
+predictable, last so that it does not push the numeric columns around.
+
+- "Data e hora" and "Tokens" hold two lines each (date over time, input over
+  output), with the second line muted, so the eight columns fit the width of
+  the page without a sideways scroll.
+- The tools are two real columns, "Ferramentas chamadas" and "Ferramentas
+  recusadas", one name per line, instead of a second line under another value:
+  each list then has its own header, its own "Nenhuma", and a cell that grows
+  only downwards.
+- "—" stands for "not known" (document type, cost); "Nenhuma" stands for "an
+  empty list" (tools). Both are centered like any value.
+- The result labels describe what happened without promising a retry or naming
+  internals. "Limite de rodadas" is used for the 6-turn limit because each model
+  call is a round of the conversation.
+
+Rejected: tokens on one line in the table ("3.700 entrada · 450 saída" needs
+about 190 px and would push the table past the page width); tools joined by
+", " (a long list becomes one paragraph and a repeated name is easy to miss).
 
 ### D7. Untrusted tool names
 
 Names are React text nodes only, never `dangerouslySetInnerHTML`, never an
-`href`. Refused names go in a list, one per line, each wrapped in straight
-double quotes: the quotes mark them as model text and make an empty name visible
-as `""`. Each name sits in a `<bdi>`, so a direction control character inside a
-name cannot reorder the rest of the cell. Cells use the sync table's
-`overflow-wrap: anywhere`, so a 64-character name without spaces wraps.
+`href`, each in a `<bdi>`, so a direction control character inside a name cannot
+reorder the rest of the cell. Both lists are in the monospace stack
+(`font-mono`), one name per line.
 
-### D8. Indicator and count
+- Called names come from the back end's own tool set (today at most 16
+  characters, such as `list_receivables`) and use `overflow-wrap: break-word`:
+  a name is never broken while it fits; only a name wider than its cell, which
+  the back end does not send today, wraps instead of being cut.
+- Refused names are model text: each one is wrapped in straight double quotes,
+  which mark it as quoted text and make an empty name visible as `""`, is shown
+  in the danger color, and uses `overflow-wrap: anywhere`, so a 64-character
+  name without spaces wraps inside its own cell.
 
-The indicator reuses `MetricGroup`. It has layouts for three and four items
-only, so a one-item layout (full width) is added; the existing layouts do not
-change. The count line under the section heading uses 50 as the threshold
-because the request uses the back end default: with 50 runs there may be older
-ones, so the text says "mais recentes"; below that, the list is the whole
-history. The indicator detail says the average covers every run with a cost, so
-it is not read as the average of the rows shown.
+### D8. Indicators: two items and the completed count
+
+The indicators reuse `MetricGroup` with a new two-item layout, added next to the
+three- and four-item ones; those layouts, their tests, and every screen that
+uses them stay unchanged.
+
+- The icon becomes optional in `Metric`: an item without `icon` draws no icon.
+  Every existing caller passes one, so nothing else changes.
+- The two-item layout: flex row with wrap; cell 1 grows 1.6 from a basis of
+  340 px and cell 2 grows 1 from 240 px, so at full width they split about
+  60/40 and they stack when the block is narrower than about 582 px. The rule
+  between them is vertical side by side and horizontal when stacked. The note
+  is not clamped in this layout, so no text is cut at 320 px.
+- "Execuções concluídas" is counted on the front end from the runs received,
+  `runs.filter(r => r.result === "success").length` of `runs.length`. The back
+  end sends no such total, and the note "Das execuções exibidas abaixo." says
+  that it covers only the rows shown, while the cost note says the average
+  covers every run with a cost.
+- `MetricGroupSkeleton` gets an optional item count, defaulting to three, so the
+  loading state draws two placeholder cells.
+- The count note of the panel heading uses 50 as its threshold because the
+  request uses the back end default: with 50 runs there may be older ones, so
+  the text says "mais recentes".
+
+Rejected: a one-item layout with the completed count elsewhere (the prototype
+shows both together); a second `dl` built in the feature (a parallel copy of a
+shared component); counting the completed runs on the back end (not in its
+contract, and the note already limits the claim to the rows shown).
 
 ### D9. States
 
-The table follows `SyncRunsTable` (focus on the state, status for loading) and
-uses `RequestFailure` for failures, which also gives the `403` no-access text
-and no retry on `400`. `401` and `403` call `onUnauthorized`, as the orders list
-does for `403`, so a role that changed during the session updates the menu. The
-indicator is rendered only from a valid response, never during loading or
-failure.
+- **Loading:** the indicator block as `MetricGroupSkeleton` with two cells, then
+  the history panel with its header, whose right side is "Carregando
+  execuções…" as a status, and five placeholder rows in `bg-surface-track`. The
+  placeholder rows receive the focus, as the sync table's loading message does.
+- **Failure:** no indicator block. The panel header has no count. The body
+  centers a decorative circled-alert icon tile and `RequestFailure` with
+  `title` "Não foi possível carregar as execuções.". Its reason comes from
+  `getFailureReason`, unchanged. Its `className` centers the text, and its
+  `buttonClassName` makes the button amber with navy text, at least 44 px high
+  (`min-h-11`), with the workspace's focus ring. `RequestFailure` itself is not
+  changed.
+- **Empty:** the indicators with "—" / "Sem custo calculado" and "0 de 0". The
+  header count is "0 execuções registradas.". The body centers a list icon tile,
+  "Nenhuma execução registrada." in the text color, and "As execuções aparecem
+  aqui assim que o agente ler um documento." muted; the body receives the focus.
+- **`401` and `403`:** both call `onUnauthorized`, as the orders list does for
+  `403`, so a role that changed during the session updates the menu. On `403`
+  the screen renders no indicator block and no history panel, only its heading
+  and the existing no-access text of `RequestFailure`, in its default look.
+
+The indicators are rendered only from a valid response, never during a failure.
 
 ### D10. No ADR
 
 The screen follows ADR-0001 (session and route protection in `src/app`) and
 ADR-0003 (feature placement). The money rule and the labels are local and easy
-to change. No decision here is cross-cutting or hard to reverse.
+to change. The shared changes are additive (`MetricGroup` two-item layout and
+optional icon, `MetricGroupSkeleton` count, `SectionHeader` status, and the
+`list` and `circleAlert` names of `LineIcon`). None changes a contract, data, or
+access, and each is reverted in one file. No decision here is cross-cutting or
+hard to reverse.
+
+### D11. Responsive rule: one DOM, threshold at the sum of the column minimums
+
+The history is one DOM with ARIA table roles, the technique of `SyncRunsTable`.
+It switches between the table and the cards with a container query on the
+history body (`@container`), not with a viewport breakpoint. The table needs the
+sum of the column minimums of D12, which is 940 px. So the body is a table when
+its own width is at least 940 px (`@min-[940px]:`), which is a panel of 942 px
+with its borders, and a list of cards below that. The header row is visually
+hidden in cards and stays exposed (`sr-only`), as in the sync table.
+
+The table must fit a 1280 px window with the menu expanded even when the work
+area has a classic 17 px scrollbar, as on Windows. On the frame of the
+repository:
+
+```text
+1280 window - 232 menu - 8 right margin - 64 gutters - 17 scrollbar - 2 borders
+  = 957 px of history body >= 940 px of column minimums (17 px to spare)
+without a scrollbar: 974 px
+```
+
+With the menu expanded the table starts at a window of 1246 px without a
+scrollbar and 1263 px with a 17 px one; with the menu collapsed (64 px), at
+1078 px and 1095 px. At 1024 px the body gets 718 px or less, so cards are
+shown.
+
+Rejected: a viewport breakpoint (the collapsible menu changes the space at the
+same viewport width); a second markup for the cards (two copies to keep in
+step, and duplicated text for assistive technology); a horizontal scroll inside
+the panel (the approved prototype has none, and the brief forbids it); the
+prototype's minimums, which add up to 972 px (a classic scrollbar would turn the
+table into cards at 1280 px).
+
+### D12. Table and card geometry
+
+Targets read from the prototype, applied with Tailwind arbitrary values:
+
+- Grid columns, whose minimums add up to 940 px:
+
+  ```text
+  minmax(108px,.9fr) minmax(116px,1.3fr) minmax(99px,.9fr) minmax(118px,1fr)
+  minmax(93px,.8fr) minmax(116px,1fr) minmax(149px,1.2fr) minmax(141px,1.2fr)
+  ```
+
+  They are the prototype's minimums (112, 120, 102, 122, 96, 120, 154, 146)
+  scaled by 940/972 and rounded, with the same `fr` growth. At 1280 px the
+  columns measure 108, 147, 102, 118, 93, 116, 149, and 141 px without a
+  scrollbar, and 108, 133, 99, 118, 93, 116, 149, and 141 px with a 17 px one.
+  The prototype had 112, 122, 102, 122, 96, 120, 154, and 146 px: the room freed
+  goes mostly to "Resultado".
+
+- Header cells: padding 14 px 16 px; text 12 px semibold, muted, on
+  `bg-surface-table-head`.
+- Body cells: padding 18 px 16 px; text 13 px with tabular numbers; tool names
+  12 px monospace; the second lines (time, output tokens) 13 px muted.
+- Every cell centers its content on both axes (a flex column with
+  `items-center`, `justify-center`, and `text-center`). Columns 2 to 8 have a 1 px left border
+  (`border-border-default`) in the header and in every row; rows are separated
+  by a 1 px bottom border. Rows have no hover color: they are not interactive.
+- "Custo estimado" and "Duração" never wrap (`whitespace-nowrap`). At the
+  column minimum, a few long values are wider than the space between the
+  paddings and use part of the 16 px, without reaching a rule or being cut:
+  measured with Geist, `US$ 0,0001235` by 9 px, `US$ 0,00000001` by 17 px, and
+  "1 min 15 s" by 2 px, shared by both sides. "documento" is 1 px wider than its
+  space and is not broken.
+- Cards: padding 16 px; a first line in 16 px with the result label on the left
+  and the date and time, muted, on the right; then six lines in a grid of
+  `118px minmax(0,1fr)`, each with an 11 px vertical padding and a 1 px rule
+  between lines. The name is 14 px semibold, the value 13 px, left aligned, so
+  every value starts at the same x in every card.
+
+Indicator block (D8): cell padding 22 px 28 px; label 13.5 px, weight 500,
+muted; value 32 px, weight 650, letter spacing −0.01em; note 13 px muted, line
+height 1.45; radius 14 px (`rounded-card`, the existing `--radius-card` token).
+These apply to the two-item layout only. The three- and four-item layouts keep
+`rounded-lg`, 14 px labels with icons, a weight-500 value, and a 12 px clamped
+note. So the two blocks look alike but not identical (see Risks).
+
+### D13. Result tone, without a dot
+
+`getResultTone(result)` returns `neutral`, `warning`, or `danger` (spec table).
+The label is a `span` with `data-tone`. `neutral` uses `text-text-primary` in the
+regular weight; `warning` uses `text-warning font-semibold`; `danger` uses
+`text-danger font-semibold`. The words always state the result, so the color
+only adds emphasis. All the emphasis of the screen is spent on the failed runs.
+
+Rejected: the status dot of `SyncRunsTable` (it only repeats the word, and in
+this table it would add a second marker per row in a column that is already the
+emphasis); an icon per result (decoration without new meaning); a colored pill
+background (heavier, and a second color role for the same meaning).
+
+### D14. Panel header: the shared `SectionHeader`
+
+The history panel uses `SectionHeader` with `icon="list"` (a new `LineIcon`, in
+amber like every icon of the band), the title "Histórico de execuções", and the
+count note as `aside`. Loading needs the aside to be a live status, so
+`SectionHeader` gets one additive, optional prop that gives the aside
+`role="status"`. Existing callers do not pass it and do not change.
+
+The prototype's header measures 17 px for the title, 18 px 24 px of padding, and
+an 18 px icon. The shared band has 16 px, 8 px 16 px, and 17 px. The shared
+band wins: it is what every other administrator section uses, and the brief
+says to reuse it and not to restyle existing components.
+
+Rejected: a feature-local header with the prototype's measures (a second navy
+band that drifts from the others); changing `SectionHeader`'s measures (it would
+restyle about twenty sections on other screens).
+
+### D15. Visual rules (binding for the implementation)
+
+- Keep the portal's font stack, tokens, colors, radii, and component structure.
+  Add no blur or glass, no platform-specific convention, no new palette, no new
+  typeface, and no signature element; do not restyle components the portal
+  already has.
+- Contrast: text at least 4.5:1 (3:1 for large or bold large text). Never
+  convey status by color alone. Icon-only controls need an accessible name.
+  Keyboard focus must be visible.
+- Typography: hierarchy by size and weight; no thin weights on small text.
+- Color: one color, one meaning. Amber and navy keep the roles they already
+  have (amber for the icons of the navy band and the primary action; navy for
+  the band and the headings).
+- Layout: aligned and grouped, no extra decoration. Emphasis is spent in one
+  place, the failed results; remove any element that adds nothing.
+- States: loading appears immediately; errors say what happened and how to
+  recover, without apologizing; empty states point to the next step.
+- Copy: Portuguese, sentence case, labels say what happens, no jargon.
+
+### D16. Prototype values mapped to the repository's tokens
+
+Every prototype color has a token that plays the same role, so no token is
+added. The repository's value is used, not the prototype's hex.
+
+| Role                 | Prototype light | Token (light value)                     | Prototype dark | Token (dark value) |
+| -------------------- | --------------- | --------------------------------------- | -------------- | ------------------ |
+| Page                 | `#f3f5f9`       | `surface-page` (`#f3f5f8`), "tinted"    | `#0a0f1f`      | `#111a2d`          |
+| Panel                | `#ffffff`       | `surface-card` (`#fff`)                 | `#111a31`      | `#19253b`          |
+| Border and rules     | `#dde2ec`       | `border-default` (`#e0e4ea`)            | `#25304d`      | `#30405b`          |
+| Text                 | `#0b1633`       | `text-primary` (`#182230`)              | `#e9edf7`      | `#edf2fb`          |
+| Headings and values  | `#0b1633`       | `brand-navy` (`#0b1633`)                | `#e9edf7`      | `#edf2fb`          |
+| Muted text           | `#586277`       | `text-secondary` (`#475569`)            | `#9eabc7`      | `#aab9d1`          |
+| Table header surface | `#eef1f7`       | `surface-table-head` (`#f0f3f8`)        | `#1a2542`      | `#162136`          |
+| Navy band            | `#0b1633`       | `surface-institutional` (`#15213c`)     | `#16254d`      | `#202e46`          |
+| Amber                | `#f4a524`       | `brand-amber` (`#f4a524`)               | `#f4a524`      | `#f4a524`          |
+| Warning text         | `#9a5b00`       | `warning` (`#a16207`)                   | `#f4b740`      | `#f5b446`          |
+| Danger text          | `#b42318`       | `danger` (`#b42318`)                    | `#ff9b90`      | `#ff9a9d`          |
+| Placeholders         | not given       | `surface-track` (`#e9ecf2`)             | not given      | `#162136`          |
+| Button text on amber | `#0b1633`       | navy pinned as in `new-order-action`    | `#0b1633`      | `#0b1633`          |
+| Card radius          | 14 px           | `--radius-card` (14 px, `rounded-card`) | 14 px          | 14 px              |
+
+The muted text maps to `text-secondary`, not `text-muted`: `text-muted`
+(`#64748b`) gives only 4.28:1 on the light table header. The dark page uses the
+work area's surface (`--shell-work`/`surface-page`), as the other tinted pages
+do. In the dark theme `brand-navy` turns light, so the amber button pins its text
+to `#0b1633` with `[--color-brand-navy:#0b1633]`, as `new-order-action.tsx`
+already does.
+
+Contrast of the mapped tokens, computed (WCAG relative luminance):
+
+| Pair                                     | Light   | Dark    |
+| ---------------------------------------- | ------- | ------- |
+| `warning` on `surface-card`              | 4.92:1  | 8.40:1  |
+| `danger` on `surface-card`               | 6.57:1  | 7.57:1  |
+| `text-secondary` on `surface-card`       | 7.58:1  | 7.72:1  |
+| `text-secondary` on `surface-table-head` | 6.81:1  | 8.10:1  |
+| white on `surface-institutional`         | 15.97:1 | 13.63:1 |
+| amber icon on `surface-institutional`    | 7.80:1  | 6.66:1  |
+| navy text on amber button                | 8.71:1  | 8.71:1  |
+
+How it is checked: axe in Playwright on every state at 1280, 1024, and 390 px in
+both themes, plus a Playwright check that reads the computed color of each
+`[data-tone="warning"]` and `[data-tone="danger"]` label and of its background
+and requires a ratio of at least 4.5:1 in both themes.
 
 ## Risks / Trade-offs
 
@@ -180,6 +432,14 @@ to change. No decision here is cross-cutting or hard to reverse.
   would be worse.
 - [Rounding to four significant digits shows two different costs as equal
   (1785000 and 1785001)] → Accepted; the cost is an estimate.
+- [The column minimums are 32 px narrower than the prototype's, so values below
+  a tenth of a cent use part of the cell padding (D12)] → They stay on one line
+  and clear of the rules; giving "Custo estimado" more room would change the
+  proportions between the columns.
+- [The two-item indicator block is styled from the prototype and does not match
+  the sync screen's four-item block exactly (radius, label size, value weight,
+  note size, no icon)] → Kept inside the new layout so that no existing screen
+  changes; aligning the others is a separate decision.
 - [Date and timestamp helpers are copied a fourth time] → Kept to the existing
   pattern; promoting them to `src/shared` is a separate refactor.
 - [The `auth` menu list in `s1-04-web-authentication` names three `ADMIN`
@@ -189,5 +449,6 @@ to change. No decision here is cross-cutting or hard to reverse.
 
 ## Migration Plan
 
-Additive. Deploy after the back end S3-05 pull request. Rollback is reverting
-the change; the back end route keeps working without the screen.
+Additive. Deploy after the back
+end S3-05 pull request. Rollback is reverting the change; the back end route
+keeps working without the screen.
