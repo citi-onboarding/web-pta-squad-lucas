@@ -6,7 +6,11 @@ export type SyncStatusView =
   | { kind: "unavailable" }
   | { kind: "ready"; status: SyncStatus };
 
-export function getSyncStatusMessage(view: SyncStatusView, now: number) {
+export function getSyncStatusMessage(
+  view: SyncStatusView,
+  now: number,
+  variant: "header" | "administration" = "administration",
+) {
   if (view.kind === "pending") {
     return "Verificando sincronização com o ERP…";
   }
@@ -29,5 +33,7 @@ export function getSyncStatusMessage(view: SyncStatusView, now: number) {
       : `ERP fora do ar · dados de ${formatDateTime(lastSuccessfulSyncAt)}`;
   }
 
-  return `Sincronizado com o ERP em ${formatDateTime(lastSuccessfulSyncAt)}`;
+  const prefix =
+    variant === "header" ? "ERP sincronizado em" : "Sincronizado com o ERP em";
+  return `${prefix} ${formatDateTime(lastSuccessfulSyncAt)}`;
 }

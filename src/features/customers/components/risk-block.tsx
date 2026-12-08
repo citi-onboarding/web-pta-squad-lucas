@@ -1,47 +1,66 @@
+import { SectionHeader } from "@/shared/components/section-header";
 import { formatRecifeDay } from "@/shared/lib/format-recife-day";
 
 import { cardTexts } from "../lib/texts";
 import type { CustomerCard } from "../types/customer";
-import { CardSection } from "./card-section";
-import { cardSurface } from "./card-surface";
 
 const bands = {
   HIGH: {
     label: "Alto",
-    tone: "bg-red-50 text-red-800 dark:bg-red-950 dark:text-red-100",
+    tone: "bg-danger-soft text-danger",
   },
   MEDIUM: {
     label: "Médio",
-    tone: "bg-amber-50 text-amber-900 dark:bg-amber-950 dark:text-amber-100",
+    tone: "bg-surface-hover text-warning",
   },
   LOW: {
     label: "Baixo",
-    tone: "bg-emerald-50 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-100",
+    tone: "bg-surface-muted text-success",
   },
 };
 
 export function RiskBlock({ risk }: { risk: CustomerCard["risk"] }) {
   const band = risk && bands[risk.band];
   return (
-    <CardSection
-      className={`${cardSurface} flex flex-col gap-1.5 px-6 py-5`}
-      title={cardTexts.risk}
+    <section
+      aria-labelledby="risk-title"
+      className="border-border-default bg-surface-card min-w-0 overflow-hidden rounded-lg border"
     >
-      {risk && band ? (
-        <>
-          <span
-            className={`self-start rounded-full px-3 py-1 text-sm font-semibold ${band.tone}`}
-          >
-            {band.label}
-          </span>
-          <p className="text-[15px]">{risk.mainReason}</p>
-          <p className="text-muted text-sm">
-            Calculado em {formatRecifeDay(risk.calculatedAt)}
-          </p>
-        </>
-      ) : (
-        <p className="text-muted text-[15px]">{cardTexts.riskUnavailable}</p>
-      )}
-    </CardSection>
+      <SectionHeader
+        icon="triangleAlert"
+        title={cardTexts.risk}
+        titleId="risk-title"
+      />
+      <div className="px-4 py-5">
+        {risk && band ? (
+          <>
+            <span
+              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${band.tone}`}
+            >
+              <span
+                aria-hidden="true"
+                className="size-1.5 rounded-full bg-current"
+              />
+              {band.label}
+            </span>
+            <p className="text-text-primary mt-2 text-sm font-medium">
+              {risk.mainReason}
+            </p>
+            <p className="text-text-secondary mt-1 text-sm">
+              Calculado em {formatRecifeDay(risk.calculatedAt)}
+            </p>
+          </>
+        ) : (
+          <>
+            <p className="text-text-primary text-sm font-medium">
+              {cardTexts.riskUnavailable}
+            </p>
+            <p className="text-text-secondary mt-1 text-sm">
+              {cardTexts.riskNote}
+            </p>
+          </>
+        )}
+      </div>
+    </section>
   );
 }

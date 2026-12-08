@@ -53,7 +53,7 @@ const roleMenus = [
 // Real pages whose heading differs from the menu text. The other pages use the
 // menu text.
 const headingByPath: Record<string, string> = {
-  "/contratos": "Contratos de fornecimento",
+  "/contratos": "Contratos e avisos",
 };
 
 // Finance keeps the provisional page at /pedidos, titled as its menu entry.
@@ -91,19 +91,35 @@ describe("role access", () => {
   });
 
   it.each(roleMenus)(
-    "shows the $role menu in order, followed by sign-out",
+    "shows the $role menu in order, followed by appearance, identity and sign-out",
     async ({ role, entries }) => {
       handleIdentity(() => HttpResponse.json(buildUser(role)));
 
       renderAt(entries[0]?.[1] ?? "");
 
       const menu = await screen.findByRole("navigation");
-      const items = [...menu.querySelectorAll("a, button")].map((item) => [
+      const items = [...menu.querySelectorAll("a")].map((item) => [
         item.textContent,
         item.getAttribute("href"),
       ]);
 
-      expect(items).toStrictEqual([...entries, ["Sair", null]]);
+      expect(items).toStrictEqual(entries);
+      const lastLink = within(menu).getAllByRole("link").at(-1);
+      const appearance = within(menu).getByRole("switch", {
+        name: "Modo escuro",
+      });
+      const name = within(menu).getByText("Test User");
+      const signOut = within(menu).getByRole("button", { name: "Sair" });
+
+      expect(lastLink?.compareDocumentPosition(appearance)).toBe(
+        Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+      expect(appearance.compareDocumentPosition(name)).toBe(
+        Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+      expect(name.compareDocumentPosition(signOut)).toBe(
+        Node.DOCUMENT_POSITION_FOLLOWING,
+      );
       expect(
         within(menu).getByRole("button", { name: "Sair" }),
       ).toBeInTheDocument();

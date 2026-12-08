@@ -16,7 +16,14 @@ The system SHALL display on `/clientes-em-risco` the weekly recalculation date a
 #### Scenario: Risk page follows the commercial dashboard's visual conventions
 
 - **WHEN** an authorized user opens `/clientes-em-risco`
-- **THEN** the page header shows the commercial dashboard's ERP synchronization pill, the customer search field has a magnifier, and the table uses bold main reasons and a colored dot before each risk label
+- **THEN** the page shows the shared ERP synchronization status and the same navy section header, search toolbar and table typography as the overdue list
+- **AND** each risk level uses an unboxed label beside a colored dot
+
+#### Scenario: Risk indicators share the internal-page card design
+
+- **WHEN** the risk list is displayed
+- **THEN** all three indicators use one card surface with consistent labels, numbers, and icons
+- **AND** the table continues to distinguish high and medium risk and announce contact count changes
 
 #### Scenario: Commercial dashboard keeps its three tabs
 
@@ -44,7 +51,7 @@ The system SHALL allow filtering the churn-risk list by customer name or code se
 
 ### Requirement: Recording and undoing seller outreach contact
 
-The system SHALL allow recording that a seller contacted an at-risk customer via `"Vendedor já ligou"`. When the API confirms the operation, the blue `"Já contatados"` card SHALL increment and the same row SHALL display `"Contato registrado"`, the contact date, the recording user's name, and `"Desfazer"`. Confirmed undo SHALL restore the original button and decrement the card without a page reload.
+The system SHALL allow recording that a seller contacted an at-risk customer via `"Vendedor já ligou"`. When the API confirms the operation, the `"Já contatados"` indicator SHALL increment and the same row SHALL display `"Contato registrado"`, the contact date, the recording user's name, and `"Desfazer"`. Confirmed undo SHALL restore the original button and decrement the card without a page reload.
 
 #### Scenario: Registering contact and undoing registration
 
@@ -60,23 +67,21 @@ The system SHALL display on the customer card (`/clientes/:id`) the customer's c
 - **WHEN** an authorized user opens `/clientes/:id` for a customer with a calculated churn risk
 - **THEN** the `"Risco de perda"` section displays the formatted risk band, the main reason, and the calculation date
 
-### Requirement: Prototype detail at the risk-list entry
+### Requirement: Risk list opens the existing customer card
 
-The risk list SHALL highlight hovered rows with the overdue-list hover color in light mode and highlight the focused customer link's row. It SHALL open a risk-specific customer detail from the customer link.
+The risk list SHALL highlight hovered rows with the overdue-list hover color in light mode and highlight the focused customer link's row. The row SHALL navigate to the existing customer card at `/clientes/:id`.
 
-#### Scenario: Read the customer detail from the risk list
+#### Scenario: Read the customer card from the risk list
 
-- **WHEN** a reader activates the customer link by click or keyboard
-- **THEN** the detail shows identity and credit cards, the calculated risk and dates, overdue title count and total, and authorized portal orders with their date, status and amount
-- **AND** the back link returns to the risk list
+- **WHEN** a reader clicks a customer row outside its contact controls or activates the customer-name link with the keyboard
+- **THEN** the customer card opens in "Clientes", with its existing data and actions
 
-#### Scenario: Continue to orders or triage
+#### Scenario: Keep contact actions in the list
 
-- **WHEN** an authorized reader activates the new-order link
-- **THEN** the existing order builder opens with that customer selected
-- **AND** the triage link navigates to the existing triage page for roles with access
+- **WHEN** a reader registers or undoes contact from the row
+- **THEN** the contact status and counter update without navigating away
 
-#### Scenario: Access the detail on desktop and mobile
+#### Scenario: Access the card on desktop and mobile
 
-- **WHEN** the detail renders at desktop or 390 px
+- **WHEN** the linked customer card renders at desktop or 390 px
 - **THEN** the page has no horizontal viewport overflow and passes WCAG 2.1 AA automated checks

@@ -28,7 +28,7 @@ On `develop`:
 
 ### 2. List query and confirmed contact updates
 
-- **Decision:** Key list queries under `["churn-risk", "list"]` with viewer identity and active server filters. Recording (`POST /api/v1/churn-risk/:customerCode/contacted`) and undoing (`DELETE /api/v1/churn-risk/:customerCode/contacted`) update the affected cached row on success and invalidate churn-risk lists so the row status and the blue `"Já contatados"` card stay synchronized with the server. The card derives its count from the same filtered rows.
+- **Decision:** Key list queries under `["churn-risk", "list"]` with viewer identity and active server filters. Recording (`POST /api/v1/churn-risk/:customerCode/contacted`) and undoing (`DELETE /api/v1/churn-risk/:customerCode/contacted`) update the affected cached row on success and invalidate churn-risk lists so the row status and the `"Já contatados"` indicator stay synchronized with the server. The card derives its count from the same filtered rows.
 
 ### 3. Customer Card `RiskBlock` (`US-004`)
 
@@ -40,8 +40,8 @@ On `develop`:
 
 ## Risks / Trade-offs
 
-- **[Risk] WCAG AA contrast on soft red/amber/blue summary cards and badges** → **Mitigation:** Use high-contrast foreground hues (`#B42318` / `#7A271A`, `#93520A`, `#22336A`, `#067647`, `#4A5672` with explicit `dark:` classes) and verify with `@axe-core/playwright` at desktop and `390 px`.
+- **[Risk] WCAG AA contrast in light and dark themes** — **Mitigation:** Use shared text and surface tokens, accompany risk dots with text, and verify with `@axe-core/playwright` at desktop and `390 px`.
 
-## Risk detail extension
+## Customer card navigation
 
-Use a nested path under `/clientes-em-risco` so the sidebar and back link identify the originating screen. Keep the standard customer search route and card. Compose the existing customer card data and the risk detail query at the app boundary. Build the prototype layout from responsive identity, risk, overdue and order panels with a dark credit panel. The new-order action keeps the customer's ID and existing eligibility. The triage action navigates to its existing page where authorized. Use the existing ERP status display. The customer link remains keyboard accessible, with contact controls operating independently.
+Use the existing customer route for the whole row and keep a native link in the customer-name cell for keyboard navigation. Contact controls operate independently of navigation. Follow the overdue list's section header, toolbar, table styles and hover feedback with shared theme tokens.

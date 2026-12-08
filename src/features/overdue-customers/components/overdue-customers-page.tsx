@@ -1,6 +1,11 @@
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Fragment, useEffect, useState } from "react";
 
+import { MetricGroupSkeleton } from "@/shared/components/metric-group-skeleton";
+import { MetricGroup } from "@/shared/components/metric-group";
+import { SearchField } from "@/shared/components/search-field";
+import { SectionHeader } from "@/shared/components/section-header";
+import { selectClass } from "@/shared/components/toolbar-controls";
 import type { ApiClient } from "@/shared/lib/api/create-client";
 import { ApiError } from "@/shared/lib/api/errors";
 import { formatCents } from "@/shared/lib/format-cents";
@@ -15,15 +20,30 @@ type OverdueCustomersPageProps = {
   onUnauthorized: () => void;
 };
 
-function delayBadgeClass(daysLate: number): string {
-  if (daysLate >= 25) {
-    return "bg-red-50 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-200 dark:border-red-800";
-  }
-  return "bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950 dark:text-amber-200 dark:border-amber-800";
+function delayDotClass(daysLate: number): string {
+  return daysLate >= 25 ? "bg-danger" : "bg-warning";
 }
 
-function delayDotClass(daysLate: number): string {
-  return daysLate >= 25 ? "bg-red-500" : "bg-amber-500";
+// The server answers from the longest delay to the shortest, the default here.
+const sortOptions = {
+  delay: "Maior atraso",
+  lowestDelay: "Menor atraso",
+  highestAmount: "Maior valor",
+  lowestAmount: "Menor valor",
+};
+
+type SortOrder = keyof typeof sortOptions;
+
+function sortCustomers(items: OverdueCustomer[], order: SortOrder) {
+  if (order === "delay") return items;
+  // The reverse of the server order is the shortest delay first.
+  if (order === "lowestDelay") return [...items].reverse();
+
+  const direction = order === "highestAmount" ? -1 : 1;
+
+  return [...items].sort(
+    (first, second) => (first.overdueCents - second.overdueCents) * direction,
+  );
 }
 
 function matchesCustomerQuery(
@@ -56,13 +76,17 @@ export function OverdueCustomersPage({
 }: OverdueCustomersPageProps) {
   const [selectedSellerId, setSelectedSellerId] = useState<string>("");
   const [searchTerm, setSearchTerm] = useState<string>("");
+  const [sortOrder, setSortOrder] = useState<SortOrder>("delay");
   const [expandedCustomerIds, setExpandedCustomerIds] = useState<Set<string>>(
     () => new Set(),
   );
 
-  const { data, error, isPending, isError, refetch } = useQuery(
-    overdueCustomersQueryOptions(client, selectedSellerId || null),
-  );
+  const { data, error, isPending, isError, isPlaceholderData, refetch } =
+    useQuery({
+      ...overdueCustomersQueryOptions(client, selectedSellerId || null),
+      // Another portfolio replaces the one on screen only when it arrives.
+      placeholderData: keepPreviousData,
+    });
 
   useEffect(() => {
     if (error instanceof ApiError && error.status === 401) {
@@ -92,14 +116,36 @@ export function OverdueCustomersPage({
 
   return (
     <div>
-      <p className="mt-3 text-sm text-[#5B6782] dark:text-zinc-400">
-        Clientes com títulos vencidos, do maior atraso para o menor.
-      </p>
-
       {isPending ? (
-        <p className="mt-6 text-sm" role="status">
-          Carregando clientes em atraso…
-        </p>
+        <>
+          <p className="sr-only" role="status">
+            Carregando clientes em atraso…
+          </p>
+          {/* The shape of what is coming: three indicators, then the table. */}
+          <div
+            aria-hidden="true"
+            className="animate-pulse motion-reduce:animate-none"
+          >
+            <MetricGroupSkeleton className="mt-8" />
+            <div className="border-border-default bg-surface-card mt-8 rounded-lg border">
+              <div className="px-4 py-3">
+                <div className="bg-surface-track h-5 w-64 rounded" />
+                <div className="bg-surface-track mt-2 h-9 w-full max-w-xs rounded-md" />
+              </div>
+              <div className="bg-surface-table-head h-9" />
+              {[0, 1, 2].map((row) => (
+                <div
+                  className="border-border-default flex h-14 items-center justify-between border-t px-4"
+                  key={row}
+                >
+                  <div className="bg-surface-track h-4 w-52 rounded" />
+                  <div className="bg-surface-track h-4 w-24 rounded" />
+                  <div className="bg-surface-track h-4 w-16 rounded" />
+                </div>
+              ))}
+            </div>
+          </div>
+        </>
       ) : null}
 
       {isError ? (
@@ -122,100 +168,51 @@ export function OverdueCustomersPage({
       ) : null}
 
       {data ? (
-        <>
-          <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <div className="rounded-2xl border border-red-200 bg-red-50 p-4 dark:border-red-900 dark:bg-red-950">
-              <p className="flex items-center gap-2 text-xs font-semibold text-red-800 dark:text-red-200">
-                <span
-                  aria-hidden="true"
-                  className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-red-500/15"
-                >
-                  <span className="h-2 w-2 rounded-full bg-red-500" />
-                </span>
-                Clientes em atraso
-              </p>
-              <p className="mt-2 text-2xl font-bold text-red-900 dark:text-red-100">
-                {visibleItems.length}
-              </p>
-              <p className="mt-0.5 text-xs text-red-800 dark:text-red-200">
-                em {distinctPortfolios}{" "}
-                {distinctPortfolios === 1 ? "carteira" : "carteiras"}
-              </p>
-            </div>
+        <div
+          aria-busy={isPlaceholderData}
+          className={`transition-opacity duration-200 motion-reduce:transition-none ${isPlaceholderData ? "opacity-60 delay-150" : ""}`}
+        >
+          <MetricGroup
+            metrics={[
+              {
+                label: "Clientes em atraso",
+                icon: "users",
+                value: String(visibleItems.length),
+                detail: `em ${distinctPortfolios} ${
+                  distinctPortfolios === 1 ? "carteira" : "carteiras"
+                }`,
+              },
+              {
+                label: "Valor vencido",
+                icon: "wallet",
+                value: formatCents(totalOverdueCents),
+                detail: "soma dos títulos vencidos",
+              },
+              {
+                label: "Maior atraso",
+                icon: "clock",
+                value: topOverdue ? `${topOverdue.maxDaysLate} dias` : "0 dias",
+                detail: topOverdue
+                  ? topOverdue.customer.name
+                  : "Sem títulos vencidos",
+              },
+            ]}
+          />
 
-            <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 dark:border-amber-900 dark:bg-amber-950">
-              <p className="flex items-center gap-2 text-xs font-semibold text-amber-900 dark:text-amber-200">
-                <span
-                  aria-hidden="true"
-                  className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-amber-500/20"
-                >
-                  <span className="h-2 w-2 rounded-full bg-amber-500" />
-                </span>
-                Valor vencido
-              </p>
-              <p className="mt-2 text-2xl font-bold text-amber-950 dark:text-amber-100">
-                {formatCents(totalOverdueCents)}
-              </p>
-              <p className="mt-0.5 text-xs text-amber-900 dark:text-amber-200">
-                soma dos títulos vencidos
-              </p>
-            </div>
+          <div className="border-border-default bg-surface-card mt-8 overflow-hidden rounded-lg border">
+            <SectionHeader icon="users" title="Clientes com títulos vencidos" />
 
-            <div className="rounded-2xl border border-indigo-200 bg-indigo-50 p-4 dark:border-indigo-900 dark:bg-indigo-950">
-              <p className="flex items-center gap-2 text-xs font-semibold text-indigo-900 dark:text-indigo-200">
-                <span
-                  aria-hidden="true"
-                  className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-indigo-500/15"
-                >
-                  <span className="h-2 w-2 rounded-full bg-indigo-500" />
-                </span>
-                Maior atraso
-              </p>
-              <p className="mt-2 text-2xl font-bold text-[#0E1B3D] dark:text-indigo-100">
-                {topOverdue ? `${topOverdue.maxDaysLate} dias` : "0 dias"}
-              </p>
-              <p className="mt-0.5 truncate text-xs text-slate-700 dark:text-indigo-200">
-                {topOverdue ? topOverdue.customer.name : "Sem títulos vencidos"}
-              </p>
-            </div>
-          </div>
+            <div className="border-border-default flex flex-col gap-3 border-b px-4 py-2.5 sm:flex-row sm:items-center">
+              <SearchField
+                label="Buscar cliente"
+                onChange={setSearchTerm}
+                value={searchTerm}
+              />
 
-          <div className="mt-5 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs dark:border-zinc-800 dark:bg-zinc-900">
-            <div className="flex flex-col gap-3 border-b border-slate-100 p-4 sm:flex-row sm:items-center sm:justify-between dark:border-zinc-800">
-              <div className="relative w-full sm:max-w-xs">
-                <svg
-                  aria-hidden="true"
-                  className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#5E6A82]"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="2"
-                  viewBox="0 0 24 24"
-                >
-                  <circle cx="11" cy="11" r="8" />
-                  <path d="m21 21-4.3-4.3" />
-                </svg>
-                <input
-                  aria-label="Buscar cliente"
-                  className="w-full rounded-xl border border-slate-200 py-2 pr-3.5 pl-10 text-sm text-[#0E1B3D] placeholder:text-[#5E6A82] dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
-                  onChange={(event) => setSearchTerm(event.target.value)}
-                  placeholder="Buscar cliente"
-                  type="search"
-                  value={searchTerm}
-                />
-              </div>
-
-              <div className="flex flex-wrap items-center gap-3">
-                <span className="text-xs text-[#5E6A82] dark:text-zinc-400">
-                  {visibleItems.length}{" "}
-                  {visibleItems.length === 1
-                    ? "cliente com títulos vencidos"
-                    : "clientes com títulos vencidos"}
-                </span>
+              <div className="flex flex-1 flex-wrap items-center justify-between gap-3">
                 <select
                   aria-label="Carteira"
-                  className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-[#0E1B3D] dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
+                  className={selectClass}
                   onChange={(event) => setSelectedSellerId(event.target.value)}
                   value={selectedSellerId}
                 >
@@ -226,43 +223,60 @@ export function OverdueCustomersPage({
                     </option>
                   ))}
                 </select>
+                <select
+                  aria-label="Ordenar por"
+                  className={`${selectClass} order-last`}
+                  onChange={(event) =>
+                    setSortOrder(event.target.value as SortOrder)
+                  }
+                  value={sortOrder}
+                >
+                  {Object.entries(sortOptions).map(([value, label]) => (
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
               </div>
             </div>
 
             {visibleItems.length === 0 ? (
-              <p className="p-6 text-sm text-[#5B6782] dark:text-zinc-400">
+              <p className="animate-results-in text-text-muted p-6 text-sm motion-reduce:animate-none">
                 Nenhum cliente com títulos vencidos.
               </p>
             ) : (
-              <div className="overflow-x-auto">
+              <div className="relative overflow-x-auto">
                 <table
                   aria-label="Clientes em atraso"
                   className="w-full min-w-xl text-left text-sm"
                 >
-                  <thead className="border-b border-slate-200 bg-[#F8FAFC] text-[12.5px] text-[#5E6A82] dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
+                  <thead className="border-border-default bg-surface-table-head text-text-secondary border-b text-xs">
                     <tr>
-                      <th className="px-4 py-3 font-medium" scope="col">
+                      <th className="px-4 py-2.5 font-medium" scope="col">
                         Cliente
                       </th>
-                      <th className="px-4 py-3 font-medium" scope="col">
+                      <th className="px-4 py-2.5 font-medium" scope="col">
                         Vendedor
                       </th>
                       <th
-                        className="px-4 py-3 text-right font-medium"
+                        className="px-4 py-2.5 text-right font-medium"
                         scope="col"
                       >
                         Valor vencido
                       </th>
                       <th
-                        className="px-4 py-3 text-right font-medium"
+                        className="px-4 py-2.5 text-right font-medium"
                         scope="col"
                       >
                         Maior atraso
                       </th>
+                      <th className="w-10" scope="col">
+                        <span className="sr-only">Detalhes</span>
+                      </th>
                     </tr>
                   </thead>
                   <tbody>
-                    {visibleItems.map((entry) => {
+                    {sortCustomers(visibleItems, sortOrder).map((entry) => {
                       const isExpanded = expandedCustomerIds.has(
                         entry.customer.id,
                       );
@@ -270,10 +284,10 @@ export function OverdueCustomersPage({
                       return (
                         <Fragment key={entry.customer.id}>
                           <tr
-                            className="cursor-pointer border-b border-slate-100 transition-colors hover:bg-[#FFF9F0] dark:border-zinc-800 dark:hover:bg-zinc-800/40"
+                            className={`animate-results-in border-border-default h-14 cursor-pointer border-b transition-colors last:border-b-0 motion-reduce:animate-none ${isExpanded ? "bg-surface-selected" : "hover:bg-surface-hover"}`}
                             onClick={() => toggleCustomer(entry.customer.id)}
                           >
-                            <td className="px-4 py-3.5">
+                            <td className="px-4 py-2">
                               <button
                                 aria-controls={
                                   isExpanded ? detailTableId : undefined
@@ -286,49 +300,54 @@ export function OverdueCustomersPage({
                                 }}
                                 type="button"
                               >
-                                <span className="font-bold text-[#0E1B3D] dark:text-zinc-100">
+                                <span className="text-text-primary font-medium">
                                   {entry.customer.name}
                                 </span>
-                                <span className="font-mono text-xs text-[#5E6A82] dark:text-zinc-400">
+                                <span className="text-text-secondary font-mono text-xs">
                                   {entry.customer.code}
                                 </span>
                               </button>
                             </td>
-                            <td className="px-4 py-3.5 font-semibold text-[#0E1B3D] dark:text-zinc-100">
+                            <td className="text-text-primary px-4 py-2">
                               {entry.seller?.name ?? "Sem carteira"}
                             </td>
-                            <td className="px-4 py-3.5 text-right font-bold text-[#0E1B3D] dark:text-zinc-100">
+                            <td className="text-text-primary px-4 py-2 text-right font-semibold whitespace-nowrap tabular-nums">
                               {formatCents(entry.overdueCents)}
                             </td>
-                            <td className="px-4 py-3.5 text-right">
-                              <span className="inline-flex items-center gap-8">
-                                <span
-                                  className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${delayBadgeClass(entry.maxDaysLate)}`}
-                                >
-                                  <span
-                                    className={`h-1.5 w-1.5 rounded-full ${delayDotClass(entry.maxDaysLate)}`}
-                                  />
-                                  {entry.maxDaysLate} dias
-                                </span>
+                            <td className="px-4 py-2 text-right whitespace-nowrap">
+                              <span className="text-text-primary inline-flex items-center gap-2 tabular-nums">
                                 <span
                                   aria-hidden="true"
-                                  className="text-[16px] leading-[19.2px] text-[#5B6782]"
-                                >
-                                  {isExpanded ? "▾" : "▸"}
-                                </span>
+                                  className={`h-1.5 w-1.5 rounded-full ${delayDotClass(entry.maxDaysLate)}`}
+                                />
+                                {entry.maxDaysLate} dias
                               </span>
+                            </td>
+                            <td className="pr-4">
+                              <svg
+                                aria-hidden="true"
+                                className={`text-text-muted h-4 w-4 transition-transform duration-200 motion-reduce:transition-none ${isExpanded ? "rotate-90" : ""}`}
+                                fill="none"
+                                stroke="currentColor"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth="1.6"
+                                viewBox="0 0 24 24"
+                              >
+                                <path d="m9 6 6 6-6 6" />
+                              </svg>
                             </td>
                           </tr>
 
                           {isExpanded ? (
-                            <tr className="border-b border-slate-200 bg-[#F8FAFC] dark:border-zinc-800 dark:bg-zinc-950/60">
-                              <td className="px-6 py-3.5" colSpan={4}>
+                            <tr className="border-border-default bg-surface-muted border-b last:border-b-0">
+                              <td className="px-6 py-2" colSpan={5}>
                                 <table
                                   aria-label={`Títulos vencidos de ${entry.customer.name}`}
-                                  className="w-full text-left text-sm"
+                                  className="w-full text-left text-sm tabular-nums"
                                   id={detailTableId}
                                 >
-                                  <thead className="border-b border-slate-200 text-[12.5px] text-[#5E6A82] dark:border-zinc-800 dark:text-zinc-400">
+                                  <thead className="border-border-default text-text-secondary border-b text-xs">
                                     <tr>
                                       <th
                                         className="px-2 py-2.5 font-medium"
@@ -359,22 +378,22 @@ export function OverdueCustomersPage({
                                   <tbody>
                                     {entry.receivables.map((rec) => (
                                       <tr
-                                        className="border-b border-slate-100 last:border-b-0 dark:border-zinc-800/60"
+                                        className="border-border-default border-b last:border-b-0"
                                         key={rec.erpId}
                                       >
-                                        <td className="px-2 py-2.5 font-mono text-sm text-[#0E1B3D] dark:text-zinc-300">
+                                        <td className="text-text-primary px-2 py-2.5 font-mono text-sm">
                                           <span>{rec.erpId}</span>{" "}
-                                          <span className="text-[#5B6782]">
+                                          <span className="text-text-secondary">
                                             ({rec.installment})
                                           </span>
                                         </td>
-                                        <td className="px-2 py-2.5 text-sm text-[#0E1B3D] dark:text-zinc-300">
+                                        <td className="text-text-primary px-2 py-2.5 text-sm">
                                           {formatDueDate(rec.dueDate)}
                                         </td>
-                                        <td className="px-2 py-2.5 text-right text-sm text-[#0E1B3D] dark:text-zinc-300">
+                                        <td className="text-text-primary px-2 py-2.5 text-right text-sm">
                                           {rec.daysLate} dias
                                         </td>
-                                        <td className="px-2 py-2.5 text-right text-sm font-semibold text-[#0E1B3D] dark:text-zinc-100">
+                                        <td className="text-text-primary px-2 py-2.5 text-right text-sm font-semibold">
                                           {formatCents(rec.amountCents)}
                                         </td>
                                       </tr>
@@ -392,7 +411,7 @@ export function OverdueCustomersPage({
               </div>
             )}
           </div>
-        </>
+        </div>
       ) : null}
     </div>
   );

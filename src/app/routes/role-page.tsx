@@ -3,7 +3,7 @@ import { LastSyncBadge } from "@/features/erp-sync/components/last-sync-badge";
 
 import { getApiClient } from "../api-client";
 import { AppShell } from "../layout/app-shell";
-import { rolePages, tracksOwnOrders } from "../role-access";
+import { rolePages, syncPage, tracksOwnOrders } from "../role-access";
 import { ChurnRiskRoute } from "./churn-risk-route";
 import { ContractsRoute } from "./contracts-route";
 import { CustomersRoute } from "./customers-route";
@@ -34,15 +34,14 @@ export function RolePage({ path, user }: { path: string; user: User }) {
       ? undefined
       : featurePages[path];
   const isDashboard = Boolean(page) && path === "/painel";
-  const usesInlineSyncBadge =
-    isDashboard || (Boolean(page) && path === "/clientes-em-risco");
 
   return (
     <AppShell
-      banner={
-        usesInlineSyncBadge ? null : (
-          <LastSyncBadge apiClient={getApiClient()} />
-        )
+      status={
+        <LastSyncBadge
+          apiClient={getApiClient()}
+          detailsHref={syncPage(user)}
+        />
       }
       user={user}
     >
@@ -53,7 +52,7 @@ export function RolePage({ path, user }: { path: string; user: User }) {
           </h1>
         </main>
       ) : isDashboard ? (
-        <DashboardPage userName={user.name} />
+        <DashboardPage userName={user.name} viewerId={user.id} />
       ) : Feature ? (
         <Feature user={user} />
       ) : (

@@ -14,3 +14,15 @@ afterEach(() => {
   server.resetHandlers();
 });
 afterAll(() => server.close());
+
+class TestResizeObserver implements ResizeObserver {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
+
+// jsdom does not implement layout observation.
+Object.defineProperty(globalThis, "ResizeObserver", {
+  configurable: true,
+  value: TestResizeObserver,
+});

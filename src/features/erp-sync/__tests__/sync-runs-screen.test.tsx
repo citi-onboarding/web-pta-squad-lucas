@@ -156,10 +156,10 @@ describe("SyncRunsScreen list", () => {
     ]);
     renderScreen();
 
-    await screen.findByRole("table");
+    const table = within(await screen.findByRole("table"));
 
-    expect(screen.getByText("Parcial")).toBeInTheDocument();
-    expect(screen.getByText("Em andamento")).toBeInTheDocument();
+    expect(table.getByText("Parcial")).toBeInTheDocument();
+    expect(table.getByText("Em andamento")).toBeInTheDocument();
   });
 
   it("shows the error detail as plain text, never as markup", async () => {
@@ -253,7 +253,7 @@ describe("SyncRunsScreen refresh", () => {
     );
     renderScreen();
 
-    await screen.findByText("Em andamento");
+    await within(await screen.findByRole("table")).findByText("Em andamento");
     await vi.advanceTimersByTimeAsync(10_000);
 
     expect(await screen.findByText("OK")).toBeInTheDocument();
@@ -274,5 +274,150 @@ describe("SyncRunsScreen refresh", () => {
     await vi.advanceTimersByTimeAsync(60_000);
 
     expect(calls).toBe(1);
+  });
+});
+
+function indicator(name: string) {
+  const term = screen.getByText(name, { selector: "dt", exact: true });
+  return term.parentElement!;
+}
+
+describe("SyncRunsScreen summary", () => {
+  it("summarizes the latest run and history from one request", async () => {
+    let calls = 0;
+    server.use(
+      http.get(apiUrl("api/v1/sync/status"), () =>
+        HttpResponse.json({
+          lastSuccessfulSyncAt: "2026-11-27T17:05:00Z",
+          running: false,
+          erpAvailable: true,
+        }),
+      ),
+      http.get(RUNS_URL, () => {
+        calls += 1;
+        return HttpResponse.json([
+          makeRun({
+            id: "partial",
+            startedAt: "2026-11-27T16:00:00Z",
+            result: "PARTIAL",
+          }),
+          makeRun({ finishedAt: "2026-11-27T17:06:15Z" }),
+          makeRun({
+            id: "failed",
+            startedAt: "2026-11-27T15:00:00Z",
+            result: "FAILED",
+          }),
+        ]);
+      }),
+    );
+    renderScreen();
+
+    await screen.findByRole("table");
+    expect(
+      screen.getByText("Acompanhe a cópia dos dados do ERP para o portal."),
+    ).toBeInTheDocument();
+    const integration = within(
+      screen.getByRole("region", { name: "Integração com o ERP" }),
+    );
+    expect(integration.getByRole("status")).toHaveTextContent(
+      "Sincronizado com o ERP em 27/11/2026 14:05",
+    );
+    expect(
+      integration.getByRole("img", { name: "Sincronizado" }),
+    ).toBeInTheDocument();
+    expect(indicator("Última sincronização")).toHaveTextContent(
+      "27/11/2026 14:05",
+    );
+    expect(indicator("Última sincronização")).toHaveTextContent("Bem-sucedida");
+    expect(indicator("Estado da execução")).toHaveTextContent("Concluída");
+    expect(indicator("Estado da execução")).toHaveTextContent(
+      "Automática · 27/11/2026 14:05",
+    );
+    expect(indicator("Duração")).toHaveTextContent("1 min 15 s");
+    expect(indicator("Registros")).toHaveTextContent("120 lidos");
+    expect(indicator("Registros")).toHaveTextContent(
+      "7 alterados · 2 execuções com falha ou parciais no histórico",
+    );
+    expect(
+      screen.getByRole("heading", { name: "Histórico de execuções" }),
+    ).toBeInTheDocument();
+    expect(calls).toBe(1);
+
+    for (const name of [
+      "Última sincronização",
+      "Estado da execução",
+      "Duração",
+      "Registros",
+    ]) {
+      const card = indicator(name);
+      expect(card.className).not.toMatch(/hover:/);
+      expect(card.querySelector("button, a, [tabindex]")).toBeNull();
+    }
+  });
+
+  it("shows empty indicators when no run is recorded", async () => {
+    stubRuns([]);
+    renderScreen();
+
+    await screen.findByText("Nenhuma execução registrada.");
+    expect(
+      screen.getByRole("heading", { name: "Histórico de execuções" }),
+    ).toBeInTheDocument();
+    expect(indicator("Estado da execução")).toHaveTextContent(
+      "Nenhuma execução registrada",
+    );
+    for (const name of ["Estado da execução", "Duração", "Registros"]) {
+      expect(within(indicator(name)).getByText("—")).toBeInTheDocument();
+    }
+  });
+
+  it.each(["FAILED", "RATE_LIMITED"] as const)(
+    "shows the newest %s execution as failed when status is unavailable",
+    async (result) => {
+      server.use(
+        http.get(apiUrl("api/v1/sync/status"), () =>
+          HttpResponse.json({ status: 503 }, { status: 503 }),
+        ),
+      );
+      stubRuns([makeRun({ result })]);
+      renderScreen();
+
+      await screen.findByRole("table");
+      const panel = within(
+        screen.getByRole("region", { name: "Integração com o ERP" }),
+      );
+      await panel.findByText("Status da sincronização indisponível");
+      expect(
+        panel.getByRole("img", { name: "Última sincronização falhou" }),
+      ).toBeInTheDocument();
+      expect(
+        panel.getByText(
+          "O estado vem do resultado da última execução, não de uma verificação do ERP neste momento.",
+        ),
+      ).toBeInTheDocument();
+    },
+  );
+
+  it("shows progress on the integration panel and for a run without a finish time", async () => {
+    server.use(
+      http.get(apiUrl("api/v1/sync/status"), () =>
+        HttpResponse.json({
+          lastSuccessfulSyncAt: null,
+          running: true,
+          erpAvailable: null,
+        }),
+      ),
+    );
+    stubRuns([makeRun({ finishedAt: null, result: null })]);
+    renderScreen();
+
+    await screen.findByRole("table");
+    const panel = within(
+      screen.getByRole("region", { name: "Integração com o ERP" }),
+    );
+    const message = await panel.findByText("Sincronizando com o ERP…");
+    expect(panel.getByRole("status")).toContainElement(message);
+    expect(indicator("Estado da execução")).toHaveTextContent("Em andamento");
+    expect(indicator("Duração")).toHaveTextContent("Em andamento");
   });
 });

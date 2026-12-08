@@ -7,12 +7,11 @@ import {
   creditUsageSummary,
 } from "../lib/texts";
 import type { CustomerCard } from "../types/customer";
-import { cardSurface } from "./card-surface";
 
 // One color per part, shared by the bar and its legend swatch.
 // The free part of the limit is the bar's empty track.
 const partColor = {
-  open: "bg-brand-navy",
+  open: "bg-bar",
   overdue: "bg-danger",
   available: "bg-line",
 } as const;
@@ -44,7 +43,7 @@ export function CreditUsageBar({ credit }: CreditUsageBarProps) {
   );
 
   return (
-    <div className={`${cardSurface} flex flex-col gap-2.5 px-5 py-4`}>
+    <div className="border-border-default flex flex-col gap-2.5 border-t px-5 py-4">
       <div
         aria-label={description}
         className={`flex h-2.5 overflow-hidden rounded-full ${partColor.available}`}
@@ -63,7 +62,7 @@ export function CreditUsageBar({ credit }: CreditUsageBarProps) {
           style={{ width: `${usage.overduePercent}%` }}
         />
       </div>
-      <p className="text-muted flex flex-wrap gap-x-5 gap-y-1.5 text-[13px]">
+      <p className="text-text-secondary flex flex-wrap gap-x-5 gap-y-1.5 text-[13px]">
         <LegendItem color={partColor.open} label={cardTexts.open} />
         <LegendItem color={partColor.overdue} label={cardTexts.overdue} />
         {/* A border, so that the swatch shows on the white card. */}

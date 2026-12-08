@@ -44,28 +44,73 @@ export function CustomerDetailPage({
   const customer = isPending || card.isError ? undefined : card.data;
 
   return (
-    <main className="mx-auto flex w-full max-w-240 flex-col gap-5 px-4 py-8 sm:px-6">
+    <main
+      className="mx-auto flex w-full max-w-5xl min-w-0 flex-col gap-6 px-4 py-8"
+      data-surface="tinted"
+    >
       <Link
-        className="focus-visible:outline-brand-navy self-start text-sm underline underline-offset-3 focus-visible:outline-2 focus-visible:outline-offset-2"
+        className="text-text-secondary hover:text-brand-navy hover:bg-surface-hover focus-visible:outline-brand-navy -ml-2 inline-flex items-center gap-1.5 self-start rounded-md px-2 py-1 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:transition-none"
         to={`/clientes${linkState?.search ?? ""}`}
       >
+        <svg
+          aria-hidden="true"
+          className="h-4 w-4"
+          fill="none"
+          stroke="currentColor"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth="1.75"
+          viewBox="0 0 24 24"
+        >
+          <path d="m12 19-7-7 7-7M19 12H5" />
+        </svg>
         {cardTexts.backToSearch}
       </Link>
 
-      {isPending ? <p role="status">{cardTexts.pending}</p> : null}
+      {isPending ? (
+        <>
+          <p className="sr-only" role="status">
+            {cardTexts.pending}
+          </p>
+          <div
+            aria-hidden="true"
+            className="flex animate-pulse flex-col gap-6 motion-reduce:animate-none"
+          >
+            <div className="bg-surface-institutional h-[88px] rounded-lg" />
+            <div className="border-border-default bg-surface-card overflow-hidden rounded-lg border">
+              <div className="bg-surface-institutional h-[50px]" />
+              <div className="grid grid-cols-2 gap-4 p-5 lg:grid-cols-4">
+                {[0, 1, 2, 3].map((tile) => (
+                  <div key={tile}>
+                    <div className="bg-surface-track h-4 w-24 rounded" />
+                    <div className="bg-surface-track mt-3 h-7 w-32 rounded" />
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </>
+      ) : null}
 
       {/* A malformed ID (400) is, to the person, a customer that is not there. */}
       {failure && (status === 404 || status === 400) ? (
-        <p role="alert">{cardTexts.missing}</p>
+        <p
+          className="border-border-default text-text-secondary bg-surface-card rounded-lg border p-6 text-sm"
+          role="alert"
+        >
+          {cardTexts.missing}
+        </p>
       ) : failure ? (
-        <RequestFailure
-          error={failure}
-          onRetry={() => void card.refetch()}
-          retrying={retrying}
-          title={cardTexts.failed}
-          refusedText={commonTexts.refusedText}
-          {...failureLook}
-        />
+        <div className="border-border-default bg-surface-card overflow-hidden rounded-lg border">
+          <RequestFailure
+            error={failure}
+            onRetry={() => void card.refetch()}
+            retrying={retrying}
+            title={cardTexts.failed}
+            refusedText={commonTexts.refusedText}
+            {...failureLook}
+          />
+        </div>
       ) : null}
 
       {customer ? (

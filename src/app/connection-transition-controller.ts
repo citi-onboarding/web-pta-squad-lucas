@@ -7,6 +7,8 @@ import type { ConnectionTransition } from "./connection-transition-context";
 // the first 3D picture, which takes longer than a page.
 const LIMIT_MS = 1_000;
 const SIGN_OUT_LIMIT_MS = 6_000;
+// A sign-in that never reached the frame must not energize a later visit.
+const ENTRY_LIFETIME_MS = 10_000;
 
 export type Cover = {
   id: number;
@@ -26,6 +28,8 @@ export function createTransitionController(
   let cover: Cover | null = null;
   let isRevealed = false;
   let hasReturn = false;
+  // When the contact of a successful sign-in happened, until the frame uses it.
+  let entryAt: number | undefined;
   let limit: number | undefined;
   let entering: number | undefined;
   let removal: number | undefined;
@@ -82,6 +86,9 @@ export function createTransitionController(
   const transition: ConnectionTransition = {
     flash: (point) => appear("flash", point),
     reveal() {
+      // Every sign-in that succeeds ends here, with or without the 3D contact.
+      entryAt = performance.now();
+
       const isFlashing =
         cover?.kind === "flash" && cover.state === "covering" && !isRevealed;
 
@@ -115,6 +122,11 @@ export function createTransitionController(
       });
     },
     isReturnPending: () => hasReturn,
+    isEntryPending: () =>
+      entryAt !== undefined && performance.now() - entryAt < ENTRY_LIFETIME_MS,
+    consumeEntry() {
+      entryAt = undefined;
+    },
     consumeReturn() {
       hasReturn = false;
     },

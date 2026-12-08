@@ -2,7 +2,6 @@ import type { CustomerCard } from "../types/customer";
 import { CreditBlock } from "./credit-block";
 import { CustomerHeader } from "./customer-header";
 import { IdentityBlock } from "./identity-block";
-import { NewOrderReason } from "./new-order-action";
 import { OverdueTable } from "./overdue-table";
 import { RiskBlock } from "./risk-block";
 
@@ -18,11 +17,16 @@ export function CustomerCardView({
   return (
     <>
       <CustomerHeader customer={customer} />
-      <NewOrderReason customer={customer} />
       <CreditBlock credit={customer.credit} />
       <IdentityBlock customer={customer} showSeller={showSeller} />
-      <OverdueTable receivables={customer.overdueReceivables} />
-      <RiskBlock risk={customer.risk} />
+      {/* Side by side on wide screens: the overdue titles take about 65%. */}
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)]">
+        <OverdueTable
+          overdueCents={customer.credit.overdueCents}
+          receivables={customer.overdueReceivables}
+        />
+        <RiskBlock risk={customer.risk} />
+      </div>
     </>
   );
 }

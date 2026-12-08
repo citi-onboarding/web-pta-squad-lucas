@@ -1,7 +1,11 @@
 import { useEffect, useState } from "react";
-import type { ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
+import { LineIcon } from "@/shared/components/line-icon";
+import type { LineIconName } from "@/shared/components/line-icon";
+import { SearchField } from "@/shared/components/search-field";
+import { SectionHeader } from "@/shared/components/section-header";
+import { selectClass } from "@/shared/components/toolbar-controls";
 import type { ApiClient } from "@/shared/lib/api/create-client";
 import { ApiError } from "@/shared/lib/api/errors";
 import { formatCents } from "@/shared/lib/format-cents";
@@ -10,56 +14,52 @@ import { formatRecifeDay } from "@/shared/lib/format-recife-day";
 import { useChurnRisk } from "../queries/churn-risk-queries";
 import type { ChurnRiskItem } from "../types/churn-risk";
 
-const tones = {
-  high: "border-[#f4dfdc] bg-[#fef4f2] text-[#a22017] dark:border-red-900 dark:bg-red-950 dark:text-red-100",
-  medium:
-    "border-[#f2e6d4] bg-[#fff8ec] text-[#814600] dark:border-amber-900 dark:bg-amber-950 dark:text-amber-100",
-  contacted:
-    "border-[#e1e6fa] bg-[#f2f5ff] text-[#22336a] dark:border-indigo-900 dark:bg-indigo-950 dark:text-indigo-100",
+const riskBands = {
+  HIGH: { label: "Alto", dot: "bg-danger" },
+  MEDIUM: { label: "Médio", dot: "bg-brand-amber" },
 };
 
 function Summary({
   label,
   count,
   detail,
-  tone,
+  icon,
+  announceCount = false,
 }: {
   label: string;
   count: number;
   detail: string;
-  tone: keyof typeof tones;
+  icon: LineIconName;
+  announceCount?: boolean;
 }) {
   return (
-    <section
-      aria-label={label}
-      className={`rounded-3xl border px-6 py-5 ${tones[tone]}`}
-    >
-      <h2 className="flex items-center gap-2 font-semibold">
-        <span aria-hidden="true" className="size-2.5 rounded-full bg-current" />
+    <section aria-label={label} className="min-w-0 px-6 py-5">
+      <h2 className="text-text-secondary flex items-center gap-2 text-sm">
+        <LineIcon name={icon} />
         {label}
       </h2>
       <p
-        aria-live={tone === "contacted" ? "polite" : undefined}
-        className="mt-2 text-4xl font-bold tabular-nums"
+        aria-live={announceCount ? "polite" : undefined}
+        className="text-brand-navy mt-2 text-[32px] leading-10 font-medium tabular-nums"
       >
         {count}
       </p>
-      <p className="mt-1 text-sm">{detail}</p>
+      <p className="text-text-secondary mt-0.5 text-xs">{detail}</p>
     </section>
   );
 }
 
-const inputClass =
-  "min-w-0 rounded-2xl border border-slate-300 bg-white px-4 py-3 text-[#0e1b3d] dark:border-zinc-600 dark:bg-zinc-900 dark:text-zinc-100";
 const columns = [
   "Cliente",
   "Vendedor",
   "Risco",
   "Motivo principal",
   "Última compra",
-  "Fat. 12 meses",
+  "Faturamento em 12 meses",
   "Contato",
 ];
+
+const cell = "px-4 py-3 align-middle";
 
 function calendarDay(date: string | null) {
   return date ? date.split("-").reverse().join("/") : "—";
@@ -90,90 +90,122 @@ function RiskTable({
   busy: boolean;
   changeContact: (item: ChurnRiskItem) => void;
 }) {
+  const navigate = useNavigate();
+
   return (
     <div
-      className="overflow-x-auto"
+      className="focus-visible:outline-brand-navy relative overflow-x-auto focus-visible:outline-2 focus-visible:-outline-offset-2"
       tabIndex={0}
       role="region"
       aria-label="Tabela de risco com rolagem horizontal"
     >
       <table
-        className="w-full min-w-[880px] border-collapse text-left text-sm"
+        className="w-full min-w-[880px] text-left text-sm"
         aria-label="Clientes em risco"
       >
-        <thead className="bg-slate-50 text-[#4a5672] dark:bg-zinc-800 dark:text-zinc-200">
+        <thead className="border-border-default bg-surface-table-head text-text-secondary border-b text-xs">
           <tr>
             {columns.map((column) => (
-              <th key={column} scope="col" className="px-4 py-3 font-semibold">
+              <th
+                key={column}
+                scope="col"
+                className={`px-4 py-2.5 font-medium ${column === "Faturamento em 12 meses" ? "text-right" : ""}`}
+              >
                 {column}
               </th>
             ))}
+            <th className="w-10" scope="col">
+              <span className="sr-only">Abrir cliente</span>
+            </th>
           </tr>
         </thead>
         <tbody>
-          {items.map((item) => (
-            <tr
-              key={item.customerId}
-              className="border-t border-slate-200 align-middle dark:border-zinc-700"
-            >
-              <th scope="row" className="min-w-36 px-4 py-4">
-                <Link
-                  className="font-bold hover:underline"
-                  to={`/clientes/${item.customerId}`}
-                >
-                  {item.customerName}
-                </Link>
-                <span className="block text-xs text-[#4a5672] dark:text-zinc-300">
-                  {item.customerCode}
-                </span>
-              </th>
-              <td className="px-4 py-4 font-medium">
-                {item.seller?.name ?? "—"}
-              </td>
-              <td className="px-4 py-4">
-                <span
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-semibold ${item.band === "HIGH" ? tones.high : tones.medium}`}
-                >
-                  <span
-                    aria-hidden="true"
-                    className="size-1.5 shrink-0 rounded-full bg-current"
-                  />
-                  {item.band === "HIGH" ? "Alto" : "Médio"}
-                </span>
-              </td>
-              <td className="min-w-44 px-4 py-4 font-bold text-[#4a5672] dark:text-zinc-200">
-                {item.mainReason}
-              </td>
-              <td className="px-4 py-4 whitespace-nowrap">
-                {calendarDay(item.lastPurchaseDate)}
-              </td>
-              <td className="px-4 py-4 font-semibold whitespace-nowrap">
-                {formatCents(item.revenue12mCents)}
-              </td>
-              <td className="min-w-44 px-4 py-4">
-                {item.contact ? (
-                  <>
-                    <p className="font-semibold text-[#067647] dark:text-emerald-300">
-                      <span aria-hidden="true">✓ </span>Contato registrado
-                    </p>
-                    <p className="text-[#4a5672] dark:text-zinc-300">{`${formatRecifeDay(item.contact.contactedAt)} · ${item.contact.recordedBy.name}`}</p>
-                  </>
-                ) : null}
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => changeContact(item)}
-                  className={
-                    item.contact
-                      ? "mt-1 font-semibold underline underline-offset-2 disabled:opacity-60"
-                      : "rounded-2xl border border-slate-300 px-3 py-2 font-semibold whitespace-nowrap shadow-xs hover:bg-slate-50 disabled:opacity-60 dark:border-zinc-600 dark:hover:bg-zinc-800"
+          {items.map((item) => {
+            const to = `/clientes/${item.customerId}`;
+            const band = riskBands[item.band];
+            return (
+              <tr
+                key={item.customerId}
+                className="border-border-default hover:bg-surface-hover focus-within:bg-surface-hover group h-14 cursor-pointer border-b transition-colors last:border-b-0 motion-reduce:transition-none"
+                onClick={(event) => {
+                  // The native link provides keyboard navigation; the row widens its click target.
+                  if (
+                    event.target instanceof Element &&
+                    !event.target.closest("a, button")
+                  ) {
+                    void navigate(to);
                   }
+                }}
+              >
+                <th scope="row" className={`${cell} min-w-36 font-normal`}>
+                  <Link
+                    className="focus-visible:outline-brand-navy block rounded font-medium focus-visible:outline-2 focus-visible:outline-offset-2"
+                    to={to}
+                  >
+                    {item.customerName}
+                  </Link>
+                  <span className="text-text-secondary block font-mono text-xs tabular-nums">
+                    {item.customerCode}
+                  </span>
+                </th>
+                <td className={cell}>{item.seller?.name ?? "Sem carteira"}</td>
+                <td className={cell}>
+                  <span className="inline-flex items-center gap-2">
+                    <span
+                      aria-hidden="true"
+                      className={`size-1.5 shrink-0 rounded-full ${band.dot}`}
+                    />
+                    {band.label}
+                  </span>
+                </td>
+                <td className={`${cell} min-w-44`}>{item.mainReason}</td>
+                <td className={`${cell} whitespace-nowrap tabular-nums`}>
+                  {calendarDay(item.lastPurchaseDate)}
+                </td>
+                <td
+                  className={`${cell} text-right font-semibold whitespace-nowrap tabular-nums`}
                 >
-                  {item.contact ? "Desfazer" : "Vendedor já ligou"}
-                </button>
-              </td>
-            </tr>
-          ))}
+                  {formatCents(item.revenue12mCents)}
+                </td>
+                <td className={`${cell} min-w-44`}>
+                  {item.contact ? (
+                    <>
+                      <p className="text-success font-semibold">
+                        <span aria-hidden="true">✓ </span>Contato registrado
+                      </p>
+                      <p className="text-text-secondary">{`${formatRecifeDay(item.contact.contactedAt)} · ${item.contact.recordedBy.name}`}</p>
+                    </>
+                  ) : null}
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => changeContact(item)}
+                    className={
+                      item.contact
+                        ? "mt-1 font-semibold underline underline-offset-2 disabled:opacity-60"
+                        : "border-border-default bg-surface-card hover:bg-surface-hover rounded-md border px-3 py-2 font-semibold whitespace-nowrap disabled:opacity-60"
+                    }
+                  >
+                    {item.contact ? "Desfazer" : "Vendedor já ligou"}
+                  </button>
+                </td>
+                <td className="pr-4 text-right">
+                  <svg
+                    aria-hidden="true"
+                    className="text-text-muted group-hover:text-brand-navy inline h-4 w-4 transition-[transform,color] group-hover:translate-x-0.5 motion-reduce:transition-none"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="1.75"
+                    viewBox="0 0 24 24"
+                  >
+                    <path d="m9 6 6 6-6 6" />
+                  </svg>
+                </td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>
@@ -184,13 +216,11 @@ export function ChurnRiskPage({
   client,
   viewerId,
   sellerView,
-  syncBadge,
   onUnauthorized,
 }: {
   client: ApiClient;
   viewerId: string;
   sellerView: boolean;
-  syncBadge: ReactNode;
   onUnauthorized: () => void;
 }) {
   const [sellerId, setSellerId] = useState("");
@@ -220,13 +250,13 @@ export function ChurnRiskPage({
   const recalculatedAt = list.data?.calculatedAt;
 
   return (
-    <div className="space-y-5 text-[#0e1b3d] dark:text-zinc-100">
+    <div className="text-text-primary space-y-5">
       <header className="flex flex-col gap-3 sm:flex-row sm:justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
+          <h1 className="text-brand-navy text-[2.0625rem] leading-tight font-semibold tracking-tight">
             Clientes em risco
           </h1>
-          <p className="mt-1 text-[#4a5672] dark:text-zinc-300">
+          <p className="text-text-secondary mt-1">
             {sellerView
               ? "Risco alto e médio de deixar de comprar na sua carteira."
               : "Risco alto e médio de deixar de comprar, de todas as carteiras."}
@@ -235,10 +265,9 @@ export function ChurnRiskPage({
               : ""}
           </p>
         </div>
-        <div className="self-start sm:shrink-0">{syncBadge}</div>
       </header>
       {list.isError ? (
-        <div className="rounded-2xl border border-slate-300 p-4 dark:border-zinc-700">
+        <div className="border-border-default bg-surface-card rounded-lg border p-4">
           <p role="alert">Não foi possível carregar os clientes em risco.</p>
           <button
             type="button"
@@ -254,51 +283,36 @@ export function ChurnRiskPage({
       ) : null}
       {list.data && !list.isError ? (
         <>
-          <div className="grid gap-4 md:grid-cols-3">
+          <div className="border-border-default divide-border-default bg-surface-card grid divide-y overflow-hidden rounded-lg border sm:grid-cols-3 sm:divide-x sm:divide-y-0">
             <Summary
               label="Risco alto"
-              tone="high"
+              icon="triangleAlert"
               {...summarize(items, "HIGH")}
             />
             <Summary
               label="Risco médio"
-              tone="medium"
+              icon="users"
               {...summarize(items, "MEDIUM")}
             />
             <Summary
               label="Já contatados"
-              tone="contacted"
+              icon="fileCheck"
+              announceCount
               count={items.filter((item) => item.contact !== null).length}
               detail={`de ${items.length} ${items.length === 1 ? "cliente" : "clientes"} nesta semana`}
             />
           </div>
-          <div className="min-w-0 rounded-3xl border border-slate-200 bg-white shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
-            <div className="grid gap-3 p-4 sm:grid-cols-[2fr_1fr_1fr]">
-              <div className="relative min-w-0">
-                <svg
-                  aria-hidden="true"
-                  className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-slate-500 dark:text-zinc-400"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                >
-                  <circle cx="10.5" cy="10.5" r="6.5" />
-                  <path d="m16 16 4.5 4.5" />
-                </svg>
-                <input
-                  className={`w-full pl-10 ${inputClass}`}
-                  aria-label="Buscar cliente"
-                  type="search"
-                  placeholder="Buscar cliente"
-                  value={search}
-                  onChange={(event) => setSearch(event.target.value)}
-                />
-              </div>
+          <div className="border-border-default bg-surface-card min-w-0 overflow-hidden rounded-lg border">
+            <SectionHeader icon="users" title="Clientes com risco de perda" />
+            <div className="border-border-default flex flex-col gap-3 border-b px-4 py-2.5 sm:flex-row sm:flex-wrap sm:items-center">
+              <SearchField
+                label="Buscar cliente"
+                value={search}
+                onChange={setSearch}
+              />
               {!sellerView ? (
                 <select
-                  className={inputClass}
+                  className={`min-w-0 ${selectClass}`}
                   aria-label="Carteira"
                   value={sellerId}
                   onChange={(event) => setSellerId(event.target.value)}
@@ -312,7 +326,7 @@ export function ChurnRiskPage({
                 </select>
               ) : null}
               <select
-                className={inputClass}
+                className={`min-w-0 ${selectClass}`}
                 aria-label="Segmento"
                 value={segment}
                 onChange={(event) => setSegment(event.target.value)}
@@ -343,10 +357,7 @@ export function ChurnRiskPage({
                 }
               />
             ) : (
-              <p
-                role="status"
-                className="border-t border-slate-200 p-6 dark:border-zinc-700"
-              >
+              <p role="status" className="text-text-muted p-6 text-sm">
                 Nenhum cliente em risco encontrado.
               </p>
             )}

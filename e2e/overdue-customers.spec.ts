@@ -4,6 +4,9 @@ import type { Page } from "@playwright/test";
 
 import { weeklyRevenue } from "../src/features/dashboard/__tests__/fixtures";
 import { overdueCustomersFixture } from "../src/features/overdue-customers/__tests__/fixtures";
+import { waitForSettledAnimations } from "./support/settled-animations";
+
+test.describe.configure({ mode: "parallel" });
 
 type MockResponse = { status?: number; json: unknown };
 
@@ -56,6 +59,10 @@ async function mockApi(
       return answer({ json: weeklyRevenue });
     }
 
+    if (parsedUrl.pathname.endsWith("/contracts")) {
+      return answer({ json: [] });
+    }
+
     if (parsedUrl.pathname.endsWith("/overdue-customers")) {
       const sellerId = parsedUrl.searchParams.get("sellerId");
       if (options.overdueResponse) {
@@ -76,6 +83,7 @@ async function mockApi(
 }
 
 async function expectAccessible(page: Page) {
+  await waitForSettledAnimations(page);
   const accessibility = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
     .analyze();
@@ -101,12 +109,15 @@ for (const viewport of viewports) {
       await expect(table).toBeVisible();
       await expectAccessible(page);
 
-      const overflow = await page.evaluate(
-        () =>
-          document.documentElement.scrollWidth >
-          document.documentElement.clientWidth,
-      );
-      expect(overflow).toBe(false);
+      await expect
+        .poll(() =>
+          page.evaluate(
+            () =>
+              document.documentElement.scrollWidth -
+              document.documentElement.clientWidth,
+          ),
+        )
+        .toBeLessThanOrEqual(0);
 
       await page
         .getByRole("button", { name: /Comercial Sobral S\.A\./i })
@@ -135,4 +146,36 @@ test("denies access to SELLER role on /painel", async ({ page }) => {
   await expect(
     page.getByText("Você não tem acesso a esta página"),
   ).toBeVisible();
+});
+
+test("sorts overdue amounts without refetching and passes dark axe checks at 390 px", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  let overdueRequests = 0;
+  await mockApi(page, {
+    overdueResponse: () => {
+      overdueRequests += 1;
+      return { json: overdueCustomersFixture };
+    },
+  });
+  await page.goto("/painel");
+  await page.getByRole("switch", { name: "Modo escuro" }).click();
+  await page.getByRole("tab", { name: "Clientes em atraso" }).click();
+  const table = page.getByRole("table", { name: "Clientes em atraso" });
+  await expect(table.getByRole("row").nth(1)).toContainText(
+    "Comercial Sobral S.A.",
+  );
+  const order = page.getByRole("combobox", { name: "Ordenar por" });
+  const before = overdueRequests;
+  await order.selectOption({ label: "Maior valor" });
+  await expect(table.getByRole("row").nth(1)).toContainText(
+    "Instaladora Surubim S.A.",
+  );
+  expect(overdueRequests).toBe(before);
+  await expect(page.getByText("em 3 carteiras")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    390,
+  );
+  await expectAccessible(page);
 });

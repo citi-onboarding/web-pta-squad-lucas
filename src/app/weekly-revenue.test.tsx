@@ -3,6 +3,8 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it, vi } from "vitest";
 
+import { riskList } from "@/features/churn-risk/__tests__/fixtures";
+import { contracts } from "@/features/contracts/__tests__/fixtures";
 import {
   cutoffRevenue,
   weeklyRevenue,
@@ -46,7 +48,7 @@ function renderDashboard() {
   client.setDefaultOptions({
     queries: { ...client.getDefaultOptions().queries, retry: false },
   });
-  renderAt("/painel", client);
+  return renderAt("/painel", client);
 }
 
 function mockDashboard(
@@ -55,6 +57,8 @@ function mockDashboard(
 ) {
   const requestedWeeks: (string | null)[] = [];
   server.use(
+    http.get(url("churn-risk"), () => HttpResponse.json(riskList)),
+    http.get(url("contracts"), () => HttpResponse.json([])),
     http.get(revenueUrl, ({ request }) => {
       const week = new URL(request.url).searchParams.get("weekStart");
       requestedWeeks.push(week);
@@ -77,8 +81,10 @@ describe("weekly revenue on /painel", () => {
 
       expect(await screen.findByText(brl(125050))).toBeVisible();
       expect(screen.getByText(brl(100040))).toBeVisible();
-      expect(screen.getByText(/05\/10\s+a\s+11\/10/)).toBeVisible();
-      expect(screen.getByText(/28\/09\s+a\s+04\/10/)).toBeVisible();
+      expect(screen.getByText(/Semana atual · 05 out – 11 out/)).toBeVisible();
+      expect(
+        screen.getByText(/Semana anterior · 28 set – 04 out/),
+      ).toBeVisible();
       expect(screen.getByText(/\+?25(?:[,.]0+)?\s*%/)).toBeVisible();
       expect(screen.getByText("Ana Lima")).toBeVisible();
       expect(screen.getByText("Sem carteira")).toBeVisible();
@@ -107,17 +113,18 @@ describe("weekly revenue on /painel", () => {
     openDashboard();
 
     expect(
-      await screen.findByText(/sem semana anterior para comparar/i),
+      await screen.findByText("Sem faturamento nas duas semanas"),
     ).toBeVisible();
     expect(screen.getAllByText(brl(0)).length).toBeGreaterThanOrEqual(2);
     expect(screen.queryByText(/0\s*%/)).not.toBeInTheDocument();
     expect(screen.queryByText("Ana Lima")).not.toBeInTheDocument();
     expect(screen.queryByText("AL", { exact: true })).not.toBeInTheDocument();
     expect(
-      screen.getAllByText(
-        /(?:sem|nenhum[ao]?)\s+.*(?:faturamento|dado|registro|título)/i,
-      ).length,
-    ).toBeGreaterThanOrEqual(2);
+      screen.getByText("Sem faturamento por vendedor nesta semana."),
+    ).toBeVisible();
+    expect(
+      screen.getByText("Sem faturamento por estado nesta semana."),
+    ).toBeVisible();
   });
 
   it("loads and caches revenue by selected week across the ERP cutoff", async () => {
@@ -136,7 +143,9 @@ describe("weekly revenue on /painel", () => {
     expect(screen.getByText("SE", { exact: true })).toBeVisible();
     expect(screen.queryByText("Ana Lima")).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Semana atual" }));
+    await user.click(
+      screen.getByRole("button", { name: "Voltar à semana atual" }),
+    );
     expect(await screen.findByText(brl(125050))).toBeVisible();
     const input = screen.getByLabelText("Semana de referência");
     fireEvent.change(input, { target: { value: "2026-09-28" } });
@@ -172,14 +181,18 @@ describe("weekly revenue on /painel", () => {
       openDashboard();
       expect(await screen.findByText(brl(125050))).toBeVisible();
       expect(
-        await screen.findByText(/ERP sincronizado em 09\/10\/2026/),
+        await screen.findByRole("button", {
+          name: /ERP sincronizado em 09\/10\/2026/,
+        }),
       ).toBeVisible();
 
       synced = true;
       await vi.advanceTimersByTimeAsync(60_000);
       expect(await screen.findByText(brl(250100))).toBeVisible();
       expect(
-        await screen.findByText(/ERP sincronizado em 10\/10\/2026/),
+        await screen.findByRole("button", {
+          name: /ERP sincronizado em 10\/10\/2026/,
+        }),
       ).toBeVisible();
       expect(requests).toEqual([null, null]);
     } finally {
@@ -259,45 +272,80 @@ describe("weekly revenue on /painel", () => {
   );
 });
 
-describe("weekly dashboard visual refinement", () => {
-  it("uses prototype comparison wording and retains the previous-week total", async () => {
-    mockDashboard(() => HttpResponse.json(cutoffRevenue));
-    openDashboard();
+function pendingCell(name: string) {
+  const panel = screen.getByRole("region", { name: "Pendências operacionais" });
+  return within(panel).getByText(name, { selector: "dt", exact: true })
+    .parentElement!;
+}
 
-    const card = await screen.findByRole("region", {
-      name: "Faturamento da semana",
-    });
-    expect(
-      within(card).getByText(/[-−]20(?:,0)?% vs semana anterior/),
-    ).toBeVisible();
-    expect(within(card).getByText(brl(250000))).toBeVisible();
-    expect(within(card).getByText(/28\/09 a 04\/10/)).toBeVisible();
-    expect(within(card).getByText(/21\/09 a 27\/09/)).toBeVisible();
+const banner = () =>
+  screen.queryByRole("region", { name: "Avisos que pedem ação" });
+const comparison = () =>
+  screen.findByRole("region", { name: "Faturamento semanal" });
+
+describe("weekly dashboard visual refinement", () => {
+  it.each([
+    [weeklyRevenue, "+25%", "text-success", "+ R$ 250,10"],
+    [cutoffRevenue, "−20%", "text-danger", "− R$ 500,00"],
+  ] as const)(
+    "shows a signed comparison and the previous-week total",
+    async (revenue, percent, tone, difference) => {
+      mockDashboard(() => HttpResponse.json(revenue));
+      openDashboard();
+      const card = within(await comparison());
+      expect(card.getByText(brl(revenue.totalCents))).toBeVisible();
+      expect(card.getByText(brl(revenue.previousWeekCents))).toBeVisible();
+      expect(card.getByText(percent).closest("p")).toHaveClass(tone);
+      expect(card.getByText("em relação à semana anterior")).toBeVisible();
+      expect(card.getByText("Diferença")).toBeVisible();
+      expect(card.getByText(difference)).toBeVisible();
+      expect(card.queryByText(/semana em andamento/i)).not.toBeInTheDocument();
+    },
+  );
+
+  it.each([
+    [
+      { totalCents: 125050, previousWeekCents: 125050, changePct: 0 },
+      "Sem variação em relação à semana anterior",
+    ],
+    [
+      { totalCents: 125050, previousWeekCents: 0, changePct: null },
+      "Semana anterior sem faturamento",
+    ],
+    [
+      { totalCents: 0, previousWeekCents: 0, changePct: null },
+      "Sem faturamento nas duas semanas",
+    ],
+  ] as const)("shows the comparison note for %j", async (totals, note) => {
+    mockDashboard(() => HttpResponse.json({ ...weeklyRevenue, ...totals }));
+    openDashboard();
+    const card = within(await comparison());
+    expect(card.getByText(note)).toBeVisible();
+    expect(card.queryByText(/\d%/)).not.toBeInTheDocument();
   });
 
-  it("shows current overdue totals below sellers and above states", async () => {
-    mockDashboard();
+  it("keeps the overdue total independent of the selected revenue week", async () => {
+    mockDashboard((week) =>
+      HttpResponse.json(week ? cutoffRevenue : weeklyRevenue),
+    );
     openDashboard();
-
-    const card = await screen.findByRole("region", {
-      name: "Clientes em atraso",
-    });
-    expect(await within(card).findByText("3")).toBeVisible();
+    await comparison();
+    const overdue = within(pendingCell("Clientes em atraso"));
+    expect(await overdue.findByText("3")).toBeVisible();
     expect(
-      within(card).getByText(`${brl(3375130)} em títulos vencidos`),
+      overdue.getByText(brl(3375130) + " em títulos vencidos"),
     ).toBeVisible();
-    const sellers = screen.getByRole("region", {
-      name: "Faturamento por vendedor",
-    });
-    const states = screen.getByRole("table", {
-      name: "Faturamento por estado",
-    });
+
+    await userEvent
+      .setup()
+      .click(screen.getByRole("button", { name: "Semana anterior" }));
+    expect(await screen.findByText("Bia Dias")).toBeVisible();
     expect(
-      sellers.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
+      within(pendingCell("Clientes em atraso")).getByText("3"),
+    ).toBeVisible();
     expect(
-      card.compareDocumentPosition(states) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
+      screen.getByRole("button", { name: "Voltar à semana atual" }),
+    ).toBeVisible();
   });
 
   it("shows explicit zero overdue totals", async () => {
@@ -308,37 +356,203 @@ describe("weekly dashboard visual refinement", () => {
       ),
     );
     openDashboard();
+    await comparison();
+    const overdue = within(pendingCell("Clientes em atraso"));
+    expect(await overdue.findByText("0")).toBeVisible();
+    expect(overdue.getByText(brl(0) + " em títulos vencidos")).toBeVisible();
+  });
 
-    const card = await screen.findByRole("region", {
-      name: "Clientes em atraso",
+  it("shows overdue totals as loading while displaying the available revenue", async () => {
+    mockDashboard();
+    server.use(
+      http.get(url("overdue-customers"), () => new Promise<Response>(() => {})),
+    );
+    openDashboard();
+    await comparison();
+    const overdue = within(pendingCell("Clientes em atraso"));
+    expect(overdue.getByText("Carregando…")).toBeVisible();
+    expect(overdue.getByText("—")).toBeVisible();
+    expect(overdue.queryByRole("button")).not.toBeInTheDocument();
+    expect(screen.getByText(brl(125050))).toBeVisible();
+  });
+
+  it("shows an unavailable overdue total and retries from the overdue tab", async () => {
+    mockDashboard();
+    server.use(http.get(url("overdue-customers"), () => problem(500)));
+    openDashboard();
+    await comparison();
+    const overdue = within(pendingCell("Clientes em atraso"));
+    expect(await overdue.findByText("Indisponível no momento")).toBeVisible();
+    expect(overdue.getByText("—")).toBeVisible();
+    expect(overdue.queryByRole("button")).not.toBeInTheDocument();
+    expect(screen.getByText(brl(125050))).toBeVisible();
+
+    await userEvent
+      .setup()
+      .click(screen.getByRole("tab", { name: "Clientes em atraso" }));
+    const retry = await screen.findByRole("button", {
+      name: "Tentar novamente",
     });
-    expect(await within(card).findByText("0")).toBeVisible();
+    server.use(
+      http.get(url("overdue-customers"), () =>
+        HttpResponse.json(overdueCustomersFixture),
+      ),
+    );
+    await userEvent.setup().click(retry);
     expect(
-      within(card).getByText(`${brl(0)} em títulos vencidos`),
+      await screen.findByRole("table", { name: "Clientes em atraso" }),
     ).toBeVisible();
   });
 
-  it("recovers overdue totals independently after retry", async () => {
+  it("shows notices in both tabs and opens contracts without a filter", async () => {
     mockDashboard();
-    let healthy = false;
+    server.use(http.get(url("contracts"), () => HttpResponse.json(contracts)));
+    const router = openDashboard();
+    const notice = await screen.findByRole("region", {
+      name: "Avisos que pedem ação",
+    });
+    expect(notice).toHaveTextContent("3 avisos pedem ação");
+    expect(notice).toHaveTextContent("3 contratos para avisar");
+    const tabs = screen.getByRole("tablist");
+    expect(
+      notice.compareDocumentPosition(tabs) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    const pending = within(pendingCell("Contratos para avisar"));
+    expect(
+      pending.getByText("2 até 24/11 e 1 com prazo vencido"),
+    ).toBeVisible();
+    expect(
+      pending.getByRole("link", { name: /Ver contratos/ }),
+    ).toHaveAttribute("href", "/contratos");
+    await userEvent
+      .setup()
+      .click(screen.getByRole("tab", { name: "Clientes em atraso" }));
+    expect(banner()).toBeVisible();
+    await userEvent
+      .setup()
+      .click(within(notice).getByRole("link", { name: /Ver contratos/ }));
+    expect(router.state.location.pathname).toBe("/contratos");
+    expect(router.state.location.search).toBe("");
+  });
+
+  it("uses singular wording for one pending contract", async () => {
+    mockDashboard();
+    const overdue = contracts.filter(
+      (contract) => contract.status.kind === "NOTICE_OVERDUE",
+    );
+    server.use(http.get(url("contracts"), () => HttpResponse.json(overdue)));
+    openDashboard();
+    const notice = await screen.findByRole("region", {
+      name: "Avisos que pedem ação",
+    });
+    expect(notice).toHaveTextContent("1 aviso pede ação");
+    expect(notice).toHaveTextContent("1 contrato para avisar");
+  });
+
+  it.each([
+    {
+      name: "none",
+      role: "MANAGER",
+      response: () => HttpResponse.json([]),
+      detail: "Nenhum aviso pendente",
+    },
+    {
+      name: "loading",
+      role: "MANAGER",
+      response: () => new Promise<Response>(() => {}),
+      detail: "Carregando…",
+    },
+    {
+      name: "failed",
+      role: "MANAGER",
+      response: () => problem(500),
+      detail: "Indisponível no momento",
+    },
+    {
+      name: "finance is refused",
+      role: "FINANCE",
+      response: () => problem(403),
+      detail: "Indisponível no momento",
+    },
+  ])(
+    "hides the notice when contracts are $name",
+    async ({ role, response, detail }) => {
+      mockDashboard();
+      server.use(http.get(url("contracts"), response));
+      openDashboard(role);
+      await comparison();
+      const notices = within(pendingCell("Contratos para avisar"));
+      expect(await notices.findByText(detail)).toBeVisible();
+      expect(banner()).not.toBeInTheDocument();
+      if (role === "FINANCE")
+        expect(notices.queryByRole("link")).not.toBeInTheDocument();
+    },
+  );
+
+  it("shows the current risk total and both bands with a link to the list", async () => {
+    mockDashboard();
+    openDashboard();
+    const risk = within(
+      await screen.findByRole("region", { name: "Clientes em risco" }),
+    );
+    expect(await risk.findByText("2", { exact: true })).toBeVisible();
+    const [high, medium] = risk.getAllByRole("listitem");
+    expect(high).toHaveTextContent("1 risco alto");
+    expect(medium).toHaveTextContent("1 risco médio");
+    expect(risk.getByRole("link", { name: "Ver clientes" })).toHaveAttribute(
+      "href",
+      "/clientes-em-risco",
+    );
+  });
+
+  it("shows zero when the risk API returns an empty list", async () => {
+    mockDashboard();
     server.use(
-      http.get(url("overdue-customers"), () =>
-        healthy ? HttpResponse.json(overdueCustomersFixture) : problem(500),
+      http.get(url("churn-risk"), () =>
+        HttpResponse.json({ ...riskList, items: [] }),
       ),
     );
     openDashboard();
+    const risk = within(
+      await screen.findByRole("region", { name: "Clientes em risco" }),
+    );
+    expect(
+      await risk.findByText("0", { exact: true, selector: "span" }),
+    ).toBeVisible();
+    const [high, medium] = risk.getAllByRole("listitem");
+    expect(high).toHaveTextContent("0 risco alto");
+    expect(medium).toHaveTextContent("0 risco médio");
+  });
 
-    const card = await screen.findByRole("region", {
-      name: "Clientes em atraso",
+  it("keeps the risk link on error and highlights actionable pending cells", async () => {
+    mockDashboard();
+    server.use(http.get(url("churn-risk"), () => problem(500)));
+    openDashboard();
+    const risk = within(
+      await screen.findByRole("region", { name: "Clientes em risco" }),
+    );
+    expect(
+      await risk.findByText("Classificação indisponível no momento"),
+    ).toBeVisible();
+    expect(risk.queryByRole("list")).not.toBeInTheDocument();
+    expect(risk.getByRole("link", { name: "Ver clientes" })).toHaveAttribute(
+      "href",
+      "/clientes-em-risco",
+    );
+    const orders = pendingCell("Pedidos no financeiro");
+    expect(within(orders).getByText("—")).toBeVisible();
+    expect(within(orders).getByText("Indisponível no momento")).toBeVisible();
+    expect(orders.className).not.toMatch(/hover:/);
+    expect(within(orders).queryByRole("link")).not.toBeInTheDocument();
+    const overdue = pendingCell("Clientes em atraso");
+    const shortcut = await within(overdue).findByRole("button", {
+      name: /Ver clientes em atraso/,
     });
-    const retry = await within(card).findByRole("button", {
-      name: "Tentar novamente",
-    });
-    expect(within(card).getByRole("alert")).toBeVisible();
-    healthy = true;
-    await userEvent.setup().click(retry);
-    expect(await within(card).findByText("3")).toBeVisible();
-    expect(screen.getByText(brl(125050))).toBeVisible();
+    expect(overdue).toHaveClass("hover:bg-surface-hover");
+    await userEvent.setup().click(shortcut);
+    expect(
+      screen.getByRole("tab", { name: "Clientes em atraso" }),
+    ).toHaveAttribute("aria-selected", "true");
   });
 });
 
@@ -365,7 +579,16 @@ describe("weekly dashboard review fixes", () => {
   };
 
   it("shows each seller's revenue with cents and its share", async () => {
-    mockDashboard();
+    mockDashboard(() =>
+      HttpResponse.json({
+        ...weeklyRevenue,
+        bySeller: [...weeklyRevenue.bySeller].reverse(),
+        byState: [
+          ...weeklyRevenue.byState,
+          { state: "ZZ", revenueCents: 0, sharePct: 0 },
+        ],
+      }),
+    );
     openDashboard();
     await screen.findByText(brl(125050));
 
@@ -377,6 +600,27 @@ describe("weekly dashboard review fixes", () => {
     expect(
       sellerCard("Sem carteira").getByText(/^40(?:[,.]0+)?\s*%$/),
     ).toBeVisible();
+    const sellers = within(
+      screen.getByRole("region", { name: "Faturamento por vendedor" }),
+    );
+    expect(sellers.getByText("2 vendedores")).toBeVisible();
+    expect(sellers.getByText("Vendedor", { exact: true })).toBeVisible();
+    const [leader, runnerUp] = sellers.getAllByRole("listitem");
+    expect(leader).toHaveTextContent("Ana Lima");
+    expect(runnerUp).toHaveTextContent("Sem carteira");
+    expect(leader?.querySelector(".bg-brand-amber")).toHaveStyle({
+      width: "100%",
+    });
+    expect(runnerUp?.querySelector(".bg-bar")).toHaveStyle({
+      width: (100 * 50020) / 75030 + "%",
+    });
+
+    const states = within(
+      screen.getByRole("table", { name: "Faturamento por estado" }),
+    );
+    expect(states.getByText("Pernambuco")).toBeVisible();
+    expect(states.getByText("PE")).toBeVisible();
+    expect(states.getByText("ZZ")).toBeVisible();
   });
 
   it("requests the Monday of a chosen date", async () => {
@@ -386,6 +630,9 @@ describe("weekly dashboard review fixes", () => {
     openDashboard();
     await screen.findByText(brl(125050));
 
+    expect(
+      screen.getByRole("button", { name: /Escolher a semana.*05 out.*11 out/ }),
+    ).toBeVisible();
     fireEvent.change(screen.getByLabelText("Semana de referência"), {
       target: { value: "2026-09-30" },
     });

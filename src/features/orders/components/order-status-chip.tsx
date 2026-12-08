@@ -1,10 +1,10 @@
 import { orderStatusLabels } from "../lib/order-status-labels";
 import type { OrderStatus } from "../types/order";
-import { failure } from "./styles";
 
-const neutral = "text-zinc-800 dark:text-zinc-200";
-const success = "text-green-900 dark:text-green-200";
-const attention = "text-amber-900 dark:text-amber-200";
+const neutral = "text-text-primary";
+const success = "text-success";
+const attention = "text-warning";
+const failure = "text-danger";
 
 const tones: Record<OrderStatus, string> = {
   DRAFT: neutral,

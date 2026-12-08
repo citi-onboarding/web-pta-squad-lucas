@@ -48,7 +48,7 @@ describe("offline browser", () => {
     expect(screen.getByRole("button", { name: "Entrar" })).toBeEnabled();
   });
 
-  it("explains that the identity check has no connection and retries", async () => {
+  it("shows the fixed identity failure offline and retries", async () => {
     handleIdentity(() => HttpResponse.json(buildUser("ADMIN")));
     renderAt("/usuarios");
     const link = await screen.findByRole("link", {
@@ -60,8 +60,10 @@ describe("offline browser", () => {
     await userEvent.setup().click(link);
 
     const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent("Não foi possível verificar sua sessão.");
-    expect(alert).toHaveTextContent(failureReasons.connection);
+    expect(alert).toHaveTextContent(
+      "Não conseguimos verificar sua sessão. Tente novamente em alguns instantes.",
+    );
+    expect(alert).not.toHaveTextContent(failureReasons.connection);
     expectNoInternalContent();
 
     handleIdentity(() => HttpResponse.json(buildUser("ADMIN")));
@@ -86,7 +88,10 @@ describe("offline browser", () => {
     goOffline();
     await clickSignOut();
 
-    const alert = await screen.findByRole("alert");
+    const notice = await screen.findByText(
+      "Não foi possível sair. Você continua conectado.",
+    );
+    const alert = notice.closest('[role="alert"]');
     expect(alert).toHaveTextContent(
       "Não foi possível sair. Você continua conectado.",
     );

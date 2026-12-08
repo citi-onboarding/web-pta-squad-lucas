@@ -1,6 +1,6 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { createTestApiClient } from "@/shared/testing/test-api-client";
 import { TestProviders } from "@/shared/testing/test-providers";
@@ -8,19 +8,19 @@ import { TestProviders } from "@/shared/testing/test-providers";
 import { TriageScreen } from "../components/triage-screen";
 
 const CHOOSE = "Escolher arquivo";
-const NONE = "Nenhum arquivo escolhido.";
-const LIMIT_HINT = "Envie um PDF de até 10 MB.";
+const NONE = "Aguardando documento";
+const LIMIT_HINT = "Formato PDF · Até 10 MB";
 const CHANGE = "Trocar";
 
 function file(name = "order.pdf", type = "application/pdf", size = 1_536) {
   return new File([new Uint8Array(size)], name, { type });
 }
 
-function renderScreen() {
+function renderScreen(fetch?: typeof globalThis.fetch) {
   render(
     <TestProviders>
       <TriageScreen
-        apiClient={createTestApiClient({})}
+        apiClient={createTestApiClient(fetch ? { fetch } : {})}
         onUnauthorized={() => {}}
       />
     </TestProviders>,
@@ -122,5 +122,123 @@ describe("TriageScreen file choice", () => {
     await actor().upload(fileInput(), file());
 
     expect(fileInput().parentElement).toHaveTextContent(CHANGE);
+  });
+});
+
+describe("TriageScreen empty file area", () => {
+  it("invites the person to drop or select a document", () => {
+    renderScreen();
+
+    expect(screen.getByText("Arraste seu documento até aqui")).toBeVisible();
+    expect(
+      screen.getByText("ou selecione um arquivo do seu computador"),
+    ).toBeVisible();
+  });
+});
+
+describe("TriageScreen drag and drop", () => {
+  const urlDescriptors = {
+    createObjectURL: Object.getOwnPropertyDescriptor(URL, "createObjectURL"),
+    revokeObjectURL: Object.getOwnPropertyDescriptor(URL, "revokeObjectURL"),
+  };
+
+  beforeEach(() => {
+    Object.defineProperty(URL, "createObjectURL", {
+      configurable: true,
+      value: () => "blob:dropped",
+    });
+    Object.defineProperty(URL, "revokeObjectURL", {
+      configurable: true,
+      value: () => {},
+    });
+  });
+
+  afterEach(() => {
+    for (const [name, descriptor] of Object.entries(urlDescriptors)) {
+      if (descriptor) Object.defineProperty(URL, name, descriptor);
+      else Reflect.deleteProperty(URL, name);
+    }
+  });
+
+  function drop(target: Element | Window, dropped: File) {
+    return fireEvent.drop(target, {
+      dataTransfer: { files: [dropped], types: ["Files"] },
+    });
+  }
+
+  it("announces the drop while a file is dragged over the area", () => {
+    renderScreen();
+
+    fireEvent.dragEnter(fileInput(), {
+      dataTransfer: { files: [], types: ["Files"] },
+    });
+
+    expect(screen.getByText("Solte o PDF para adicionar")).toBeVisible();
+    expect(
+      screen.queryByText("Arraste seu documento até aqui"),
+    ).not.toBeInTheDocument();
+
+    fireEvent.dragLeave(fileInput());
+
+    expect(screen.getByText("Arraste seu documento até aqui")).toBeVisible();
+    expect(
+      screen.queryByText("Solte o PDF para adicionar"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("chooses a file dropped on the area", () => {
+    renderScreen();
+
+    drop(fileInput(), file("dropped.pdf"));
+
+    expect(
+      screen.getByText("dropped.pdf", { selector: "p[title]" }),
+    ).toBeVisible();
+    expect(screen.getByText("Arquivo pronto para envio")).toBeVisible();
+    expect(screen.getByText(CHANGE)).toBeVisible();
+  });
+
+  it("chooses a file dropped beside the area and does not let the browser open it", () => {
+    renderScreen();
+
+    const notCancelled = drop(
+      screen.getByRole("heading", { name: "Triagem de documentos" }),
+      file("beside.pdf"),
+    );
+
+    expect(notCancelled).toBe(false);
+    expect(
+      screen.getByText("beside.pdf", { selector: "p[title]" }),
+    ).toBeVisible();
+    expect(screen.getByText("Arquivo pronto para envio")).toBeVisible();
+    expect(
+      screen.getByRole("heading", { name: "Triagem de documentos" }),
+    ).toBeVisible();
+  });
+
+  it("chooses a file dropped on the page itself", () => {
+    renderScreen();
+
+    drop(document.body, file("page.pdf"));
+
+    expect(
+      screen.getByText("page.pdf", { selector: "p[title]" }),
+    ).toBeVisible();
+  });
+
+  it("chooses nothing while the answer is pending", async () => {
+    renderScreen(() => new Promise<Response>(() => {}));
+    await actor().upload(fileInput(), file("first.pdf"));
+    await actor().click(sendButton());
+    expect(screen.getByLabelText("Análise do documento")).toHaveTextContent(
+      "first.pdf",
+    );
+
+    drop(document.body, file("second.pdf"));
+
+    expect(screen.getByLabelText("Análise do documento")).toHaveTextContent(
+      "first.pdf",
+    );
+    expect(screen.queryByText("second.pdf")).not.toBeInTheDocument();
   });
 });

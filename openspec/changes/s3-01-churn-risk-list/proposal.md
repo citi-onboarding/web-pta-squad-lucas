@@ -8,7 +8,7 @@ Commercial leadership (`Fernanda`), finance (`Sérgio`), and sellers need to vie
   - Header showing `"Clientes em risco"` and the weekly recalculation date (`"Recalculado toda semana (último: dd/MM/yyyy)."`).
   - Three summary KPI cards: **`Risco alto`** (count + 12-month BRL revenue), **`Risco médio`** (count + 12-month BRL revenue), and **`Já contatados`** (live contacted count out of total listed customers this week).
   - Search box (`Buscar cliente`) plus **`Todas as carteiras`** (for `MANAGER` and `FINANCE`) and **`Todos os segmentos`** filters.
-  - Ranked table (`Cliente` linking to `/clientes-em-risco/:id`, `Vendedor`, `Risco`, `Motivo principal`, `Última compra`, `Fat. 12 meses`, and `Contato`) ordered from highest probability to lowest.
+  - Ranked table (`Cliente` linking to `/clientes/:id`, `Vendedor`, `Risco`, `Motivo principal`, `Última compra`, `Faturamento em 12 meses`, and `Contato`) ordered from highest probability to lowest.
   - Interactive contact registration: clicking **`"Vendedor já ligou"`** updates **`"Já contatados"`** and replaces the button with **`"✓ Contato registrado"`**, formatted date, user name, and a **`"Desfazer"`** action that reverts the registration and decrements the counter.
 - Mount the churn-risk view at **`/clientes-em-risco`** through the sidebar for `MANAGER`, `FINANCE`, and `SELLER`, with sellers seeing high and medium risk in their own portfolio.
 - Populate `RiskBlock` on the customer card (`/clientes/:id`, `src/features/customers/`) with the customer's risk band (`Alto`, `Médio`, `Baixo`), `mainReason`, and calculation date (`US-004`, `RN-20`).
@@ -42,6 +42,6 @@ Commercial leadership (`Fernanda`), finance (`Sérgio`), and sellers need to vie
 - **Security:** Enforces existing role guards (`ADMIN` blocked from `/clientes-em-risco` and `/painel`; `SELLER` sees only own portfolio and cannot open `/painel`); triggers session re-evaluation on `401`.
 - **Dependencies:** None — uses existing React 19, React Router, TanStack Query, Zod 4, Tailwind CSS 4, Vitest, MSW, and Playwright stack.
 
-## Risk detail extension
+## Customer card navigation
 
-From the risk list, open the prototype customer detail with identity, risk explanation, credit, overdue totals, and authorized portal orders. Highlight the list row on hover and when the customer link has focus. Reuse the existing new-order and document-triage destinations.
+The risk list reuses the standard customer card at `/clientes/:id`. It adopts the overdue list's section header, toolbar and typography, with simple colored dots for risk classifications.

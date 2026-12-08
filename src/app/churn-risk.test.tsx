@@ -65,11 +65,10 @@ describe("churn risk routes", () => {
     renderAt(path);
 
     const table = await findTable();
-    const syncPill = await screen.findByText(/^ERP sincronizado em /);
-    expect(screen.getByRole("main")).toContainElement(syncPill);
-    expect(
-      screen.queryByText(/^Sincronizado com o ERP em /),
-    ).not.toBeInTheDocument();
+    const syncStatus = await screen.findByRole("button", {
+      name: /^(ERP sincronizado em|Sincronizado com o ERP em) /,
+    });
+    expect(syncStatus.closest(".shell-header")).not.toBeNull();
     expect(within(table).getAllByRole("row").slice(1)).toEqual([
       within(table).getByRole("row", { name: /Instaladora Garanhuns/ }),
       within(table).getByRole("row", { name: /Materiais Seridó/ }),
@@ -88,7 +87,7 @@ describe("churn risk routes", () => {
     expect(within(table).getByText(/R\$\s*48\.200/)).toBeVisible();
     expect(
       within(table).getByRole("link", { name: /Instaladora Garanhuns/ }),
-    ).toHaveAttribute("href", `/clientes-em-risco/${riskItems[0].customerId}`);
+    ).toHaveAttribute("href", `/clientes/${riskItems[0].customerId}`);
   });
 
   it.each(["MANAGER", "FINANCE"])(
@@ -110,7 +109,8 @@ describe("churn risk routes", () => {
       expect(
         within(dashboardTabs).getByRole("tab", { name: /Evolução mensal/ }),
       ).toBeVisible();
-      expect(requests).toHaveLength(0);
+      await waitFor(() => expect(requests).toHaveLength(1));
+      expect(requests[0]?.toString()).toBe("");
 
       const sidebar = screen.getByRole("navigation", {
         name: "Menu principal",
@@ -172,90 +172,89 @@ describe("churn risk routes", () => {
     ).toBeVisible();
   });
 
-  it("opens the linked customer card with the keyboard and shows the calculated risk", async () => {
-    const customer = riskItems[0];
-    mockList();
-    server.use(
-      http.get(apiUrl(`api/v1/churn-risk/${customer.customerId}`), () =>
-        HttpResponse.json({
-          lastPurchaseDate: "2026-09-02",
-          portalOrders: [
-            {
-              id: "4bdf503e-244f-4300-96f2-9765fa25b7d9",
-              erpOrderNumber: 1033,
-              status: "REJECTED",
-              createdAt: "2026-11-13T14:00:00.000Z",
-              totalCents: 359400,
+  it.each(["row click", "keyboard"])(
+    "opens the existing customer card by %s and shows the calculated risk",
+    async (activation) => {
+      const customer = riskItems[0];
+      mockList();
+      server.use(
+        http.get(apiUrl(`api/v1/customers/${customer.customerId}`), () =>
+          HttpResponse.json({
+            id: customer.customerId,
+            erpId: customer.customerCode,
+            name: customer.customerName,
+            cnpj: "61636375000137",
+            city: "Recife",
+            state: "PE",
+            segment: customer.segment,
+            status: "ACTIVE",
+            seller: null,
+            erpSellerName: customer.seller.name,
+            credit: {
+              limitCents: 100_000,
+              openCents: 0,
+              overdueCents: 10000,
+              availableCents: 90000,
             },
-          ],
-        }),
-      ),
-      http.get(apiUrl(`api/v1/customers/${customer.customerId}`), () =>
-        HttpResponse.json({
-          id: customer.customerId,
-          erpId: customer.customerCode,
-          name: customer.customerName,
-          cnpj: "61636375000137",
-          city: "Recife",
-          state: "PE",
-          segment: customer.segment,
-          status: "ACTIVE",
-          seller: null,
-          erpSellerName: customer.seller.name,
-          credit: {
-            limitCents: 100_000,
-            openCents: 0,
-            overdueCents: 10000,
-            availableCents: 90000,
-          },
-          overdueReceivables: [
-            {
-              erpId: 202,
-              installment: "1/1",
-              amountCents: 10000,
-              dueDate: "2026-10-10",
-              daysOverdue: 5,
+            overdueReceivables: [
+              {
+                erpId: 202,
+                installment: "1/1",
+                amountCents: 10000,
+                dueDate: "2026-10-10",
+                daysOverdue: 5,
+              },
+            ],
+            newOrder: { allowed: true, reason: null },
+            risk: {
+              band: customer.band,
+              mainReason: customer.mainReason,
+              calculatedAt: customer.calculatedAt,
             },
-          ],
-          newOrder: { allowed: true, reason: null },
-          risk: {
-            band: customer.band,
-            mainReason: customer.mainReason,
-            calculatedAt: customer.calculatedAt,
-          },
-        }),
-      ),
-    );
-    const user = userEvent.setup();
-    const router = renderAt(path);
-    const link = within(await findTable()).getByRole("link", {
-      name: /Instaladora Garanhuns/,
-    });
+          }),
+        ),
+      );
+      const user = userEvent.setup();
+      const router = renderAt(path);
+      const link = within(await findTable()).getByRole("link", {
+        name: /Instaladora Garanhuns/,
+      });
 
-    link.focus();
-    await user.keyboard("{Enter}");
+      if (activation === "keyboard") {
+        link.focus();
+        await user.keyboard("{Enter}");
+      } else {
+        await user.click(
+          within(await findTable()).getByRole("cell", {
+            name: customer.mainReason,
+          }),
+        );
+      }
 
-    expect(router.state.location.pathname).toBe(
-      `/clientes-em-risco/${customer.customerId}`,
-    );
-    expect(await screen.findByText(customer.mainReason)).toBeVisible();
-    expect(screen.getByText(/Calculado em 23\/11\/2026/)).toBeVisible();
-    expect(screen.getByText(/02\/09\/2026/)).toBeVisible();
-    expect(screen.getByText("1 título vencido")).toBeVisible();
-    expect(screen.getByText("#1033")).toBeVisible();
-    expect(screen.getByText("Recusado")).toBeVisible();
-    expect(screen.getByRole("link", { name: "Novo pedido" })).toHaveAttribute(
-      "href",
-      `/pedidos/novo?clienteId=${customer.customerId}`,
-    );
-    expect(
-      screen.getByRole("link", { name: "Subir documento na triagem" }),
-    ).toHaveAttribute("href", "/triagem");
-    await user.click(
-      screen.getByRole("link", { name: /voltar.*clientes em risco/i }),
-    );
-    expect(router.state.location.pathname).toBe(path);
-  });
+      expect(router.state.location.pathname).toBe(
+        `/clientes/${customer.customerId}`,
+      );
+      expect(await screen.findByText(customer.mainReason)).toBeVisible();
+      expect(screen.getByText(/Calculado em 23\/11\/2026/)).toBeVisible();
+
+      expect(screen.getByText("1 título")).toBeVisible();
+      expect(screen.getByText("Total vencido")).toBeVisible();
+      const sidebar = screen.getByRole("navigation", {
+        name: "Menu principal",
+      });
+      expect(
+        within(sidebar).getByRole("link", { name: /^Clientes$/ }),
+      ).toHaveAttribute("aria-current", "page");
+      expect(screen.getByRole("link", { name: "Novo pedido" })).toHaveAttribute(
+        "href",
+        `/pedidos/novo?clienteId=${customer.customerId}`,
+      );
+
+      expect(
+        screen.getByRole("link", { name: "Voltar à busca" }),
+      ).toHaveAttribute("href", "/clientes");
+    },
+  );
 
   it("shows high and medium risks in the seller's portfolio without a portfolio selector", async () => {
     mockList("SELLER");

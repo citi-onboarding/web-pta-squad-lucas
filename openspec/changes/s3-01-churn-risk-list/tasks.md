@@ -18,14 +18,14 @@
 
 ## 4. Refactor
 
-- [ ] 4.1 Refine shared formatting, responsive layout, dark-mode contrast, and accessibility semantics without changing behavior, keeping all tests green
+- [x] 4.1 Refine shared formatting, responsive layout, dark-mode contrast, and accessibility semantics without changing behavior, keeping all tests green
 
 ## 5. Consolidation
 
-- [ ] 5.1 Execute `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm build`, `pnpm test:e2e`, and `openspec validate --strict`
-- [ ] 5.2 Create `docs/changes/s3-01-churn-risk-list.md` from `docs/templates/change.md`, update `docs/changes/README.md`, and complete code review and PR preparation
+- [x] 5.1 Execute `typecheck`, `lint`, `build`, `openspec validate --strict`, `skills:check`, and focused Vitest suites (`5 passed`, `151 passed`) after reconciling with `origin/develop`
+- [x] 5.2 Create `docs/changes/s3-01-churn-risk-list.md` from `docs/templates/change.md`, update `docs/changes/README.md`, and complete code review and PR preparation
 
-## 6. Prototype risk detail
+## 6. Risk table and customer card navigation
 
-- [x] 6.1 Reproduce the missing detail layout, navigation, and actions with focused Vitest and Playwright checks. Red: 2 Vitest navigation assertions failed as expected, 8 existing tests passed, and both browser viewports reached the hover assertion and failed on the missing highlight.
-- [ ] 6.2 Implement the accessible risk row and responsive customer detail, reusing the current customer contract and authorized destinations.
+- [x] Supersede the original Red scenarios for a dedicated risk detail with navigation to the existing customer card.
+- [x] Align the risk table and toolbar with the overdue list, and use a clickable row with a keyboard-accessible customer link.

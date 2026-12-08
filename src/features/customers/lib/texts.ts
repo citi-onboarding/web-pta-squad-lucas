@@ -11,6 +11,12 @@ export const commonTexts = {
 
 export const searchTexts = {
   title: "Clientes",
+  subtitle: "Consulte o cadastro e a situação comercial dos clientes.",
+  blockTitle: "Consulta de clientes",
+  placeholder: "Buscar por nome, código ou CNPJ",
+  clear: "Limpar busca",
+  emptyTitle: "Encontre um cliente",
+  emptyText: "Utilize a busca acima para consultar os dados de um cliente.",
   fieldLabel: "Buscar cliente por nome, código ou CNPJ",
   hint: `Digite pelo menos ${SEARCH_RULES.minLength} caracteres.`,
   pending: "Buscando clientes…",
@@ -44,7 +50,7 @@ export const cardTexts = {
   failed: "Não foi possível carregar o cliente.",
   segment: "Segmento",
   erpSeller: "Vendedor no ERP:",
-  credit: "Crédito",
+  credit: "Situação de crédito",
   limit: "Limite de crédito",
   open: "Em aberto",
   overdue: "Vencido",
@@ -56,6 +62,11 @@ export const cardTexts = {
   newOrder: "Novo pedido",
   risk: "Risco de perda",
   riskUnavailable: "Ainda não disponível.",
+  riskNote: "Sem avaliação calculada, o risco não deve ser considerado baixo.",
+  noLimit: "Sem limite de crédito cadastrado.",
+  overdueTotal: "Total vencido",
+  overdueCount: (count: number) =>
+    count === 1 ? "1 título" : `${count} títulos`,
 } as const;
 
 export const overdueColumnTitles = [

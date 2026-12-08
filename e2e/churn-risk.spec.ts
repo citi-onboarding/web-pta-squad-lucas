@@ -5,6 +5,7 @@ import {
   riskList,
   savedContact,
 } from "../src/features/churn-risk/__tests__/fixtures";
+import { waitForSettledAnimations } from "./support/settled-animations";
 
 for (const width of [1280, 390]) {
   test.describe(`churn risk at ${width} px`, () => {
@@ -59,15 +60,6 @@ for (const width of [1280, 390]) {
           }
         }
         const customer = riskList.items[0];
-        if (pathname.endsWith(`/churn-risk/${customer.customerId}`)) {
-          return route.fulfill({
-            headers,
-            json: {
-              lastPurchaseDate: customer.lastPurchaseDate,
-              portalOrders: [],
-            },
-          });
-        }
         if (pathname.endsWith(`/customers/${customer.customerId}`)) {
           return route.fulfill({
             headers,
@@ -80,7 +72,10 @@ for (const width of [1280, 390]) {
               state: "RN",
               segment: customer.segment,
               status: "ACTIVE",
-              seller: customer.seller,
+              seller: {
+                id: "00000000-0000-4000-8000-000000000003",
+                name: customer.seller.name,
+              },
               erpSellerName: customer.seller?.name ?? null,
               credit: {
                 limitCents: 5200000,
@@ -118,13 +113,22 @@ for (const width of [1280, 390]) {
       const counter = page.getByRole("region", { name: "Já contatados" });
       await expect(table).toBeVisible();
       await expect(
-        page.getByRole("main").getByText(/^ERP sincronizado em /),
+        page.locator(".shell-header").getByRole("button", {
+          name: /^(ERP sincronizado em|Sincronizado com o ERP em) /,
+        }),
       ).toBeVisible();
+      const heading = page.getByRole("heading", {
+        name: "Clientes com risco de perda",
+      });
+      await expect(heading).toBeVisible();
       const search = page.getByRole("searchbox", { name: "Buscar cliente" });
+      const tableHeader = (await heading.boundingBox())!;
+      const toolbar = (await search.boundingBox())!;
+      expect(tableHeader.y + tableHeader.height).toBeLessThan(toolbar.y);
       await expect(search.locator("..").locator("svg")).toBeVisible();
       await expect(
         row.getByRole("cell", { name: riskList.items[0].mainReason }),
-      ).toHaveCSS("font-weight", "700");
+      ).toHaveCSS("font-weight", "400");
       for (const label of ["Alto", "Médio"]) {
         await expect(
           table
@@ -133,15 +137,15 @@ for (const width of [1280, 390]) {
         ).toBeVisible();
       }
       await expect(counter.getByText("0", { exact: true })).toBeVisible();
-      await row
-        .getByRole("button", { name: "Vendedor já ligou" })
-        .press("Enter");
+      await row.getByRole("button", { name: "Vendedor já ligou" }).click();
+      await expect(page).toHaveURL(/\/clientes-em-risco$/);
       await expect(counter.getByText("1", { exact: true })).toBeVisible();
       await expect(row.getByText(/Contato registrado/i)).toBeVisible();
       await expect(
         row.getByText(/26\/11\/2026.*Fernanda Cavalcanti/),
       ).toBeVisible();
 
+      await waitForSettledAnimations(page);
       const scan = await new AxeBuilder({ page })
         .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
         .analyze();
@@ -158,13 +162,17 @@ for (const width of [1280, 390]) {
         row.getByRole("button", { name: "Vendedor já ligou" }),
       ).toBeVisible();
 
-      const customerLink = row.getByRole("link", {
-        name: /Instaladora Garanhuns/,
+      const riskReason = row.getByRole("cell", {
+        name: riskList.items[0].mainReason,
       });
-      await customerLink.hover();
-      await expect(row).toHaveCSS("background-color", "rgb(255, 249, 240)");
-      await customerLink.click();
-      await expect(page).toHaveURL(/\/clientes-em-risco\/[^/]+$/);
+      await riskReason.hover();
+      await expect(row).toHaveCSS("background-color", "rgb(255, 250, 238)");
+      await riskReason.click();
+      await expect(page).toHaveURL(/\/clientes\/[^/]+$/);
+      const menu = page.getByRole("navigation", { name: "Menu principal" });
+      await expect(
+        menu.getByRole("link", { name: "Clientes", exact: true }),
+      ).toHaveAttribute("aria-current", "page");
       await expect(
         page.getByRole("heading", { name: /Instaladora Garanhuns/ }),
       ).toBeVisible();
@@ -173,6 +181,7 @@ for (const width of [1280, 390]) {
         page.getByRole("link", { name: "Novo pedido" }),
       ).toBeVisible();
 
+      await waitForSettledAnimations(page);
       const detailScan = await new AxeBuilder({ page })
         .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
         .analyze();

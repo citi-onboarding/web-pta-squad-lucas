@@ -35,3 +35,51 @@ export function stepWeek(day: string, direction: -1 | 1) {
   date.setUTCDate(date.getUTCDate() + 7 * direction);
   return date.toISOString().slice(0, 10);
 }
+
+const month = new Intl.DateTimeFormat("pt-BR", {
+  day: "2-digit",
+  month: "short",
+  timeZone: "UTC",
+});
+const monthWithYear = new Intl.DateTimeFormat("pt-BR", {
+  day: "2-digit",
+  month: "short",
+  year: "numeric",
+  timeZone: "UTC",
+});
+
+function utcDay(day: string) {
+  return new Date(day + "T00:00:00Z");
+}
+
+const withoutDots = (text: string) =>
+  text.replaceAll(".", "").replace(" de ", " ");
+
+// "30 nov – 06 dez, 2026"; both years when the week crosses one.
+export function weekRangeLong(start: string, end: string) {
+  if (start.slice(0, 4) !== end.slice(0, 4)) {
+    return `${withoutDots(monthWithYear.format(utcDay(start)))} – ${withoutDots(monthWithYear.format(utcDay(end)))}`;
+  }
+  return `${withoutDots(month.format(utcDay(start)))} – ${withoutDots(month.format(utcDay(end)))}, ${end.slice(0, 4)}`;
+}
+
+// "23 nov – 29 nov", for a period whose year is already on screen.
+export function weekRangeShort(start: string, end: string) {
+  return `${withoutDots(month.format(utcDay(start)))} – ${withoutDots(month.format(utcDay(end)))}`;
+}
+
+// The states the company sells in; any other value is shown as received.
+const stateNames: Record<string, string> = {
+  PE: "Pernambuco",
+  PB: "Paraíba",
+  RN: "Rio Grande do Norte",
+  CE: "Ceará",
+  AL: "Alagoas",
+  BA: "Bahia",
+  SE: "Sergipe",
+  PI: "Piauí",
+};
+
+export function stateName(state: string) {
+  return stateNames[state] ?? state;
+}
