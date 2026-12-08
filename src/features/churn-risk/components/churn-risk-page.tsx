@@ -114,9 +114,6 @@ function RiskTable({
                 {column}
               </th>
             ))}
-            <th className="w-10" scope="col">
-              <span className="sr-only">Abrir cliente</span>
-            </th>
           </tr>
         </thead>
         <tbody>
@@ -188,20 +185,6 @@ function RiskTable({
                   >
                     {item.contact ? "Desfazer" : "Vendedor já ligou"}
                   </button>
-                </td>
-                <td className="pr-4 text-right">
-                  <svg
-                    aria-hidden="true"
-                    className="text-text-muted group-hover:text-brand-navy inline h-4 w-4 transition-[transform,color] group-hover:translate-x-0.5 motion-reduce:transition-none"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth="1.75"
-                    viewBox="0 0 24 24"
-                  >
-                    <path d="m9 6 6 6-6 6" />
-                  </svg>
                 </td>
               </tr>
             );
