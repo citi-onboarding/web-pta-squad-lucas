@@ -1,12 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
 
 import { RequestFailure } from "@/shared/components/request-failure";
 import { SectionHeader } from "@/shared/components/section-header";
 import type { ApiClient } from "@/shared/lib/api/create-client";
 import { useKeptFailure } from "@/shared/lib/use-kept-failure";
 
-import { isRequested } from "../lib/search-rules";
+import { SEARCH_RULES } from "../lib/search-rules";
 import { seesSellers } from "../lib/sees-sellers";
 import { commonTexts, countMessage, searchTexts } from "../lib/texts";
 import { useFailureStatus } from "../lib/use-failure-status";
@@ -50,27 +49,23 @@ export function CustomerSearchPage({
   onSessionRefused,
 }: CustomerSearchPageProps) {
   const { typed, setTyped, searched, searchNow } = useSearchText();
-  // A text too short to search keeps what was on screen: the last results, or
-  // the list of customers.
-  const [lastText, setLastText] = useState(
-    isRequested(searched) ? searched : "",
-  );
-  if (isRequested(searched) && searched !== lastText) {
-    setLastText(searched);
-  }
-  const text = isRequested(searched) ? searched : lastText;
-
-  const search = useQuery(customerSearchQueryOptions(client, reader, text));
-  const kept = useKeptFailure(text, search);
+  const search = useQuery(customerSearchQueryOptions(client, reader, searched));
+  const kept = useKeptFailure(searched, search);
   useFailureStatus(kept.failure, onSessionRefused);
 
-  const isTooShort = !isRequested(typed.trim());
-  const isPending = search.isFetching && (!search.data || kept.retrying);
-  const failure = kept.failure;
-  // Only the answer to the requested text is shown: rows of an earlier text
+  // A text being erased below the minimum shows the empty state at once,
+  // before the address catches up.
+  const isShort =
+    searched.length < SEARCH_RULES.minLength ||
+    typed.trim().length < SEARCH_RULES.minLength;
+  const isPending =
+    !isShort && search.isFetching && (!search.data || kept.retrying);
+  const failure = isShort ? null : kept.failure;
+  // Only the answer to the text in the address is shown: rows of an earlier text
   // could be read as matches of the new one. A failed search shows no rows
   // either, so a refused session leaves no customer data on screen.
-  const customers = !search.isError ? search.data?.customers : undefined;
+  const customers =
+    !isShort && !search.isError ? search.data?.customers : undefined;
 
   return (
     <main
@@ -90,10 +85,19 @@ export function CustomerSearchPage({
         />
         <SearchField onChange={setTyped} onSubmit={searchNow} value={typed} />
 
-        {isTooShort ? (
-          <p className="text-text-muted border-border-default border-b px-4 py-2.5 text-xs">
-            {searchTexts.hint}
-          </p>
+        {isShort ? (
+          <div className="flex flex-col items-center px-6 py-14 text-center">
+            <SearchEmptyIcon />
+            <h2 className="text-text-primary mt-4 text-base font-semibold">
+              {searchTexts.emptyTitle}
+            </h2>
+            <p className="text-text-secondary mt-1 text-sm">
+              {searchTexts.emptyText}
+            </p>
+            {searched.length > 0 ? (
+              <p className="text-text-muted mt-3 text-xs">{searchTexts.hint}</p>
+            ) : null}
+          </div>
         ) : null}
 
         {isPending ? (
@@ -147,15 +151,13 @@ export function CustomerSearchPage({
                 <p className="text-text-primary mt-4 text-base font-semibold">
                   {countMessage(0)}
                 </p>
-                {text ? (
-                  <p className="text-text-muted mt-1 text-sm">
-                    {searchTexts.accentHint}
-                  </p>
-                ) : null}
+                <p className="text-text-muted mt-1 text-sm">
+                  {searchTexts.accentHint}
+                </p>
               </div>
             )}
             {customers.length > 0 ? (
-              <ResultCount count={customers.length} text={text} />
+              <ResultCount count={customers.length} />
             ) : (
               <p className="sr-only" role="status">
                 {countMessage(0)}

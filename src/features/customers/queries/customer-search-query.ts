@@ -4,7 +4,7 @@ import type { ApiClient } from "@/shared/lib/api/create-client";
 
 import { searchCustomers } from "../api/search-customers";
 import { isTransient } from "../lib/is-transient";
-import { isRequested } from "../lib/search-rules";
+import { SEARCH_RULES } from "../lib/search-rules";
 import type { CustomerReader } from "../types/customer";
 
 export function customerSearchQueryOptions(
@@ -17,7 +17,7 @@ export function customerSearchQueryOptions(
     queryKey: ["customers", "search", reader.id, reader.role, text],
     // A text that is no longer searched has its request cancelled.
     queryFn: ({ signal }) => searchCustomers(client, text, signal),
-    enabled: isRequested(text),
+    enabled: text.length >= SEARCH_RULES.minLength,
     retry: (failures, error) => failures < 1 && isTransient(error),
     // An offline browser must fail with a connection message, not wait forever.
     networkMode: "always",

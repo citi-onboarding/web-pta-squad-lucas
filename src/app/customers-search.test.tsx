@@ -33,8 +33,6 @@ const hint = "Digite pelo menos 2 caracteres.";
 const pending = "Buscando clientes…";
 const failed = "Não foi possível buscar os clientes.";
 const limitReached = "Mostrando 20 clientes. Refine a busca para ver outros.";
-const listLimitReached = "Mostrando 100 clientes. Busque para ver os outros.";
-const accentHint = "Digite os acentos como no cadastro.";
 const noAccess = "Você não tem acesso a esta página";
 const retry = "Tentar novamente";
 
@@ -114,17 +112,6 @@ const change = (field: HTMLElement, value: string) =>
 
 const findTable = () => screen.findByRole("table");
 
-// The list shown on open is an empty search; these are the typed ones.
-const typed = (queries: string[]) => queries.filter(Boolean);
-
-// Answers the list of the opening screen apart from the typed searches.
-const handleTypedSearch = (
-  respond: (q: string) => Response | Promise<Response>,
-) =>
-  handleSearch((q) =>
-    q ? respond(q) : found(customer(9, { name: "Aroeira 9" })),
-  );
-
 afterEach(() => {
   vi.useRealTimers();
 });
@@ -141,18 +128,19 @@ describe("customer search access", () => {
 });
 
 describe("search as the person types", () => {
-  it("shows a labelled field in a search landmark", async () => {
-    handleSearch();
+  it("shows a labelled field and the hint, without a request", async () => {
+    const queries = handleSearch();
     const { field } = await openSearch();
 
     expect(field).toHaveAttribute("maxlength", "100");
     expect(screen.getByRole("search")).toContainElement(field);
+    expect(screen.getByText("Encontre um cliente")).toBeInTheDocument();
+    expect(queries).toEqual([]);
   });
 
   it("makes no request below 2 characters after trimming", async () => {
     const queries = handleSearch();
     const { field } = await openSearch();
-    await findTable();
     freezeTime();
 
     change(field, " a ");
@@ -160,13 +148,12 @@ describe("search as the person types", () => {
     await settle();
 
     expect(screen.getByText(hint)).toBeInTheDocument();
-    expect(queries).toEqual([""]);
+    expect(queries).toEqual([]);
   });
 
   it("searches the trimmed text once, 120 ms after typing stops", async () => {
     const queries = handleSearch();
     const { field } = await openSearch();
-    await findTable();
     freezeTime();
 
     change(field, " mara");
@@ -174,27 +161,26 @@ describe("search as the person types", () => {
     change(field, " maracatu ");
     await advance(119);
     await settle();
-    expect(queries).toEqual([""]);
+    expect(queries).toEqual([]);
 
     await advance(1);
     await settle();
-    expect(queries).toEqual(["", "maracatu"]);
+    expect(queries).toEqual(["maracatu"]);
   });
 
   it("searches at once on Enter, without a second request", async () => {
     const queries = handleSearch();
     const { field } = await openSearch();
-    await findTable();
     freezeTime();
 
     change(field, "maracatu");
     fireEvent.submit(field.closest("form")!);
     await settle();
-    expect(queries).toEqual(["", "maracatu"]);
+    expect(queries).toEqual(["maracatu"]);
 
     await advance(1_000);
     await settle();
-    expect(queries).toEqual(["", "maracatu"]);
+    expect(queries).toEqual(["maracatu"]);
   });
   // Characterization: the Enter wiring existed before this test. The earlier
   // Enter test submits the form with `fireEvent`; this one presses the key.
@@ -202,7 +188,6 @@ describe("search as the person types", () => {
     const queries = handleSearch();
     const { field, router } = await openSearch();
     const user = userEvent.setup();
-    await findTable();
 
     change(field, "maracatu");
     field.focus();
@@ -210,14 +195,15 @@ describe("search as the person types", () => {
 
     // Read without waiting: the 120 ms pause has not ended.
     expect(router.state.location.search).toBe("?q=maracatu");
-    await waitFor(() => expect(queries).toEqual(["", "maracatu"]));
+    expect(await screen.findByText("Maracatu 1")).toBeInTheDocument();
+    expect(queries).toEqual(["maracatu"]);
   });
 });
 
 describe("search results", () => {
   it("says that it is searching while the answer is pending", async () => {
     const answer = Promise.withResolvers<Response>();
-    handleTypedSearch(() => answer.promise);
+    handleSearch(() => answer.promise);
     const { field } = await openSearch();
 
     await typeText(field, "maracatu");
@@ -310,7 +296,7 @@ describe("search results", () => {
 
   it("does not show the results of another text while searching", async () => {
     const answer = Promise.withResolvers<Response>();
-    handleTypedSearch((q) =>
+    handleSearch((q) =>
       q === "maracatu" ? found(customer(1)) : answer.promise,
     );
     const { field } = await openSearch();
@@ -326,7 +312,7 @@ describe("search results", () => {
 
 describe("search states", () => {
   it("says that nothing was found and hints at accents", async () => {
-    handleTypedSearch(() => found());
+    handleSearch(() => found());
     const { field } = await openSearch();
 
     await typeText(field, "maracatu");
@@ -352,7 +338,7 @@ describe("search states", () => {
   });
 
   it("does not ask to refine with 19 customers", async () => {
-    handleTypedSearch(() => many(19));
+    handleSearch(() => many(19));
     const { field } = await openSearch();
 
     await typeText(field, "maracatu");
@@ -367,19 +353,17 @@ describe("search states", () => {
   it("shows only the answer to the current text when an older answer arrives last", async () => {
     const older = Promise.withResolvers<Response>();
     const newer = Promise.withResolvers<Response>();
-    const queries = handleTypedSearch((q) =>
+    const queries = handleSearch((q) =>
       q === "maracatu" ? older.promise : newer.promise,
     );
     const { field } = await openSearch();
 
     change(field, "maracatu");
     fireEvent.submit(field.closest("form")!);
-    await waitFor(() => expect(typed(queries)).toEqual(["maracatu"]));
+    await waitFor(() => expect(queries).toEqual(["maracatu"]));
     change(field, "surubim");
     fireEvent.submit(field.closest("form")!);
-    await waitFor(() =>
-      expect(typed(queries)).toEqual(["maracatu", "surubim"]),
-    );
+    await waitFor(() => expect(queries).toEqual(["maracatu", "surubim"]));
 
     newer.resolve(found(customer(2, { name: "Surubim 2" })));
     expect(await screen.findByText("Surubim 2")).toBeInTheDocument();
@@ -403,9 +387,7 @@ describe("search states", () => {
 
         return q === "maracatu"
           ? new Promise<never>(() => {})
-          : found(
-              customer(2, { name: q === "surubim" ? "Surubim 2" : "Aroeira" }),
-            );
+          : found(customer(2, { name: "Surubim 2" }));
       }),
     );
     const { field } = await openSearch();
@@ -438,7 +420,7 @@ describe("search failures", () => {
     "shows a safe reason after %s and searches again on request",
     async (_label, failure, reason) => {
       let isDown = true;
-      handleTypedSearch(() => (isDown ? failure() : found(customer(1))));
+      handleSearch(() => (isDown ? failure() : found(customer(1))));
       const { field } = await openSearch();
 
       await typeText(field, "maracatu");
@@ -474,7 +456,7 @@ describe("search failures", () => {
   });
 
   it("asks to change a refused text, without a retry", async () => {
-    const queries = handleTypedSearch(() => problem(400, serverMessage));
+    const queries = handleSearch(() => problem(400, serverMessage));
     const { field } = await openSearch();
 
     await typeText(field, "maracatu");
@@ -487,13 +469,11 @@ describe("search failures", () => {
       screen.queryByRole("button", { name: retry }),
     ).not.toBeInTheDocument();
     expectNoServerText();
-    expect(typed(queries)).toHaveLength(1);
+    expect(queries).toHaveLength(1);
   });
 
   it("checks the session again after a 401 and goes to the sign-in", async () => {
-    handleSearch();
     const { field, router, session } = await openSearch();
-    await findTable();
     handleSearch(() => {
       session.active = false;
 
@@ -509,7 +489,7 @@ describe("search failures", () => {
   });
 
   it("shows no customer data after a 403 and checks the session", async () => {
-    handleTypedSearch(() => problem(403, serverMessage));
+    handleSearch(() => problem(403, serverMessage));
     const { field, identityRequests } = await openSearch();
     const checks = identityRequests.length;
 
@@ -529,7 +509,7 @@ describe("search failures", () => {
     async function failThenHold(failAgain = false) {
       const held = Promise.withResolvers<void>();
       let isDown = true;
-      const queries = handleTypedSearch(async () => {
+      const queries = handleSearch(async () => {
         if (!isDown) {
           await held.promise;
 
@@ -577,7 +557,7 @@ describe("search failures", () => {
       const user = userEvent.setup();
       await user.click(action);
       await screen.findByText(pending);
-      await waitFor(() => expect(typed(queries)).toHaveLength(3));
+      await waitFor(() => expect(queries).toHaveLength(3));
       // Still the action the person pressed, not one that was replaced.
       expect(action).toBeInTheDocument();
 
@@ -585,7 +565,7 @@ describe("search failures", () => {
       await user.keyboard("{Enter}");
       await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
 
-      expect(typed(queries)).toHaveLength(3);
+      expect(queries).toHaveLength(3);
       held.resolve();
       expect(await findTable()).toBeInTheDocument();
     });
@@ -610,7 +590,7 @@ describe("search failures", () => {
   // retry fails differently, so the reason shows which failure is on screen.
   it("characterization: replaces the reason when the retry fails differently", async () => {
     let isOffline = false;
-    handleTypedSearch(() =>
+    handleSearch(() =>
       isOffline ? HttpResponse.error() : problem(500, serverMessage),
     );
     const { field } = await openSearch();
@@ -789,7 +769,7 @@ describe("search text in the address", () => {
   });
 
   it("clears the search when the menu entry is chosen", async () => {
-    handleTypedSearch(() => found(customer(1)));
+    handleSearch();
     const { router } = await openSearch("/clientes?q=maracatu");
     expect(await screen.findByText("Maracatu 1")).toBeInTheDocument();
 
@@ -804,12 +784,12 @@ describe("search text in the address", () => {
       ),
     );
     expect(router.state.location.search).toBe("");
-    expect(await screen.findByText("Aroeira 9")).toBeInTheDocument();
+    expect(screen.getByText("Encontre um cliente")).toBeInTheDocument();
     expect(screen.queryByText("Maracatu 1")).not.toBeInTheDocument();
   });
 });
 
-describe("page text and the list on open", () => {
+describe("page text and empty state", () => {
   it("shows the title, the subtitle, the section and the placeholder", async () => {
     handleSearch();
     const { field } = await openSearch();
@@ -831,42 +811,23 @@ describe("page text and the list on open", () => {
     );
   });
 
-  it("lists the customers on open, with their count and no hint", async () => {
-    const queries = handleSearch(() => found(customer(1), customer(2)));
+  it("shows the empty state and its text, without the hint, when nothing is typed", async () => {
+    const queries = handleSearch();
     await openSearch();
 
-    const table = await findTable();
-    expect(within(table).getAllByRole("row")).toHaveLength(3);
+    expect(screen.getByText("Encontre um cliente")).toBeInTheDocument();
     expect(
-      screen.getByText("2 clientes encontrados", {
-        selector: "[role=status] p",
-      }),
+      screen.getByText(
+        "Utilize a busca acima para consultar os dados de um cliente.",
+      ),
     ).toBeInTheDocument();
     expect(screen.queryByText(hint)).not.toBeInTheDocument();
-    expect(screen.queryByText("Encontre um cliente")).not.toBeInTheDocument();
-    expect(queries).toEqual([""]);
+    expect(queries).toEqual([]);
   });
 
-  it("filters the list by the typed text and returns to it when erased", async () => {
-    const queries = handleTypedSearch(() => found(customer(1)));
-    const { field, router } = await openSearch();
-    expect(await screen.findByText("Aroeira 9")).toBeInTheDocument();
-
-    await typeText(field, "maracatu");
-    expect(await screen.findByText("Maracatu 1")).toBeInTheDocument();
-    expect(screen.queryByText("Aroeira 9")).not.toBeInTheDocument();
-
-    await userEvent.setup().clear(field);
-    expect(await screen.findByText("Aroeira 9")).toBeInTheDocument();
-    expect(screen.queryByText("Maracatu 1")).not.toBeInTheDocument();
-    expect(router.state.location.search).toBe("");
-    expect(typed(queries)).toEqual(["maracatu"]);
-  });
-
-  it("keeps the list and adds the hint, without a request, for a single character", async () => {
+  it("adds the hint without waiting for the pause when a single character is typed", async () => {
     const queries = handleSearch();
     const { field } = await openSearch();
-    await findTable();
     freezeTime();
 
     change(field, "a");
@@ -874,38 +835,35 @@ describe("page text and the list on open", () => {
     await advance(10);
     await settle();
 
-    expect(screen.getByRole("table")).toBeInTheDocument();
+    expect(screen.getByText("Encontre um cliente")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Utilize a busca acima para consultar os dados de um cliente.",
+      ),
+    ).toBeInTheDocument();
     expect(screen.getByText(hint)).toBeInTheDocument();
-    expect(queries).toEqual([""]);
+    expect(queries).toEqual([]);
   });
 
-  it("keeps the last results when the text is erased to one character", async () => {
+  it("drops the results at once when the text is erased to one character", async () => {
     const queries = handleSearch();
     const { field } = await openSearch("/clientes?q=maracatu");
     expect(await findTable()).toBeInTheDocument();
 
     change(field, "m");
 
-    expect(screen.getByText("Maracatu 1")).toBeInTheDocument();
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    expect(screen.queryByText("Maracatu 1")).not.toBeInTheDocument();
+    expect(screen.getByText("Encontre um cliente")).toBeInTheDocument();
     expect(screen.getByText(hint)).toBeInTheDocument();
     await act(() => new Promise((resolve) => setTimeout(resolve, 300)));
-    expect(screen.getByText("Maracatu 1")).toBeInTheDocument();
     expect(queries).toEqual(["maracatu"]);
   });
 
-  it("shows the list below the hint when opened with a one-character ?q=", async () => {
+  it("empties and focuses the field with Limpar busca and shows the empty state", async () => {
     const queries = handleSearch();
-    await openSearch("/clientes?q=m");
-
-    expect(await findTable()).toBeInTheDocument();
-    expect(screen.getByText(hint)).toBeInTheDocument();
-    expect(queries).toEqual([""]);
-  });
-
-  it("empties and focuses the field with Limpar busca and shows the list", async () => {
-    const queries = handleTypedSearch(() => found(customer(1)));
     const { field } = await openSearch("/clientes?q=maracatu");
-    expect(await screen.findByText("Maracatu 1")).toBeInTheDocument();
+    expect(await findTable()).toBeInTheDocument();
 
     await userEvent
       .setup()
@@ -913,40 +871,12 @@ describe("page text and the list on open", () => {
 
     expect(field).toHaveValue("");
     expect(field).toHaveFocus();
-    expect(await screen.findByText("Aroeira 9")).toBeInTheDocument();
-    expect(screen.queryByText("Maracatu 1")).not.toBeInTheDocument();
+    expect(screen.getByText("Encontre um cliente")).toBeInTheDocument();
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Limpar busca" }),
     ).not.toBeInTheDocument();
-    expect(queries).toEqual(["maracatu", ""]);
-  });
-
-  it("says that nothing was found, without the accent hint, for an empty list", async () => {
-    handleSearch(() => found());
-    await openSearch();
-
-    expect(
-      await screen.findByText("Nenhum cliente encontrado.", {
-        selector: "p[role=status]",
-      }),
-    ).toBeInTheDocument();
-    expect(screen.queryByText(accentHint)).not.toBeInTheDocument();
-  });
-
-  it("says that the list was cut when 100 customers come back", async () => {
-    handleSearch(() => many(100));
-    await openSearch();
-
-    expect(await screen.findByText(listLimitReached)).toBeInTheDocument();
-  });
-
-  it("does not say that a list of 20 customers was cut", async () => {
-    handleSearch(() => many(20));
-    await openSearch();
-    await findTable();
-
-    expect(screen.queryByText(limitReached)).not.toBeInTheDocument();
-    expect(screen.queryByText(listLimitReached)).not.toBeInTheDocument();
+    expect(queries).toEqual(["maracatu"]);
   });
 
   it("offers Limpar busca only when the field has text", async () => {

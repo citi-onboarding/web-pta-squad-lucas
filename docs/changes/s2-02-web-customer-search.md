@@ -29,6 +29,8 @@ Let sellers, the sales manager and finance find a customer and see whether a new
 - Review fixes: an explicit list of the roles that see the seller (design D7) and the failure kept on screen during a retry (D8, `use-kept-failure.ts`).
 - Correction review fixes (tasks 5): merge of `develop` (the dashboard of #20 and `/clientes` share `role-page.tsx`); the search passes the query abort signal to the request; the committed percent is rounded down below the limit; the local `formatCents` copy was removed; a characterization test of the sync badge on the card; D9 records why `isTransient` is not shared with `orders`.
 
+- Squad lead correction (2026-12-08): the follow-up merged that day (`d77189d`, PR #31), which opened the screen with the list of customers, was undone, so nothing is requested or listed before 2 characters again. Two parts of it were kept: the `relative` wrapper of `ResultCount`, which stops the hidden count from making the page taller than the window, and the end-to-end test of a search by code or CNPJ.
+
 ADR: none (design D6). The change is local and reversible, adds no dependency and changes no boundary.
 
 ## Resulting behavior
@@ -72,18 +74,18 @@ The two routes come from the backend change `s2-02-customer-search` (backend PR 
 
 None of A1 to A10 of the backend design is confirmed by the squad lead for this change.
 
-| Assumption | Content                                                                                            | Effect on the web                                                        |
-| ---------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| A1         | `SELLER`, `MANAGER`, `FINANCE` call both routes; `ADMIN` gets `403`                                | Same roles offered by the screens                                        |
-| A2         | A customer without a seller is visible only to `MANAGER` and `FINANCE`                             | "Sem vendedor" and the ERP seller name                                   |
-| A3         | At most 20 results, ordered by name then code, no pagination                                       | Order kept as received; refine message at 20                             |
-| A4         | Empty lists the customers (at most 100); 1 character returns an empty list; over 100 returns `400` | The web requests empty, or from 2 to 100                                 |
-| A5         | 4 or more digits match anywhere in the CNPJ                                                        | A code search may bring other customers and, past 20, miss the exact one |
-| A6         | Paid receivables are not shown                                                                     | Only overdue receivables are listed                                      |
-| A7         | A receivable due today is open, not overdue                                                        | List and delay shown as received                                         |
-| A8         | `FINANCE` never orders; otherwise only a non-`ACTIVE` status disables                              | Source of the disabled reasons                                           |
-| A9         | Only the search rejects unknown query parameters                                                   | The web sends only `q`                                                   |
-| A10        | The name search does not fold accents                                                              | Hint "Digite os acentos como no cadastro."                               |
+| Assumption | Content                                                                | Effect on the web                                                        |
+| ---------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| A1         | `SELLER`, `MANAGER`, `FINANCE` call both routes; `ADMIN` gets `403`    | Same roles offered by the screens                                        |
+| A2         | A customer without a seller is visible only to `MANAGER` and `FINANCE` | "Sem vendedor" and the ERP seller name                                   |
+| A3         | At most 20 results, ordered by name then code, no pagination           | Order kept as received; refine message at 20                             |
+| A4         | Fewer than 2 characters returns an empty list; over 100 returns `400`  | The web requests only from 2 to 100                                      |
+| A5         | 4 or more digits match anywhere in the CNPJ                            | A code search may bring other customers and, past 20, miss the exact one |
+| A6         | Paid receivables are not shown                                         | Only overdue receivables are listed                                      |
+| A7         | A receivable due today is open, not overdue                            | List and delay shown as received                                         |
+| A8         | `FINANCE` never orders; otherwise only a non-`ACTIVE` status disables  | Source of the disabled reasons                                           |
+| A9         | Only the search rejects unknown query parameters                       | The web sends only `q`                                                   |
+| A10        | The name search does not fold accents                                  | Hint "Digite os acentos como no cadastro."                               |
 
 ### Known limits
 
@@ -101,6 +103,21 @@ None of A1 to A10 of the backend design is confirmed by the squad lead for this 
 - The result count and the other live regions were not verified with a real screen reader.
 
 ## Validations executed
+
+### After the squad lead's correction
+
+Run on 2026-12-08, Linux, Node v22.22.1, branch `S2-02-search-min-length`.
+
+- Red: 13 tests of `customers-search.test.tsx` failed, by the request with an empty `q` on open or the missing "Encontre um cliente", and the end-to-end test "opens without listing customers until 2 characters are typed" failed on the missing "Encontre um cliente". The scroll test, now with a 20-row search, passed with the fix and failed without the `relative` class (`Expected: 0`, `Received: 800`).
+- Green: 70 tests of the customers search and feature passed. Refactor not done: the code is the one already reviewed before the follow-up.
+
+| Command              | Result                                                                                 |
+| -------------------- | -------------------------------------------------------------------------------------- |
+| `pnpm format:check`  | exit 0                                                                                 |
+| `pnpm verify`        | exit 0: `Tests 1328 passed (1328)` in 113 files, `Totals: 22 passed, 0 failed`         |
+| `pnpm test:coverage` | exit 0: `All files` 81.48% statements, 92.16% branches, 88.72% functions, 81.84% lines |
+| `pnpm build`         | exit 0                                                                                 |
+| `pnpm test:e2e`      | `240 passed`                                                                           |
 
 ### After the correction review
 

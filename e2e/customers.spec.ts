@@ -121,8 +121,6 @@ async function expectAccessible(page: Page) {
 
 async function openCardFromSearch(page: Page) {
   await page.goto("/clientes");
-  // The customers are listed before anything is typed.
-  await expect(page.getByRole("link", { name })).toBeVisible();
   await page.getByRole("searchbox", { name: fieldName }).fill("maracatu");
   // The search is applied before its row is opened.
   await expect(page).toHaveURL("/clientes?q=maracatu");
@@ -218,14 +216,40 @@ test("a customer that is not found offers the way back", async ({ page }) => {
   await expect(page).toHaveURL("/clientes");
 });
 
+// Lucas, 2026-12-08: no customer is shown before 2 characters are typed.
+test("opens without listing customers until 2 characters are typed", async ({
+  page,
+}) => {
+  const searched: (string | null)[] = [];
+  page.on("request", (sent) => {
+    const url = new URL(sent.url());
+    if (url.pathname.endsWith("/api/v1/customers")) {
+      searched.push(url.searchParams.get("q"));
+    }
+  });
+  await mockApi(page, { role: "MANAGER" });
+  await page.goto("/clientes");
+  await expect(page.getByText("Encontre um cliente")).toBeVisible();
+
+  await page.getByRole("searchbox", { name: fieldName }).fill("m");
+  await expect(page.getByText("Digite pelo menos 2 caracteres.")).toBeVisible();
+  await expect(page.getByRole("table")).toHaveCount(0);
+  expect(searched).toEqual([]);
+
+  await page.getByRole("searchbox", { name: fieldName }).fill("ma");
+  await expect(page.getByRole("link", { name })).toBeVisible();
+  expect(searched).toEqual(["ma"]);
+});
+
 // The workspace scrolls inside the frame; the page around it never does.
-test("a long list scrolls the workspace, not the page", async ({ page }) => {
-  const customers = Array.from({ length: 100 }, (_, index) => ({
+test("a full search scrolls the workspace, not the page", async ({ page }) => {
+  const customers = Array.from({ length: 20 }, (_, index) => ({
     ...summary,
     id: `00000000-0000-4000-8000-${String(index + 1).padStart(12, "0")}`,
   }));
   await mockApi(page, { role: "MANAGER", customers });
   await page.goto("/clientes");
+  await page.getByRole("searchbox", { name: fieldName }).fill("maracatu");
   await expect(page.getByRole("row")).toHaveCount(customers.length + 1);
   // An entry animation still running would hold the overflow inside its block.
   await waitForSettledAnimations(page);
