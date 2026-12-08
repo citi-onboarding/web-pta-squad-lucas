@@ -467,3 +467,25 @@ describe("repeated products", () => {
     expect(itemList()).not.toHaveTextContent("Linhas 1 e 2");
   });
 });
+
+describe("empty draft", () => {
+  it("says no item is linked when no line is in the draft", async () => {
+    await showResult(
+      orderResult(
+        proposal({
+          lines: [
+            line({ status: "not_found", quantity: null, candidates: [] }),
+          ],
+        }),
+      ),
+    );
+
+    expect(review()).toHaveTextContent("Nenhum item ligado ao catálogo.");
+  });
+
+  it("does not say it when an item is in the draft", async () => {
+    await showResult(orderResult(orderProposal));
+
+    expect(review()).not.toHaveTextContent("Nenhum item ligado ao catálogo.");
+  });
+});

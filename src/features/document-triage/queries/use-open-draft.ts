@@ -23,8 +23,9 @@ export function useOpenDraft({ apiClient, onOpened, onUnauthorized }: Options) {
       }
     },
   });
-  // One draft id per review, kept while the person retries after a failure.
-  const draftId = useRef<string | null>(null);
+  // One draft id per review and customer, kept while the person retries after
+  // a failure; the backend refuses the same id for another customer.
+  const draftId = useRef<{ id: string; customerId: string } | null>(null);
   const inFlight = useRef(false);
 
   function open({ customerId, items, pendingLines }: OpenRequest) {
@@ -33,9 +34,11 @@ export function useOpenDraft({ apiClient, onOpened, onUnauthorized }: Options) {
     }
 
     inFlight.current = true;
-    draftId.current ??= crypto.randomUUID();
+    if (draftId.current?.customerId !== customerId) {
+      draftId.current = { id: crypto.randomUUID(), customerId };
+    }
     mutation.mutate(
-      { draftId: draftId.current, customerId, items },
+      { draftId: draftId.current.id, customerId, items },
       {
         onSuccess: ({ id }) => onOpened(id, pendingLines),
         onSettled: () => {
@@ -48,6 +51,8 @@ export function useOpenDraft({ apiClient, onOpened, onUnauthorized }: Options) {
   // A new review starts with a new draft id and no failure.
   function reset() {
     draftId.current = null;
+    // The observer stops reporting after the reset, so the guard is cleared here.
+    inFlight.current = false;
     mutation.reset();
   }
 
@@ -55,6 +60,10 @@ export function useOpenDraft({ apiClient, onOpened, onUnauthorized }: Options) {
     open,
     reset,
     isPending: mutation.isPending,
-    failure: mutation.error ? getOpenDraftFailure(mutation.error) : null,
+    // A refused session is handled by the application, without a message here.
+    failure:
+      mutation.error && !isUnauthorized(mutation.error)
+        ? getOpenDraftFailure(mutation.error)
+        : null,
   };
 }

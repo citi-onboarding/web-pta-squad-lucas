@@ -5,7 +5,7 @@ type Props = {
   onConfirmChange: (productId: string, confirmed: boolean) => void;
 };
 
-import { reviewCard, reviewSubtitle } from "./review-styles";
+import { reviewCard, reviewMuted, reviewSubtitle } from "./review-styles";
 
 export function DraftItems({ items, onConfirmChange }: Props) {
   return (
@@ -38,6 +38,9 @@ export function DraftItems({ items, onConfirmChange }: Props) {
           </li>
         ))}
       </ul>
+      {items.length === 0 ? (
+        <p className={reviewMuted}>Nenhum item ligado ao catálogo.</p>
+      ) : null}
     </>
   );
 }

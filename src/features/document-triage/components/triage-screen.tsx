@@ -151,6 +151,8 @@ export function TriageScreen({
   const isReviewing = Boolean(data) && revealed === data;
   // From the send until the review: the document is being read, then the
   // answer is shown for a beat.
+  // The triage and the opening of the draft each keep a new review from starting.
+  const isBusy = isPending || draft.isPending;
   const isProcessing = isPending || (Boolean(data) && !isReviewing);
   const hasViewer = navigator.pdfViewerEnabled !== false;
   const stateDot = failure
@@ -215,7 +217,7 @@ export function TriageScreen({
             <TriageFilePicker
               compact={isReviewing}
               // Another file must not start a second request meanwhile.
-              disabled={isPending}
+              disabled={isBusy}
               file={file}
               isAccepted={Boolean(shownFile)}
               onChoose={chooseFile}
@@ -284,7 +286,7 @@ export function TriageScreen({
                   ? "rounded-md border border-white/30 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-white/10 disabled:opacity-50 motion-reduce:transition-none"
                   : "bg-action hover:bg-action-hover disabled:bg-surface-track disabled:text-text-muted ml-auto rounded-md px-4 py-2 text-sm font-medium text-white transition-colors motion-reduce:transition-none"
               }
-              disabled={!file || isPending}
+              disabled={!file || isBusy}
               type="submit"
             >
               {isReviewing ? "Reanalisar" : "Enviar para triagem"}

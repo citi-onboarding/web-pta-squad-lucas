@@ -439,6 +439,9 @@ describe("failures", () => {
 
     await waitFor(() => expect(onUnauthorized).toHaveBeenCalledTimes(1));
     expect(onDraftOpened).not.toHaveBeenCalled();
+    // The session is handled elsewhere: no failure message is added.
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(document.body).not.toHaveTextContent(MESSAGES.generic);
   });
 
   it("reuses the same draft id when the items request failed on the network", async () => {
@@ -458,5 +461,79 @@ describe("failures", () => {
     expect(second).toEqual(first);
     expect(replacements()).toHaveLength(2);
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+});
+
+describe("review fixes", () => {
+  const fileInput = () =>
+    document.querySelector<HTMLInputElement>('input[type="file"]')!;
+  const reanalyze = () => screen.getByRole("button", { name: "Reanalisar" });
+
+  it("blocks the file choice and Reanalisar while the draft opens, and frees them after a failure", async () => {
+    answerOrders({
+      post: async () => {
+        await delay(150);
+
+        return HttpResponse.json({ status: 500 }, { status: 500 });
+      },
+    });
+    await showResult();
+
+    expect(fileInput()).toBeEnabled();
+    expect(reanalyze()).toBeEnabled();
+
+    await click(openButton());
+    await screen.findByRole("button", { name: "Abrindo…" });
+
+    expect(fileInput()).toBeDisabled();
+    expect(reanalyze()).toBeDisabled();
+
+    await alertText();
+
+    expect(fileInput()).toBeEnabled();
+    expect(reanalyze()).toBeEnabled();
+  });
+
+  it("uses a new draft id when the customer changes after a failure", async () => {
+    answerOrders({ put: failure(500) });
+    const { onDraftOpened } = await showResult(
+      orderResult(
+        {
+          ...openableProposal,
+          customerChecks: [
+            customerCheck("customer-1"),
+            customerCheck("customer-2"),
+          ],
+        },
+        {
+          customer: {
+            outcome: "needs_choice",
+            match: null,
+            options: [customer(1), customer(2)],
+          },
+        },
+      ),
+    );
+
+    const customers = screen.getByRole("group", { name: "Escolha o cliente" });
+    await click(within(customers).getAllByRole("radio")[0]!);
+    await click(openButton());
+    await alertText();
+
+    answerOrders();
+    await click(within(customers).getAllByRole("radio")[1]!);
+    await click(openButton());
+    await opened(onDraftOpened);
+
+    const [first, second] = creations().map(({ body }) => body) as {
+      draftId: string;
+      customerId: string;
+    }[];
+
+    expect(creations()).toHaveLength(2);
+    expect(first).toMatchObject({ customerId: "customer-1" });
+    expect(second).toMatchObject({ customerId: "customer-2" });
+    expect(second?.draftId).toMatch(UUID);
+    expect(second?.draftId).not.toBe(first?.draftId);
   });
 });
