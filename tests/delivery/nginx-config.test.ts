@@ -1,18 +1,9 @@
-import { readFileSync } from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
-
 import { describe, expect, it } from "vitest";
 
-const repositoryRoot = path.resolve(
-  path.dirname(fileURLToPath(import.meta.url)),
-  "../..",
-);
+import { readRepositoryFile } from "./read-repository-file";
+
 // Comments are not directives, so they are dropped before reading the blocks.
-const config = readFileSync(
-  path.join(repositoryRoot, "nginx.conf"),
-  "utf8",
-).replace(/#.*$/gm, "");
+const config = readRepositoryFile("nginx.conf.template").replace(/#.*$/gm, "");
 
 // Returns the body of the first block opened by `header`, braces balanced.
 function blockBody(source: string, header: RegExp) {
@@ -69,5 +60,19 @@ describe("static delivery of module scripts", () => {
     expect(server).not.toBeNull();
     expect(ownDirectives(server!)).not.toMatch(/\btypes\b/);
     expect(ownDirectives(assets ?? "")).not.toMatch(/\btypes\b/);
+  });
+});
+
+describe("same-origin API proxy", () => {
+  const api = blockBody(config, /location\s+\/api\/\s*\{/);
+
+  it("proxies /api/ to the configured upstream, so the session cookie stays first-party", () => {
+    expect(api, "an /api/ location").not.toBeNull();
+    expect(api).toMatch(/set\s+\$api_upstream\s+\$\{API_UPSTREAM\}\s*;/);
+    expect(api).toMatch(/proxy_pass\s+\$api_upstream\s*;/);
+  });
+
+  it("resolves the upstream per request, so a redeployed API is found again", () => {
+    expect(api).toMatch(/resolver\s+\$\{NGINX_LOCAL_RESOLVERS\}/);
   });
 });
