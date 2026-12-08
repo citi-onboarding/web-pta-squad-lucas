@@ -23,6 +23,7 @@ export const rolePages: Record<User["role"], readonly [Page, ...Page[]]> = {
     { path: "/pedidos", title: "Pedidos" },
     { path: "/clientes", title: "Clientes" },
     { path: "/painel", title: "Painel do comercial" },
+    { path: "/clientes-em-risco", title: "Clientes em risco" },
   ],
   ADMIN: [
     { path: "/usuarios", title: "Usuários" },

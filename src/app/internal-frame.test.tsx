@@ -122,7 +122,6 @@ describe("internal page frame", () => {
   });
 
   it.each([
-    { role: "SELLER", path: "/clientes-em-risco", title: "Clientes em risco" },
     { role: "FINANCE", path: "/pedidos", title: "Pedidos" },
     { role: "ADMIN", path: "/carga", title: "Carga do histórico" },
   ])(
@@ -156,6 +155,12 @@ describe("internal page frame", () => {
   // Regression coverage: the features keep working inside the frame.
   it.each([
     {
+      role: "SELLER",
+      path: "/clientes-em-risco",
+      heading: "Clientes em risco",
+      endpoint: "api/v1/churn-risk",
+    },
+    {
       role: "ADMIN",
       path: "/usuarios",
       heading: "Usuários",
@@ -183,7 +188,11 @@ describe("internal page frame", () => {
         http.get(apiUrl(endpoint), ({ request }) => {
           requests.push(request.clone());
 
-          return HttpResponse.json([]);
+          return HttpResponse.json(
+            endpoint === "api/v1/churn-risk"
+              ? { items: [], sellers: [], segments: [], calculatedAt: null }
+              : [],
+          );
         }),
       );
       renderAt(path);
