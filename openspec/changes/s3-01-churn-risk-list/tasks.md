@@ -29,3 +29,4 @@
 
 - [x] Supersede the original Red scenarios for a dedicated risk detail with navigation to the existing customer card.
 - [x] Align the risk table and toolbar with the overdue list, and use a clickable row with a keyboard-accessible customer link.
+- [x] Record in the `dashboard` delta spec and in the design that the seller and state revenue rows, which open nothing, have no hover highlight (review finding).

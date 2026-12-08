@@ -33,7 +33,7 @@ Commercial leadership (`Fernanda`), finance (`Sérgio`), and sellers need to vie
 
 ### Modified Capabilities
 
-<!-- None -->
+- `dashboard`: the seller and state revenue rows of `/painel`, which open nothing, lose their hover highlight, so that only rows with an action look interactive.
 
 ## Impact
 

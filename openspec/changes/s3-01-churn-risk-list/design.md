@@ -34,7 +34,11 @@ On `develop`:
 
 - **Decision:** Replace `risk: z.unknown()` in `src/features/customers/types/customer.ts` with a nullable Zod object `{ band: z.enum(["HIGH", "MEDIUM", "LOW"]), mainReason: z.string(), calculatedAt: z.string() }.nullable()`. Update `RiskBlock` to show `"Ainda não disponível."` when `risk === null` (keeping all existing `S2-02` fixtures compatible) and render the band badge (`Alto`, `Médio`, `Baixo`), `mainReason`, and `Calculado em dd/MM/yyyy` (parsed via `parseAbsolute` from `@/shared/lib/datetime`) when present.
 
-### 4. ADR Evaluation
+### 4. No hover on dashboard rows without an action
+
+- **Decision:** Remove `hover:bg-surface-hover` from the seller revenue list items and the state revenue table rows on `/painel`. They open nothing, while the new churn-risk rows navigate and keep their hover. `e2e/dashboard.spec.ts` checks that both rows keep their background on hover at 1280 px.
+
+### 5. ADR Evaluation
 
 - **Decision:** No new ADR is needed; all composition, transport injection, date parsing (`parseAbsolute` / `parseWallClock`), and Zod boundary patterns follow existing ADRs.
 
