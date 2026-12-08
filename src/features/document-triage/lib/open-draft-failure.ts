@@ -7,7 +7,7 @@ export function getOpenDraftFailure(error: Error) {
   }
 
   if (error instanceof ApiError && error.status === 400) {
-    return "Um produto não está mais ativo. Analise o documento de novo.";
+    return "Não foi possível salvar os itens do rascunho. Analise o documento de novo.";
   }
 
   return "Não foi possível abrir o rascunho. Tente novamente.";

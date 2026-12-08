@@ -482,7 +482,7 @@ describe("buildOrderReview alerts", () => {
     proposedTotalCents: 150_000,
     customerChecks: [
       customerCheck("customer-1", {
-        availableCreditCents: 100_000,
+        availableCreditCents: 50_000,
         overdueCount: 2,
         overdueTotalCents: 123_450,
       }),
@@ -504,7 +504,7 @@ describe("buildOrderReview alerts", () => {
     const { alerts, alertsNotice } = review({ proposal: alertsProposal });
 
     expect(plain(alerts)).toEqual([
-      "Acima do crédito disponível: itens ligados somam R$ 1.500,00 e o disponível é R$ 1.000,00.",
+      "Acima do crédito disponível: itens ligados somam R$ 537,30 e o disponível é R$ 500,00.",
       "Títulos vencidos: 2, somando R$ 1.234,50.",
       "Linha 1: produto inativo, não entra no pedido.",
       "Linha 3: preço impresso R$ 109,00, preço do ERP R$ 116,10. Vale o preço do ERP.",
@@ -581,6 +581,136 @@ describe("buildOrderReview alerts", () => {
 
     expect(alerts).toEqual([]);
     expect(alertsNotice).toBe("Nenhum alerta.");
+  });
+});
+
+describe("buildOrderReview alerts follow the choices", () => {
+  // Line 1 linked to P00014 (10 x 18,90); line 2 to choose, 10 units, printed R$ 109,00.
+  const choiceProposal = proposal({
+    lines: [
+      line({ candidates: [candidate("P00014")] }),
+      line({
+        status: "needs_choice",
+        printedUnitPriceCents: 10900,
+        candidates: [
+          candidate("P00016", { listPriceCents: 11610 }),
+          candidate("P00017", { listPriceCents: 10900 }),
+        ],
+      }),
+    ],
+    items: [item("P00014", 10, [0])],
+    proposedTotalCents: 18_900,
+    customerChecks: [
+      customerCheck("customer-1", { availableCreditCents: 100_000 }),
+    ],
+    alerts: [],
+  });
+
+  function choose(productCode: string) {
+    return chooseCandidate(
+      emptyReviewState,
+      choiceProposal,
+      1,
+      `product-${productCode}`,
+    );
+  }
+
+  it("raises the credit alert when a chosen candidate takes the total above the credit", () => {
+    const { alerts } = review({
+      proposal: choiceProposal,
+      state: choose("P00016"),
+    });
+
+    expect(plain(alerts)[0]).toBe(
+      "Acima do crédito disponível: itens ligados somam R$ 1.350,00 e o disponível é R$ 1.000,00.",
+    );
+  });
+
+  it("ignores a received credit alert when the draft total fits the credit", () => {
+    const { alerts, alertsNotice } = review({
+      proposal: {
+        ...choiceProposal,
+        alerts: [
+          {
+            code: "over_credit_limit",
+            customerId: "customer-1",
+            lineIndex: null,
+          },
+        ],
+      },
+    });
+
+    expect(alerts).toEqual([]);
+    expect(alertsNotice).toBe("Nenhum alerta.");
+  });
+
+  it("puts the credit alert after the customer not active alert", () => {
+    const { alerts } = review({
+      proposal: {
+        ...choiceProposal,
+        customerChecks: [
+          customerCheck("customer-1", {
+            status: "BLOCKED",
+            availableCreditCents: 0,
+          }),
+        ],
+        alerts: [
+          {
+            code: "customer_not_active",
+            customerId: "customer-1",
+            lineIndex: null,
+          },
+        ],
+      },
+    });
+
+    expect(plain(alerts)).toEqual([
+      "Cliente não ativo: o pedido não pode ser criado.",
+      "Acima do crédito disponível: itens ligados somam R$ 189,00 e o disponível é R$ 0,00.",
+    ]);
+  });
+
+  it("shows the price difference of a chosen candidate with its ERP price", () => {
+    const { alerts } = review({
+      proposal: choiceProposal,
+      state: choose("P00016"),
+    });
+
+    expect(plain(alerts)).toContain(
+      "Linha 2: preço impresso R$ 109,00, preço do ERP R$ 116,10. Vale o preço do ERP.",
+    );
+  });
+
+  it("shows no price difference when the chosen candidate has the printed price", () => {
+    const { alerts } = review({
+      proposal: choiceProposal,
+      state: choose("P00017"),
+    });
+
+    expect(alerts.some((text) => text.startsWith("Linha 2"))).toBe(false);
+  });
+
+  it("shows the line alerts in line order", () => {
+    const { alerts } = review({
+      proposal: {
+        ...choiceProposal,
+        lines: [
+          ...choiceProposal.lines,
+          line({
+            status: "inactive_product",
+            quantity: null,
+            candidates: [candidate("P00070", { active: false })],
+          }),
+        ],
+        alerts: [{ code: "inactive_product", customerId: null, lineIndex: 2 }],
+      },
+      state: choose("P00016"),
+    });
+
+    expect(plain(alerts).slice(-2)).toEqual([
+      "Linha 2: preço impresso R$ 109,00, preço do ERP R$ 116,10. Vale o preço do ERP.",
+      "Linha 3: produto inativo, não entra no pedido.",
+    ]);
   });
 });
 
@@ -668,6 +798,42 @@ describe("buildOrderReview opening conditions", () => {
 
     expect(confirmed.canOpen).toBe(true);
     expect(confirmed.blocker).toBeNull();
+  });
+
+  it("blocks a draft with more than 50 products", () => {
+    const codes = Array.from(
+      { length: 51 },
+      (_, index) => `P${String(index).padStart(5, "0")}`,
+    );
+    const { canOpen, blocker } = review({
+      proposal: proposal({
+        lines: codes.map((code) => line({ candidates: [candidate(code)] })),
+        items: codes.map((code, index) => item(code, 10, [index])),
+      }),
+    });
+
+    expect(canOpen).toBe(false);
+    expect(blocker).toBe(
+      "O rascunho aceita até 50 produtos. Monte este pedido pela montagem.",
+    );
+  });
+
+  it("opens a draft with exactly 50 products", () => {
+    const codes = Array.from(
+      { length: 50 },
+      (_, index) => `P${String(index).padStart(5, "0")}`,
+    );
+    const { canOpen } = review({
+      proposal: proposal({
+        lines: codes.map((code) => line({ candidates: [candidate(code)] })),
+        items: codes.map((code, index) => item(code, 10, [index])),
+        customerChecks: [
+          customerCheck("customer-1", { availableCreditCents: 100_000_000 }),
+        ],
+      }),
+    });
+
+    expect(canOpen).toBe(true);
   });
 
   it("shows only the first missing condition", () => {

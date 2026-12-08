@@ -12,6 +12,9 @@ export interface ReviewState {
   confirmedSums: string[];
 }
 
+// The order builder limit of distinct products in a draft.
+const MAX_DRAFT_PRODUCTS = 50;
+
 export const emptyReviewState: ReviewState = {
   choices: {},
   confirmedSums: [],
@@ -86,6 +89,23 @@ function joinLines(numbers: number[]) {
     : `${numbers.slice(0, -1).join(", ")} e ${last}`;
 }
 
+interface LineAlert {
+  lineIndex: number;
+  text: string;
+}
+
+function priceText(
+  lineIndex: number,
+  printedCents: number,
+  candidate: Candidate,
+): string {
+  return `Linha ${lineIndex + 1}: preço impresso ${formatCents(printedCents)}, preço do ERP ${formatCents(candidate.listPriceCents)}. Vale o preço do ERP.`;
+}
+
+function creditText(totalCents: number, availableCents: number): string {
+  return `Acima do crédito disponível: itens ligados somam ${formatCents(totalCents)} e o disponível é ${formatCents(availableCents)}.`;
+}
+
 interface Group {
   candidate: Candidate;
   lineIndexes: number[];
@@ -95,6 +115,8 @@ interface Group {
 function resolve(proposal: OrderProposal, state: ReviewState) {
   const groups = new Map<string, Group>();
   const leftOut: LeftOutLine[] = [];
+  // Chosen lines whose printed price differs from the chosen ERP price.
+  const chosenPriceAlerts: LineAlert[] = [];
 
   proposal.lines.forEach((line, index) => {
     let candidate: Candidate | undefined;
@@ -132,12 +154,23 @@ function resolve(proposal: OrderProposal, state: ReviewState) {
       quantities: [],
     };
 
+    if (
+      line.status === "needs_choice" &&
+      line.printedUnitPriceCents !== null &&
+      line.printedUnitPriceCents !== candidate.listPriceCents
+    ) {
+      chosenPriceAlerts.push({
+        lineIndex: index,
+        text: priceText(index, line.printedUnitPriceCents, candidate),
+      });
+    }
+
     group.lineIndexes.push(index);
     group.quantities.push(line.quantity);
     groups.set(candidate.productId, group);
   });
 
-  return { groups: [...groups.values()], leftOut };
+  return { groups: [...groups.values()], leftOut, chosenPriceAlerts };
 }
 
 function toItem(group: Group, state: ReviewState): ReviewItem {
@@ -173,14 +206,76 @@ function alertText(
     case "customer_not_active":
       return "Cliente não ativo: o pedido não pode ser criado.";
     case "over_credit_limit":
-      return `Acima do crédito disponível: itens ligados somam ${formatCents(proposal.proposedTotalCents)} e o disponível é ${formatCents(check?.availableCreditCents ?? 0)}.`;
+      // Replaced by the review's own total (see buildOrderReview).
+      return creditText(
+        proposal.proposedTotalCents,
+        check?.availableCreditCents ?? 0,
+      );
     case "overdue_receivables":
       return `Títulos vencidos: ${check?.overdueCount ?? 0}, somando ${formatCents(check?.overdueTotalCents ?? 0)}.`;
     case "inactive_product":
       return `Linha ${number}: produto inativo, não entra no pedido.`;
     case "price_differs":
-      return `Linha ${number}: preço impresso ${formatCents(line?.printedUnitPriceCents ?? 0)}, preço do ERP ${formatCents(line?.candidates[0]?.listPriceCents ?? 0)}. Vale o preço do ERP.`;
+      return line?.candidates[0]
+        ? priceText(
+            number - 1,
+            line.printedUnitPriceCents ?? 0,
+            line.candidates[0],
+          )
+        : "";
   }
+}
+
+// The decided customer's alerts in the received order, with the credit alert
+// computed from the draft total (linked and chosen items at the ERP price).
+function customerAlerts(
+  proposal: OrderProposal,
+  customerId: string | null,
+  check: OrderProposal["customerChecks"][number] | undefined,
+  groups: Group[],
+): string[] {
+  const received = proposal.alerts.filter(
+    (alert) =>
+      alert.customerId !== null &&
+      alert.customerId === customerId &&
+      alert.code !== "over_credit_limit",
+  );
+  const texts = received.map((alert) => alertText(alert, proposal));
+  const totalCents = groups.reduce(
+    (sum, group) =>
+      sum +
+      group.quantities.reduce((total, quantity) => total + quantity, 0) *
+        group.candidate.listPriceCents,
+    0,
+  );
+
+  if (check && totalCents > check.availableCreditCents) {
+    const position = received[0]?.code === "customer_not_active" ? 1 : 0;
+    texts.splice(
+      position,
+      0,
+      creditText(totalCents, check.availableCreditCents),
+    );
+  }
+
+  return texts;
+}
+
+// The received line alerts and the chosen price alerts, in line order.
+function lineAlerts(
+  proposal: OrderProposal,
+  chosenPriceAlerts: LineAlert[],
+): string[] {
+  const received = proposal.alerts
+    .filter((alert) => alert.customerId === null && alert.lineIndex !== null)
+    .map((alert) => ({
+      lineIndex: alert.lineIndex ?? 0,
+      text: alertText(alert, proposal),
+    }));
+
+  return [...received, ...chosenPriceAlerts]
+    .sort((a, b) => a.lineIndex - b.lineIndex)
+    .map(({ text }) => text);
 }
 
 type Customer = TriageResult["customer"];
@@ -211,6 +306,9 @@ function firstBlocker(
   if (items.some((i) => i.needsSumConfirmation && !i.sumConfirmed)) {
     return "Confirme as somas dos produtos repetidos.";
   }
+  if (items.length > MAX_DRAFT_PRODUCTS) {
+    return "O rascunho aceita até 50 produtos. Monte este pedido pela montagem.";
+  }
 
   return null;
 }
@@ -226,7 +324,7 @@ export function buildOrderReview({
   chosenCustomerId: string | null;
   state: ReviewState;
 }): OrderReview {
-  const { groups, leftOut } = resolve(proposal, state);
+  const { groups, leftOut, chosenPriceAlerts } = resolve(proposal, state);
   const items = groups.map((group) => toItem(group, state));
   const requestItems = items
     .filter(
@@ -239,20 +337,19 @@ export function buildOrderReview({
     customer.outcome === "needs_choice" && chosenCustomerId === null;
   const customerId = decidedCustomerId(customer, chosenCustomerId);
 
-  const alerts = proposal.alerts
-    .filter(
-      (alert) => alert.customerId === null || alert.customerId === customerId,
-    )
-    .map((alert) => alertText(alert, proposal));
+  const check = proposal.customerChecks.find(
+    (c) => c.customerId === customerId,
+  );
+  const alerts = [
+    ...customerAlerts(proposal, customerId, check, groups),
+    ...lineAlerts(proposal, chosenPriceAlerts),
+  ];
   const alertsNotice = choicePending
     ? "Escolha o cliente para ver os alertas."
     : alerts.length === 0
       ? "Nenhum alerta."
       : null;
 
-  const check = proposal.customerChecks.find(
-    (c) => c.customerId === customerId,
-  );
   const blocker = firstBlocker(customer, choicePending, check, items);
 
   return {

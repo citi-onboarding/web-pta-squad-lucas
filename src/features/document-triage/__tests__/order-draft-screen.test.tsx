@@ -41,7 +41,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const MESSAGES = {
   inactiveCustomer: "O cliente não está ativo. O rascunho não foi criado.",
   inactiveProduct:
-    "Um produto não está mais ativo. Analise o documento de novo.",
+    "Não foi possível salvar os itens do rascunho. Analise o documento de novo.",
   generic: "Não foi possível abrir o rascunho. Tente novamente.",
 };
 

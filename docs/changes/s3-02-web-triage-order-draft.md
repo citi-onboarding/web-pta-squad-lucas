@@ -26,10 +26,10 @@ Let a seller review the order proposal of a triaged purchase order PDF and open 
 ## Resulting behavior
 
 - An `order` with a proposal shows each line with its excerpt as text, its status ("Ligado ao catálogo", "Escolha o produto", "Sem produto no catálogo", "Produto inativo", "Unidade diferente", "Quantidade não lida"), and, for linked lines, product, unit, ERP price, and quantity. Contracts, other documents, and orders without proposal show no review.
-- Alerts follow the confirmed or chosen customer; with the choice pending the review asks for it and never says "Nenhum alerta.".
+- Alerts follow the confirmed or chosen customer; with the choice pending the review asks for it and never says "Nenhum alerta.". The over-credit alert is computed by the review from the draft total (linked and chosen items at the ERP price), and a chosen candidate whose ERP price differs from the printed one raises the price alert; line alerts are in line order.
 - On a line with candidates the seller chooses by keyboard; inactive candidates are disabled, a candidate with another unit or a line without a read quantity stays out of the draft.
 - A product on several lines appears once with "Linhas 3 e 5: 60 + 40 = 100" and a "Confirmo a soma" checkbox, which unchecking or changing a choice clears. With no item, "Nenhum item ligado ao catálogo." is shown.
-- "Abrir na montagem" is available only for an active customer with every sum confirmed; otherwise only the first missing condition is shown. It creates the draft, sends the reviewed items when there are any, and opens the builder. Nothing goes to the ERP.
+- "Abrir na montagem" is available only for an active customer with every sum confirmed and at most 50 products (the builder limit); otherwise only the first missing condition is shown. It creates the draft, sends the reviewed items when there are any, and opens the builder. Nothing goes to the ERP.
 - A failure keeps the review with one message; a retry reuses the draft id for the same customer and uses a new one for another customer.
 - The builder shows the pending lines only when it is reached from the review; they are gone after a reload.
 
@@ -40,7 +40,7 @@ Let a seller review the order proposal of a triaged purchase order PDF and open 
 - Security: no new permission; the backend keeps role, portfolio, active customer and product, and ERP price rules. The document stays untrusted text and is rendered as text.
 - Dependencies: none added.
 - Compatibility: coexists with the web redesign (#25); the new components follow its tokens. The contract proposal of S3-04 touches the same screen and whichever merges second reconciles.
-- Risk: the over-credit alert uses only the lines linked by the backend; the builder recomputes the credit on every save.
+- Risk: a draft created whose items are then refused (`400`, for example a product deactivated after the triage) stays empty in the builder's list of drafts for that customer; the review says "Não foi possível salvar os itens do rascunho.".
 
 ## Validations executed
 
