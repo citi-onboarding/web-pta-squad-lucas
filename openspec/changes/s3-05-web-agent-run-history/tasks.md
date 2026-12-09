@@ -45,8 +45,8 @@
 
 ## 5. Consolidation
 
-- [ ] 5.1 Run `pnpm format:check`, `pnpm verify` (typecheck, lint, tests, strict OpenSpec validation, skills check), `pnpm test:coverage`, `pnpm build`, and `pnpm test:e2e`, and record the results
-- [ ] 5.2 Take screenshots of the running screen (1280 px light and dark with runs, 390 px with runs, loading, failure, empty, and both indicator variants with both count notes) and compare them with the prototype prints, listing every difference and whether it is intended (design D12, D14, D16) or a defect
-- [ ] 5.3 Update the `ADMIN` entries of the `auth` requirement "Role menu and page access" in `s1-04-web-authentication` (or in the main `auth` spec, if it was archived first) to include "Execuções do agente"
-- [ ] 5.4 Write `docs/changes/s3-05-web-agent-run-history.md` from `docs/templates/change.md` and record the ADR evaluation (design D10)
+- [x] 5.1 Run `pnpm format:check`, `pnpm verify` (typecheck, lint, tests, strict OpenSpec validation, skills check), `pnpm test:coverage`, `pnpm build`, and `pnpm test:e2e`, and record the results (2026-12-09: `pnpm format:check` fails only on Windows line endings and passes with `--end-of-line auto`; `pnpm verify` 1498 of 1498 tests, 23 of 23 OpenSpec items; coverage 1498 of 1498, 82.2% statements; build passed; `pnpm test:e2e` 256 passed and 10 failed, all 10 in other screens and failing the same way on the commit where the branch started; details in the change document)
+- [x] 5.2 Take screenshots of the running screen (1280 px light and dark with runs, 390 px with runs, loading, failure, empty, and both indicator variants with both count notes) and compare them with the prototype prints, listing every difference and whether it is intended (design D12, D14, D16) or a defect
+- [x] 5.3 Update the `ADMIN` entries of the `auth` requirement "Role menu and page access" in `s1-04-web-authentication` (or in the main `auth` spec, if it was archived first) to include "Execuções do agente" (2026-12-09: the `ADMIN` entry of `s1-04-web-authentication` now ends with "Execuções do agente")
+- [x] 5.4 Write `docs/changes/s3-05-web-agent-run-history.md` from `docs/templates/change.md` and record the ADR evaluation (design D10) (2026-12-09: written; ADR evaluation recorded as Not applicable with its reasons)
 - [ ] 5.5 STOP: ask for explicit confirmation immediately before archiving the change
