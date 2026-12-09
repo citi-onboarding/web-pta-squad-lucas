@@ -11,7 +11,10 @@ export function MyOrdersRoute({ user }: { user: User }) {
   const apiClient = getApiClient();
 
   return (
-    <main className="mx-auto w-full max-w-5xl px-4 py-8">
+    <main
+      className="mx-auto w-full max-w-5xl min-w-0 px-4 py-8"
+      data-surface="tinted"
+    >
       <MyOrdersPage
         actor={{ id: user.id, role: user.role }}
         client={apiClient}
