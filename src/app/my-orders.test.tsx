@@ -8,10 +8,12 @@ import { customerId, firstDraft } from "@/features/orders/__tests__/fixtures";
 import { snapshot } from "@/features/orders/__tests__/send-fixtures";
 import {
   aguaViva,
+  ana,
   atacado,
   draftOrder,
   manyOrders,
   mercadoSol,
+  patricia,
   sentDetail,
   sentOrder,
 } from "@/features/orders/__tests__/tracked-order-fixtures";
@@ -176,46 +178,75 @@ function expectNoServerText() {
 }
 
 describe("order tracking access by role", () => {
-  it.each(["SELLER", "MANAGER"])("shows a %s their orders", async (role) => {
+  it("shows a SELLER their portfolio orders as 'Meus pedidos' without seller column or filter", async () => {
     simulateOrders([draftOrder]);
 
-    openAt("/pedidos", role);
+    openAt("/pedidos", "SELLER");
 
     await expectListed([draftOrder]);
     expect(
       screen.getByRole("heading", { name: "Meus pedidos" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(
-        "Acompanhe os pedidos que você criou, do mais novo ao mais antigo.",
-      ),
-    ).toBeInTheDocument();
-  });
-
-  it("keeps the finance page at /pedidos and requests no order", async () => {
-    const requests = simulateOrders([draftOrder]);
-
-    openAt("/pedidos", "FINANCE");
-
+      screen.queryByRole("combobox", { name: "Vendedor" }),
+    ).not.toBeInTheDocument();
     expect(
-      await screen.findByRole("heading", { name: "Pedidos" }),
-    ).toBeInTheDocument();
-    expect(screen.getByText("Em construção")).toBeInTheDocument();
-    expect(requests).toHaveLength(0);
+      screen.queryByRole("columnheader", { name: "Vendedor" }),
+    ).not.toBeInTheDocument();
   });
 
-  it.each(["FINANCE", "ADMIN"])(
-    "refuses an order detail to %s without a request",
+  it.each(["MANAGER", "FINANCE"] as const)(
+    "shows %s all sellers' orders as 'Pedidos' with Vendedor column and sellerId filter",
     async (role) => {
-      const api = trackedOrdersApi({ details: [sentDetail] });
-      server.use(...api.handlers);
+      const requests = simulateOrders([draftOrder, sentOrder]);
 
-      openAt(detailPath, role);
+      openAt("/pedidos", role);
 
-      expect(await screen.findByText(noAccess)).toBeInTheDocument();
-      expect(api.requests).toHaveLength(0);
+      await expectListed([draftOrder, sentOrder]);
+      expect(
+        screen.getByRole("heading", { level: 1, name: "Pedidos" }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("columnheader", { name: "Vendedor" }),
+      ).toBeInTheDocument();
+      const table = screen.getByRole("table");
+      expect(within(table).getByText(ana.name)).toBeInTheDocument();
+      expect(within(table).getByText(patricia.name)).toBeInTheDocument();
+
+      const sellerSelect = screen.getByRole("combobox", { name: "Vendedor" });
+      await userEvent.setup().selectOptions(sellerSelect, patricia.id);
+
+      await expectListed([sentOrder]);
+      expect(requests.at(-1)?.searchParams.get("sellerId")).toBe(patricia.id);
     },
   );
+
+  it("lets FINANCE open an order detail strictly in read-only mode", async () => {
+    const api = trackedOrdersApi({ details: [sentDetail] });
+    server.use(...api.handlers);
+
+    openAt(detailPath, "FINANCE");
+
+    expect(
+      await screen.findByRole("heading", { name: /Pedido 70000000/i }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /Editar|Enviar|Novo pedido/i }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: /Editar|Novo pedido/i }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("refuses an order detail to ADMIN without a request", async () => {
+    const api = trackedOrdersApi({ details: [sentDetail] });
+    server.use(...api.handlers);
+
+    openAt(detailPath, "ADMIN");
+
+    expect(await screen.findByText(noAccess)).toBeInTheDocument();
+    expect(api.requests).toHaveLength(0);
+  });
 
   it.each(["/pedidos", detailPath])(
     "sends a visitor without a session at %s to sign in",

@@ -56,16 +56,10 @@ const headingByPath: Record<string, string> = {
   "/contratos": "Contratos e avisos",
 };
 
-// Finance keeps the provisional page at /pedidos, titled as its menu entry.
-const headingByRoleAndPath: Record<string, string> = {
-  "MANAGER /pedidos": "Meus pedidos",
-};
-
 const allowedPages = roleMenus.flatMap(({ role, entries }) =>
   entries.map(([title = "", path = ""]) => ({
     role,
-    title:
-      headingByRoleAndPath[`${role} ${path}`] ?? headingByPath[path] ?? title,
+    title: headingByPath[path] ?? title,
     path,
   })),
 );
