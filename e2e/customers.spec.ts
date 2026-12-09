@@ -51,7 +51,10 @@ const card = {
   risk: null,
 };
 
-async function mockApi(page: Page, { role = "SELLER", cardStatus = 200 } = {}) {
+async function mockApi(
+  page: Page,
+  { role = "SELLER", cardStatus = 200, customers = [summary] } = {},
+) {
   await page.route("**/api/v1/**", async (route) => {
     const { pathname } = new URL(route.request().url());
     const headers = {
@@ -81,7 +84,7 @@ async function mockApi(page: Page, { role = "SELLER", cardStatus = 200 } = {}) {
     }
 
     if (pathname.endsWith("/api/v1/customers")) {
-      return answer({ customers: [summary] });
+      return answer({ customers });
     }
 
     if (pathname.endsWith(`/customers/${customerId}`)) {
@@ -118,7 +121,11 @@ async function expectAccessible(page: Page) {
 
 async function openCardFromSearch(page: Page) {
   await page.goto("/clientes");
+  // The customers are listed before anything is typed.
+  await expect(page.getByRole("link", { name })).toBeVisible();
   await page.getByRole("searchbox", { name: fieldName }).fill("maracatu");
+  // The search is applied before its row is opened.
+  await expect(page).toHaveURL("/clientes?q=maracatu");
   await page.getByRole("link", { name }).click();
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
 }
@@ -209,6 +216,40 @@ test("a customer that is not found offers the way back", async ({ page }) => {
   await expectAccessible(page);
   await page.getByRole("link", { name: "Voltar à busca" }).click();
   await expect(page).toHaveURL("/clientes");
+});
+
+// The workspace scrolls inside the frame; the page around it never does.
+test("a long list scrolls the workspace, not the page", async ({ page }) => {
+  const customers = Array.from({ length: 100 }, (_, index) => ({
+    ...summary,
+    id: `00000000-0000-4000-8000-${String(index + 1).padStart(12, "0")}`,
+  }));
+  await mockApi(page, { role: "MANAGER", customers });
+  await page.goto("/clientes");
+  await expect(page.getByRole("row")).toHaveCount(customers.length + 1);
+  // An entry animation still running would hold the overflow inside its block.
+  await waitForSettledAnimations(page);
+
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollHeight - window.innerHeight,
+    ),
+  ).toBe(0);
+});
+
+test("a code or a CNPJ is sent to the search as typed", async ({ page }) => {
+  await mockApi(page, { role: "MANAGER" });
+  await page.goto("/clientes");
+  const field = page.getByRole("searchbox", { name: fieldName });
+
+  for (const text of ["C0001", "61.636.375/0001-37", "61636375000137"]) {
+    const request = page.waitForRequest(
+      (sent) => new URL(sent.url()).searchParams.get("q") === text,
+    );
+    await field.fill(text);
+    await request;
+    await expect(page.getByRole("link", { name })).toBeVisible();
+  }
 });
 
 for (const appearance of appearances)

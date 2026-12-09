@@ -2,12 +2,17 @@
 
 ### Requirement: Search as the person types
 
-The page SHALL show the title "Clientes", the subtitle "Consulte o cadastro e a situação comercial dos clientes." and a section "Consulta de clientes" with a search field named "Buscar cliente por nome, código ou CNPJ", with the placeholder "Buscar por nome, código ou CNPJ", limited to 100 characters. It SHALL search the trimmed text 120 milliseconds after the person stops typing, or at once on Enter. With fewer than 2 characters it SHALL make no request and SHALL show, at once and without waiting for the pause, "Encontre um cliente" and "Utilize a busca acima para consultar os dados de um cliente.", adding "Digite pelo menos 2 caracteres." when a single character is typed. A field with text SHALL offer "Limpar busca", which empties it and returns the focus to it.
+The page SHALL show the title "Clientes", the subtitle "Consulte o cadastro e a situação comercial dos clientes." and a section "Consulta de clientes" with a search field named "Buscar cliente por nome, código ou CNPJ", with the placeholder "Buscar por nome, código ou CNPJ", limited to 100 characters. It SHALL search the trimmed text 120 milliseconds after the person stops typing, or at once on Enter. With an empty text it SHALL request `q=` and list the reader's customers, in the order received, with their count. With exactly 1 character it SHALL make no request and SHALL show, at once and without waiting for the pause, "Digite pelo menos 2 caracteres." while keeping on screen the last results, or the list. A field with text SHALL offer "Limpar busca", which empties it and returns the focus to it.
 
-#### Scenario: Nothing typed
+#### Scenario: List on open
 
-- **WHEN** the page opens without a search text, or the trimmed text has fewer than 2 characters
-- **THEN** "Encontre um cliente" and its text are shown, the hint is added only for a single character, and no request is made
+- **WHEN** the page opens without a search text
+- **THEN** a request is made with an empty `q` and the customers and their count are shown
+
+#### Scenario: A single character
+
+- **WHEN** the page opens or the list is shown and the person types one character
+- **THEN** the hint is added, the list stays and no request is made
 
 #### Scenario: Pause in typing
 
@@ -22,12 +27,12 @@ The page SHALL show the title "Clientes", the subtitle "Consulte o cadastro e a 
 #### Scenario: Erasing below the minimum
 
 - **WHEN** results are shown and the person erases the text down to one character
-- **THEN** the results disappear at once and the empty state with the hint is shown, with no request
+- **THEN** the hint is shown at once and the last results stay, with no request
 
 #### Scenario: Clear the search
 
 - **WHEN** the person activates "Limpar busca"
-- **THEN** the field is empty and focused, and the empty state is shown
+- **THEN** the field is empty and focused, and the list of customers is shown
 
 ### Requirement: Search results
 
@@ -60,7 +65,7 @@ Results SHALL be shown in the order received, in a table with the columns "Clien
 
 ### Requirement: Search states
 
-While a search is pending the page SHALL announce "Buscando clientes…", show placeholder rows and SHALL NOT show results of another text. An empty answer SHALL show "Nenhum cliente encontrado." and "Digite os acentos como no cadastro.". An answer with 20 results SHALL show "Mostrando 20 clientes. Refine a busca para ver outros." below the table. A request for a text that is no longer the one being searched SHALL be cancelled.
+While a search is pending the page SHALL announce "Buscando clientes…", show placeholder rows and SHALL NOT show results of another text. An empty answer SHALL show "Nenhum cliente encontrado.", adding "Digite os acentos como no cadastro." only for a searched text. A search with 20 results SHALL show "Mostrando 20 clientes. Refine a busca para ver outros.", and a list with 100 results "Mostrando 100 clientes. Busque para ver os outros.", both below the table. A request for a text that is no longer the one being searched SHALL be cancelled.
 
 #### Scenario: Pending
 
@@ -76,6 +81,11 @@ While a search is pending the page SHALL announce "Buscando clientes…", show p
 
 - **WHEN** the answer holds 20 customers
 - **THEN** the refine message is shown; with 19 it is not
+
+#### Scenario: List limit reached
+
+- **WHEN** the list of an empty text holds 100 customers
+- **THEN** the list message is shown; with 20 no message is
 
 #### Scenario: Superseded text
 

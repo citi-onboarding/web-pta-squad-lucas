@@ -40,10 +40,7 @@ export function SellerRevenue({ revenue }: { revenue: WeeklyRevenue }) {
           </div>
           <ul className="divide-border-default divide-y">
             {sellers.map((seller, index) => (
-              <li
-                className="hover:bg-surface-hover px-5 py-3.5 transition-colors motion-reduce:transition-none"
-                key={seller.sellerId ?? "unassigned"}
-              >
+              <li className="px-5 py-3.5" key={seller.sellerId ?? "unassigned"}>
                 <div className="flex items-baseline justify-between gap-4">
                   <p className="text-text-primary min-w-0 font-medium break-words">
                     {seller.sellerName}

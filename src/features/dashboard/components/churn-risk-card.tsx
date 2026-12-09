@@ -1,9 +1,21 @@
+import { Link } from "react-router-dom";
+
 import { SectionHeader } from "@/shared/components/section-header";
 
-// Customers at risk of leaving. The classification has no endpoint yet, so the
-// card says it is unavailable instead of showing an invented figure. It is not
-// the overdue or credit situation of a customer.
-export function ChurnRiskCard() {
+type Props = {
+  counts: { high: number; medium: number } | null;
+  isPending: boolean;
+};
+
+export function ChurnRiskCard({ counts, isPending }: Props) {
+  const total = counts ? counts.high + counts.medium : null;
+  const highDegrees = counts && total ? (counts.high / total) * 360 : 0;
+  const chartStyle = total
+    ? {
+        background: `conic-gradient(var(--color-danger) ${highDegrees}deg, var(--color-brand-amber) 0)`,
+      }
+    : undefined;
+
   return (
     <section
       aria-labelledby="churn-risk-title"
@@ -14,31 +26,53 @@ export function ChurnRiskCard() {
         title="Clientes em risco"
         titleId="churn-risk-title"
       />
-      <div className="flex items-center gap-4 px-5 py-4">
-        <div aria-hidden="true" className="relative size-20 shrink-0">
-          <svg className="size-full -rotate-90" viewBox="0 0 36 36">
-            <circle
-              className="text-surface-track"
-              cx="18"
-              cy="18"
-              fill="none"
-              r="15.5"
-              stroke="currentColor"
-              strokeDasharray="2 2"
-              strokeWidth="4"
-            />
-          </svg>
-          <span className="text-text-muted absolute inset-0 grid place-items-center text-xl font-medium">
-            —
-          </span>
-        </div>
-        <div className="min-w-0">
-          <p className="text-brand-navy text-sm font-medium">
-            Classificação indisponível no momento
-          </p>
-          <p className="text-text-secondary mt-1 text-xs">
-            O risco de perda de clientes ainda não é calculado pelo sistema.
-          </p>
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-3 px-5 py-4">
+        {counts ? (
+          <div
+            className="bg-surface-track relative grid size-28 shrink-0 place-items-center rounded-full"
+            style={chartStyle}
+          >
+            <p className="bg-surface-card text-brand-navy grid size-[4.75rem] place-content-center rounded-full text-2xl font-semibold tabular-nums">
+              <span className="sr-only">Total de clientes em risco: </span>
+              <span>{total}</span>
+            </p>
+          </div>
+        ) : null}
+        <div className="min-w-0 text-sm">
+          {counts ? (
+            <ul className="text-text-primary space-y-1.5">
+              <li className="flex items-center gap-2">
+                <span
+                  aria-hidden="true"
+                  className="bg-danger size-2 rounded-full"
+                />
+                <span>
+                  <strong>{counts.high}</strong> risco alto
+                </span>
+              </li>
+              <li className="flex items-center gap-2">
+                <span
+                  aria-hidden="true"
+                  className="bg-brand-amber size-2 rounded-full"
+                />
+                <span>
+                  <strong>{counts.medium}</strong> risco médio
+                </span>
+              </li>
+            </ul>
+          ) : (
+            <p className="text-text-secondary" role="status">
+              {isPending
+                ? "Carregando classificação de risco."
+                : "Classificação indisponível no momento"}
+            </p>
+          )}
+          <Link
+            className="text-brand-navy mt-2 inline-block font-semibold hover:underline"
+            to="/clientes-em-risco"
+          >
+            Ver clientes
+          </Link>
         </div>
       </div>
     </section>

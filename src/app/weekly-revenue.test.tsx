@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it, vi } from "vitest";
 
+import { riskList } from "@/features/churn-risk/__tests__/fixtures";
 import { contracts } from "@/features/contracts/__tests__/fixtures";
 import {
   cutoffRevenue,
@@ -56,6 +57,7 @@ function mockDashboard(
 ) {
   const requestedWeeks: (string | null)[] = [];
   server.use(
+    http.get(url("churn-risk"), () => HttpResponse.json(riskList)),
     http.get(url("contracts"), () => HttpResponse.json([])),
     http.get(revenueUrl, ({ request }) => {
       const week = new URL(request.url).searchParams.get("weekStart");
@@ -487,18 +489,56 @@ describe("weekly dashboard visual refinement", () => {
     },
   );
 
-  it("shows the unavailable figures and highlights actionable pending cells", async () => {
+  it("shows the current risk total and both bands with a link to the list", async () => {
     mockDashboard();
     openDashboard();
     const risk = within(
       await screen.findByRole("region", { name: "Clientes em risco" }),
     );
-    expect(risk.getByText("—")).toBeVisible();
+    expect(await risk.findByText("2", { exact: true })).toBeVisible();
+    const [high, medium] = risk.getAllByRole("listitem");
+    expect(high).toHaveTextContent("1 risco alto");
+    expect(medium).toHaveTextContent("1 risco médio");
+    expect(risk.getByRole("link", { name: "Ver clientes" })).toHaveAttribute(
+      "href",
+      "/clientes-em-risco",
+    );
+  });
+
+  it("shows zero when the risk API returns an empty list", async () => {
+    mockDashboard();
+    server.use(
+      http.get(url("churn-risk"), () =>
+        HttpResponse.json({ ...riskList, items: [] }),
+      ),
+    );
+    openDashboard();
+    const risk = within(
+      await screen.findByRole("region", { name: "Clientes em risco" }),
+    );
     expect(
-      risk.getByText("Classificação indisponível no momento"),
+      await risk.findByText("0", { exact: true, selector: "span" }),
     ).toBeVisible();
-    expect(risk.queryByRole("link")).not.toBeInTheDocument();
-    expect(risk.queryByRole("button")).not.toBeInTheDocument();
+    const [high, medium] = risk.getAllByRole("listitem");
+    expect(high).toHaveTextContent("0 risco alto");
+    expect(medium).toHaveTextContent("0 risco médio");
+  });
+
+  it("keeps the risk link on error and highlights actionable pending cells", async () => {
+    mockDashboard();
+    server.use(http.get(url("churn-risk"), () => problem(500)));
+    openDashboard();
+    const risk = within(
+      await screen.findByRole("region", { name: "Clientes em risco" }),
+    );
+    expect(
+      await risk.findByText("Classificação indisponível no momento"),
+    ).toBeVisible();
+    expect(risk.queryByRole("list")).not.toBeInTheDocument();
+    expect(risk.getByRole("link", { name: "Ver clientes" })).toHaveAttribute(
+      "href",
+      "/clientes-em-risco",
+    );
     const orders = pendingCell("Pedidos no financeiro");
     expect(within(orders).getByText("—")).toBeVisible();
     expect(within(orders).getByText("Indisponível no momento")).toBeVisible();
