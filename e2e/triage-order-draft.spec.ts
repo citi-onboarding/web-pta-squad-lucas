@@ -31,6 +31,8 @@ const result = {
   customer: { outcome: "confirmed", match: customer, options: [] },
   notes: [],
   steps: [{ kind: "conclusion", description: "Classified as an order." }],
+  // The merged backend answers both proposals (S3-04 and S3-02).
+  contractProposal: null,
   orderProposal: openableProposal,
 };
 
