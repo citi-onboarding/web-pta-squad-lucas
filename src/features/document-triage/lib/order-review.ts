@@ -223,6 +223,9 @@ function alertText(
             line.candidates[0],
           )
         : "";
+    case "catalog_incomplete":
+    case "too_many_items":
+      return PROPOSAL_ALERT_TEXTS[alert.code];
   }
 }
 
@@ -259,6 +262,24 @@ function customerAlerts(
   }
 
   return texts;
+}
+
+const PROPOSAL_ALERT_TEXTS = {
+  catalog_incomplete:
+    "Catálogo grande demais para ligar as linhas: confira cada item na montagem.",
+  too_many_items: "Mais de 50 produtos: o rascunho aceita até 50.",
+} as const;
+
+// The alerts about the whole proposal (no customer, no line), in the received
+// order, shown whatever the customer decision.
+function proposalAlerts(proposal: OrderProposal): string[] {
+  return proposal.alerts.flatMap(({ code, customerId, lineIndex }) =>
+    customerId === null &&
+    lineIndex === null &&
+    (code === "catalog_incomplete" || code === "too_many_items")
+      ? [PROPOSAL_ALERT_TEXTS[code]]
+      : [],
+  );
 }
 
 // The received line alerts and the chosen price alerts, in line order.
@@ -341,6 +362,7 @@ export function buildOrderReview({
     (c) => c.customerId === customerId,
   );
   const alerts = [
+    ...proposalAlerts(proposal),
     ...customerAlerts(proposal, customerId, check, groups),
     ...lineAlerts(proposal, chosenPriceAlerts),
   ];

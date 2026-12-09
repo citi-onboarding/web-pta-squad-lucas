@@ -41,7 +41,11 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const MESSAGES = {
   inactiveCustomer: "O cliente não está ativo. O rascunho não foi criado.",
   inactiveProduct:
-    "Não foi possível salvar os itens do rascunho. Analise o documento de novo.",
+    "O rascunho foi criado sem os itens, que foram recusados. Analise o documento de novo: a nova tentativa usa o mesmo rascunho.",
+  notEditable:
+    "O rascunho foi criado, mas já não aceita alterações. Confira-o em Meus pedidos.",
+  notInPortfolio:
+    "Cliente não encontrado na sua carteira. O rascunho não foi criado.",
   generic: "Não foi possível abrir o rascunho. Tente novamente.",
 };
 
@@ -404,6 +408,8 @@ describe("failures", () => {
   it.each([
     ["409 on the creation", { post: failure(409) }, MESSAGES.inactiveCustomer],
     ["400 on the items", { put: failure(400) }, MESSAGES.inactiveProduct],
+    ["409 on the items", { put: failure(409) }, MESSAGES.notEditable],
+    ["404 on the creation", { post: failure(404) }, MESSAGES.notInPortfolio],
     ["500 on the creation", { post: failure(500) }, MESSAGES.generic],
     ["500 on the items", { put: failure(500) }, MESSAGES.generic],
     [
@@ -454,6 +460,17 @@ describe("failures", () => {
     expect(document.body).not.toHaveTextContent(MESSAGES.generic);
   });
 
+  it("asks the app to check the session on a 401 of the items request", async () => {
+    answerOrders({ put: failure(401) });
+    const { onUnauthorized, onDraftOpened } = await showResult();
+
+    await click(openButton());
+
+    await waitFor(() => expect(onUnauthorized).toHaveBeenCalledTimes(1));
+    expect(onDraftOpened).not.toHaveBeenCalled();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
   it("reuses the same draft id when the items request failed on the network", async () => {
     answerOrders({ put: () => HttpResponse.error() });
     const { onDraftOpened } = await showResult();
@@ -502,6 +519,24 @@ describe("review fixes", () => {
 
     expect(fileInput()).toBeEnabled();
     expect(reanalyze()).toBeEnabled();
+  });
+
+  it("keeps the draft id of a draft created without its items when the document is analyzed again", async () => {
+    answerOrders({ put: failure(400) });
+    const { onDraftOpened } = await showResult();
+
+    await click(openButton());
+    expect(await alertText()).toBe(MESSAGES.inactiveProduct);
+
+    await click(reanalyze());
+    answerOrders();
+    await click(await screen.findByRole("button", { name: OPEN }));
+    await opened(onDraftOpened);
+
+    const [first, second] = creations().map(({ body }) => body);
+
+    expect(creations()).toHaveLength(2);
+    expect(second).toEqual(first);
   });
 
   it("uses a new draft id when the customer changes after a failure", async () => {

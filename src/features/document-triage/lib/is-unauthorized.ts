@@ -1,6 +1,11 @@
 import { ApiError } from "@/shared/lib/api/errors";
 
-// A refused session is handled by the application, not shown as a message.
+import { DraftItemsError } from "../api/order-draft";
+
+// A refused session is handled by the application, not shown as a message,
+// whichever request of the draft opening it came from.
 export function isUnauthorized(failure: Error) {
-  return failure instanceof ApiError && failure.status === 401;
+  const error = failure instanceof DraftItemsError ? failure.cause : failure;
+
+  return error instanceof ApiError && error.status === 401;
 }

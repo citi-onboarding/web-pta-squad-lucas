@@ -86,9 +86,19 @@ When the classification is `order` and `orderProposal` is present, the result SH
 
 ### Requirement: Alerts of the order proposal
 
-The draft review SHALL show the alerts in the order received, in Portuguese: "Cliente não ativo: o pedido não pode ser criado." (`customer_not_active`), "Acima do crédito disponível: itens ligados somam R$ X e o disponível é R$ Y." (`over_credit_limit`), "Títulos vencidos: N, somando R$ Z." (`overdue_receivables`), "Linha N: produto inativo, não entra no pedido." (`inactive_product`), and "Linha N: preço impresso R$ A, preço do ERP R$ B. Vale o preço do ERP." (`price_differs`), with line numbers starting at 1. Customer alerts SHALL be shown only for the confirmed customer or the customer the user chose; while a choice is pending, the review SHALL say "Escolha o cliente para ver os alertas." and show no customer alert, and SHALL NOT say "Nenhum alerta.". With a customer decided and no alert to show, it SHALL say "Nenhum alerta.".
+The draft review SHALL show the alerts in the order received, in Portuguese: "Cliente não ativo: o pedido não pode ser criado." (`customer_not_active`), "Acima do crédito disponível: itens ligados somam R$ X e o disponível é R$ Y." (`over_credit_limit`), "Títulos vencidos: N, somando R$ Z." (`overdue_receivables`), "Linha N: produto inativo, não entra no pedido." (`inactive_product`), "Linha N: preço impresso R$ A, preço do ERP R$ B. Vale o preço do ERP." (`price_differs`), "Catálogo grande demais para ligar as linhas: confira cada item na montagem." (`catalog_incomplete`), and "Mais de 50 produtos: o rascunho aceita até 50." (`too_many_items`), with line numbers starting at 1. The proposal alerts (`catalog_incomplete` and `too_many_items`, with no customer and no line) SHALL be shown first, in the order received, whatever the customer decision, also while a choice is pending. Customer alerts SHALL be shown only for the confirmed customer or the customer the user chose; while a choice is pending, the review SHALL say "Escolha o cliente para ver os alertas." and show no customer alert, and SHALL NOT say "Nenhum alerta.". With a customer decided and no alert to show, it SHALL say "Nenhum alerta.".
 
 The review SHALL follow the user's choices: the received `over_credit_limit` alerts SHALL be ignored, and the review SHALL show "Acima do crédito disponível" for the decided customer when the total of the items in the draft (linked lines and chosen candidates, at the ERP price) is above that customer's available credit, right after its `customer_not_active` alert, or first when there is none. A line whose chosen candidate enters the draft with a printed price different from that candidate's ERP price SHALL show the `price_differs` text with the chosen candidate's ERP price. Line alerts SHALL be shown in line order.
+
+#### Scenario: Proposal alerts come first
+
+- **WHEN** the proposal has a `too_many_items` alert and the confirmed customer has overdue receivables
+- **THEN** "Mais de 50 produtos: o rascunho aceita até 50." is shown before "Títulos vencidos"
+
+#### Scenario: Catalog too large while a choice is pending
+
+- **WHEN** the proposal has a `catalog_incomplete` alert and the customer is still to be chosen
+- **THEN** "Catálogo grande demais para ligar as linhas: confira cada item na montagem." is shown, together with "Escolha o cliente para ver os alertas."
 
 #### Scenario: Price differs (Maracatu)
 
@@ -170,7 +180,7 @@ The draft items SHALL hold each product once, in the order of its first line, wi
 
 ### Requirement: Opening the draft in the order builder
 
-The draft review SHALL offer "Abrir na montagem". It SHALL be available only when the customer is confirmed or chosen, that customer's check has status `ACTIVE`, every sum is confirmed, and the draft has at most 50 products (the order builder limit); otherwise the review SHALL say only the first missing condition, in this order: "Escolha o cliente.", "Cliente não encontrado: inclua o pedido pela montagem.", "Cliente não ativo: o pedido não pode ser criado.", "Confirme as somas dos produtos repetidos.", "O rascunho aceita até 50 produtos. Monte este pedido pela montagem.". Activating it SHALL create the draft for that customer with a new draft id, send the reviewed items (product and quantity) when there is at least one, and open `/pedidos/{id}/editar`. While it runs, the button SHALL show "Abrindo…", stay disabled, and keep that state for at least one animation cycle. It SHALL NOT send anything to the ERP. On failure the review SHALL stay, show a message, and a retry SHALL reuse the same draft id: "O cliente não está ativo. O rascunho não foi criado." for an inactive customer (`409`), "Não foi possível salvar os itens do rascunho. Analise o documento de novo." when the items are refused (`400`: an inactive product or an amount out of range), the existing session handling for `401`, and "Não foi possível abrir o rascunho. Tente novamente." otherwise; for `401` no failure message SHALL be shown, because the session is already handled. A retry SHALL reuse the same draft id only for the same customer: after a failure, choosing another customer SHALL make the next attempt use a new draft id. While the draft opens, choosing another file and "Reanalisar" SHALL be disabled. When the user prefers reduced motion, the "Abrindo…" state SHALL end as soon as the requests end, with no minimum duration.
+The draft review SHALL offer "Abrir na montagem". It SHALL be available only when the customer is confirmed or chosen, that customer's check has status `ACTIVE`, every sum is confirmed, and the draft has at most 50 products (the order builder limit); otherwise the review SHALL say only the first missing condition, in this order: "Escolha o cliente.", "Cliente não encontrado: inclua o pedido pela montagem.", "Cliente não ativo: o pedido não pode ser criado.", "Confirme as somas dos produtos repetidos.", "O rascunho aceita até 50 produtos. Monte este pedido pela montagem.". Activating it SHALL create the draft for that customer with a new draft id, send the reviewed items (product and quantity) when there is at least one, and open `/pedidos/{id}/editar`. While it runs, the button SHALL show "Abrindo…", stay disabled, and keep that state for at least one animation cycle. It SHALL NOT send anything to the ERP. On failure the review SHALL stay, show a message chosen by the request that failed, and a retry SHALL reuse the same draft id. For the creation: "O cliente não está ativo. O rascunho não foi criado." (`409`) and "Cliente não encontrado na sua carteira. O rascunho não foi criado." (`404`). For the items, once the draft exists: "O rascunho foi criado sem os itens, que foram recusados. Analise o documento de novo: a nova tentativa usa o mesmo rascunho." (`400`: an inactive product or an amount out of range) and "O rascunho foi criado, mas já não aceita alterações. Confira-o em Meus pedidos." (`409`). The existing session handling for `401`, and "Não foi possível abrir o rascunho. Tente novamente." otherwise. Once the draft was created, a new analysis of the document SHALL keep its draft id for the same customer, so the next attempt fills that draft instead of creating another; for `401` no failure message SHALL be shown, because the session is already handled. A retry SHALL reuse the same draft id only for the same customer: after a failure, choosing another customer SHALL make the next attempt use a new draft id. While the draft opens, choosing another file and "Reanalisar" SHALL be disabled. When the user prefers reduced motion, the "Abrindo…" state SHALL end as soon as the requests end, with no minimum duration.
 
 #### Scenario: Confirmed draft opens in the builder
 
@@ -200,7 +210,22 @@ The draft review SHALL offer "Abrir na montagem". It SHALL be available only whe
 #### Scenario: Items refused
 
 - **WHEN** the draft is created and the items request answers `400`
-- **THEN** "Não foi possível salvar os itens do rascunho. Analise o documento de novo." is shown
+- **THEN** "O rascunho foi criado sem os itens, que foram recusados. Analise o documento de novo: a nova tentativa usa o mesmo rascunho." is shown
+
+#### Scenario: New analysis after the items were refused
+
+- **WHEN** the items request answered `400`, the user analyzes the document again, and activates "Abrir na montagem" for the same customer
+- **THEN** the creation request carries the same draft id as before, and no second draft is created
+
+#### Scenario: Draft no longer editable
+
+- **WHEN** the draft is created and the items request answers `409`
+- **THEN** "O rascunho foi criado, mas já não aceita alterações. Confira-o em Meus pedidos." is shown, not the inactive customer message
+
+#### Scenario: Customer not in the portfolio
+
+- **WHEN** the creation request answers `404`
+- **THEN** "Cliente não encontrado na sua carteira. O rascunho não foi criado." is shown
 
 #### Scenario: No items linked
 

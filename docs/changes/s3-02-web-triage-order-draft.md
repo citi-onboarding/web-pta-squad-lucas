@@ -33,6 +33,13 @@ Let a seller review the order proposal of a triaged purchase order PDF and open 
 - A failure keeps the review with one message; a retry reuses the draft id for the same customer and uses a new one for another customer.
 - The builder shows the pending lines only when it is reached from the review; they are gone after a reload.
 
+- Merged with S3-04: the result carries `contractProposal` and `orderProposal`.
+- Opening failures name the request that failed: `POST` 409 and 404, `PUT` 400
+  ("created without the items") and 409 ("no longer editable"); a new analysis
+  after the items were refused reuses the same draft.
+- The proposal alerts `catalog_incomplete` and `too_many_items` are shown first.
+- The review animations move only when motion is allowed.
+
 ## Impact
 
 - API: reads the new `orderProposal` field of `POST /api/v1/triage` and uses the existing order endpoints. No new endpoint and no backend change beyond `s3-02-triage-order-draft`.

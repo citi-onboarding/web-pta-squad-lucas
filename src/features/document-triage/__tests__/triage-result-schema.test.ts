@@ -201,6 +201,18 @@ describe("triageResultSchema orderProposal", () => {
     expect(accepts(withProposal(valid))).toBe(true);
   });
 
+  it.each(["too_many_items", "catalog_incomplete"])(
+    "accepts the proposal alert %s, with no customer and no line",
+    (code) => {
+      const valid = {
+        ...orderProposal,
+        alerts: [{ code, customerId: null, lineIndex: null }],
+      };
+
+      expect(accepts(withProposal(valid))).toBe(true);
+    },
+  );
+
   it("reads a missing order proposal as null", () => {
     expect(triageResultSchema.parse(triageResult).orderProposal).toBeNull();
   });

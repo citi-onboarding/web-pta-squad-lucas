@@ -10,6 +10,18 @@ const savedItemsSchema = z.object({ id: z.string() });
 
 export type DraftItem = { productId: string; quantity: number };
 
+// The draft exists but its items were not saved: the failure names that step,
+// and keeps the original error as its cause.
+export class DraftItemsError extends Error {
+  override readonly cause: Error;
+
+  constructor(cause: Error) {
+    super("The draft items could not be saved.");
+    this.name = "DraftItemsError";
+    this.cause = cause;
+  }
+}
+
 export function createOrderDraft(
   client: ApiClient,
   body: { draftId: string; customerId: string },
@@ -44,7 +56,13 @@ export async function openOrderDraft(
   });
 
   if (input.items.length > 0) {
-    await replaceOrderDraftItems(client, id, input.items);
+    try {
+      await replaceOrderDraftItems(client, id, input.items);
+    } catch (error) {
+      throw new DraftItemsError(
+        error instanceof Error ? error : new Error(String(error)),
+      );
+    }
   }
 
   return { id };

@@ -6,6 +6,7 @@ import { server } from "@/shared/testing/msw/server";
 import { apiUrl, createTestApiClient } from "@/shared/testing/test-api-client";
 
 import {
+  DraftItemsError,
   createOrderDraft,
   openOrderDraft,
   replaceOrderDraftItems,
@@ -153,7 +154,7 @@ describe("openOrderDraft", () => {
     expect(seen).toEqual([]);
   });
 
-  it("fails with the status of the items request", async () => {
+  it("fails with a DraftItemsError that keeps the status of the items request", async () => {
     handleOrders();
     server.use(
       http.put(ITEMS_URL, () =>
@@ -167,8 +168,9 @@ describe("openOrderDraft", () => {
       items: ITEMS,
     }).catch((error: unknown) => error);
 
-    expect(failure).toBeInstanceOf(ApiError);
-    expect(failure).toMatchObject({ status: 400 });
+    expect(failure).toBeInstanceOf(DraftItemsError);
+    expect((failure as DraftItemsError).cause).toBeInstanceOf(ApiError);
+    expect((failure as DraftItemsError).cause).toMatchObject({ status: 400 });
   });
 
   it("never calls the send endpoint", async () => {

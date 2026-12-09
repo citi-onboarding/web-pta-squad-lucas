@@ -909,3 +909,52 @@ describe("buildOrderReview opening conditions", () => {
     );
   });
 });
+
+describe("proposal alerts (backend review F-02, F-04)", () => {
+  it("shows the proposal alerts first, before the customer alerts", () => {
+    const result = review({
+      proposal: proposal({
+        ...orderProposal,
+        customerChecks: [
+          customerCheck("00000000-0000-4000-8000-000000000001", {
+            overdueCount: 1,
+            overdueTotalCents: 5000,
+          }),
+        ],
+        alerts: [
+          { code: "too_many_items", customerId: null, lineIndex: null },
+          {
+            code: "overdue_receivables",
+            customerId: "00000000-0000-4000-8000-000000000001",
+            lineIndex: null,
+          },
+        ],
+      }),
+    });
+
+    expect(result.alerts[0]).toBe(
+      "Mais de 50 produtos: o rascunho aceita até 50.",
+    );
+    expect(result.alerts[1]).toMatch(/^Títulos vencidos/);
+  });
+
+  it("shows catalog_incomplete while the customer is still to be chosen", () => {
+    const result = review({
+      customer: customerToChoose,
+      proposal: proposal({
+        ...orderProposal,
+        customerChecks: [
+          customerCheck("00000000-0000-4000-8000-000000000001"),
+          customerCheck("00000000-0000-4000-8000-000000000002"),
+        ],
+        alerts: [
+          { code: "catalog_incomplete", customerId: null, lineIndex: null },
+        ],
+      }),
+    });
+
+    expect(result.alerts).toContain(
+      "Catálogo grande demais para ligar as linhas: confira cada item na montagem.",
+    );
+  });
+});

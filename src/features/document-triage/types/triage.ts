@@ -65,6 +65,8 @@ const proposalAlertSchema = z.object({
     "overdue_receivables",
     "inactive_product",
     "price_differs",
+    "too_many_items",
+    "catalog_incomplete",
   ]),
   customerId: z.string().nullable(),
   lineIndex: z.number().int().nonnegative().nullable(),

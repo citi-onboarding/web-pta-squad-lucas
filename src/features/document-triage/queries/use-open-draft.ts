@@ -3,6 +3,7 @@ import { useRef } from "react";
 
 import type { ApiClient } from "@/shared/lib/api/create-client";
 
+import { DraftItemsError } from "../api/order-draft";
 import { getOpenDraftFailure } from "../lib/open-draft-failure";
 import { isUnauthorized } from "../lib/is-unauthorized";
 import type { OpenRequest, PendingLine } from "../types/triage";
@@ -48,9 +49,13 @@ export function useOpenDraft({ apiClient, onOpened, onUnauthorized }: Options) {
     );
   }
 
-  // A new review starts with a new draft id and no failure.
+  // A new review starts with no failure, and with a new draft id unless the
+  // draft was already created without its items: the next attempt fills that
+  // draft for the same customer instead of creating another one.
   function reset() {
-    draftId.current = null;
+    if (!(mutation.error instanceof DraftItemsError)) {
+      draftId.current = null;
+    }
     // The observer stops reporting after the reset, so the guard is cleared here.
     inFlight.current = false;
     mutation.reset();
