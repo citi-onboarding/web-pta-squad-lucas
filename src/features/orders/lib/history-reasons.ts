@@ -8,6 +8,9 @@ const reasonTexts = new Map([
   ["order-erp-refused", "Recusado pelo ERP"],
   ["order-send-unavailable", "ERP indisponível"],
   ["order-send-uncertain", "Envio não confirmado pelo ERP"],
+  ["finance-forwarded", "Encaminhado ao financeiro"],
+  ["finance-approved", "Aprovado pelo financeiro"],
+  ["finance-rejected", "Recusado pelo financeiro"],
 ]);
 
 // Null for no reason or a code this screen does not know: codes are not shown.

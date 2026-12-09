@@ -6,7 +6,7 @@ import {
   draftSchema,
   productListSchema,
 } from "../types/order";
-import { submissionSchema } from "../types/submission";
+import { forwardResultSchema, submissionSchema } from "../types/submission";
 import type { SubmitBody } from "../types/submission";
 
 const ORDERS_PATH = "api/v1/orders";
@@ -46,6 +46,19 @@ export function submitOrder(
     body,
     schema: submissionSchema,
     timeoutMs: SUBMIT_TIMEOUT_MS,
+  });
+}
+
+// Asks finance to release a draft blocked for insufficient credit (S3-07).
+export function forwardToFinance(
+  client: ApiClient,
+  orderId: string,
+  body: { draftRevision: string; justification: string },
+) {
+  return client.request(`${draftPath(orderId)}/forward`, {
+    method: "POST",
+    body,
+    schema: forwardResultSchema,
   });
 }
 

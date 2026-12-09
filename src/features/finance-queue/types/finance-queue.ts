@@ -1,0 +1,36 @@
+import { z } from "zod";
+
+const namedUserSchema = z.object({ id: z.uuid(), name: z.string() });
+
+// GET /api/v1/orders/finance-queue. Amounts are those of the credit block.
+export const financeQueueEntrySchema = z.object({
+  id: z.uuid(),
+  customer: z.object({ id: z.uuid(), erpId: z.string(), name: z.string() }),
+  seller: namedUserSchema.nullable(),
+  totalCents: z.number().int(),
+  availableCreditCents: z.number().int().nullable(),
+  excessCents: z.number().int().nullable(),
+  justification: z.string().nullable(),
+  forwardedAt: z.string().nullable(),
+  forwardedBy: namedUserSchema.nullable(),
+});
+
+export const financeQueueSchema = z.object({
+  orders: z.array(financeQueueEntrySchema),
+});
+
+// The submission status that POST /approve answers; only what the page shows.
+export const approvalResultSchema = z.object({
+  orderId: z.uuid(),
+  status: z.string(),
+  erpOrderNumber: z.number().int().nullable(),
+});
+
+export const rejectionResultSchema = z.object({
+  orderId: z.uuid(),
+  status: z.string(),
+  rejectionReason: z.string(),
+});
+
+export type FinanceQueueEntry = z.output<typeof financeQueueEntrySchema>;
+export type ApprovalResult = z.output<typeof approvalResultSchema>;

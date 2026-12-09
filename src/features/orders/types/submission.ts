@@ -125,6 +125,12 @@ export const submissionSchema = z.discriminatedUnion("status", [
   }),
 ]);
 
+export const forwardResultSchema = z.object({
+  orderId: z.uuid(),
+  status: z.string(),
+  justification: z.string(),
+});
+
 export type Submission = z.output<typeof submissionSchema>;
 export type PriceChange = z.output<typeof priceChangeSchema>;
 export type Refusal = z.output<typeof refusalSchema>;

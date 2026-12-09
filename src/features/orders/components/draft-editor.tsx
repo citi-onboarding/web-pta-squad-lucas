@@ -36,6 +36,7 @@ import { BackLink } from "./back-link";
 import { DraftLineItem } from "./draft-line-item";
 import { Notice, Spinner } from "./notice";
 import { DraftSummary } from "./draft-summary";
+import { ForwardToFinance } from "./forward-to-finance";
 import { PriceReview } from "./price-review";
 import { ProductSearch } from "./product-search";
 import {
@@ -529,6 +530,13 @@ function EditableDraft({
             <Notice busy role="status" tone="info">
               <p>Enviando ao ERP…</p>
             </Notice>
+          ) : null}
+          {block?.kind === "insufficient-credit" && saved && !sending ? (
+            <ForwardToFinance
+              client={client}
+              draftRevision={draft.draftRevision}
+              orderId={draft.id}
+            />
           ) : null}
           {rateLimited && sendError ? (
             <Notice tone="error" title="Erro de envio">
