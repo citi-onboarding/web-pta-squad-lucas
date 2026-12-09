@@ -53,6 +53,7 @@ async function showToSeller(proposal: ContractProposal = ipojuca) {
   render(
     <TestProviders>
       <TriageScreen
+        onDraftOpened={vi.fn()}
         apiClient={createTestApiClient()}
         onUnauthorized={vi.fn()}
         reader={{ id: "seller-1", role: "SELLER" }}

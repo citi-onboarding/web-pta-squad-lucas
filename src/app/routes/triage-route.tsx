@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { useBlocker } from "react-router-dom";
+import { useBlocker, useNavigate } from "react-router-dom";
 
 import { identityQueryOptions } from "@/features/auth/queries/identity-query";
 import type { User } from "@/features/auth/types/user";
@@ -13,6 +13,7 @@ import { getApiClient } from "../api-client";
 export function TriageRoute({ user }: { user: User }) {
   const queryClient = useQueryClient();
   const apiClient = getApiClient();
+  const navigate = useNavigate();
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   // Signing out and an ended session always reach the sign-in page.
   const blocker = useBlocker(
@@ -31,6 +32,11 @@ export function TriageRoute({ user }: { user: User }) {
         onContractRegistered={() =>
           void queryClient.invalidateQueries({
             queryKey: contractsQueryOptions(apiClient).queryKey,
+          })
+        }
+        onDraftOpened={(orderId, pendingLines) =>
+          void navigate(`/pedidos/${orderId}/editar`, {
+            state: { pendingLines },
           })
         }
         // The page guard redirects when the new check finds no session.
