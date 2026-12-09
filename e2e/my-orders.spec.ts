@@ -182,7 +182,12 @@ async function focusOrderInMain(page: Page) {
         return element.labels?.[0]?.textContent ?? "select";
       }
 
-      return element.getAttribute("href") ?? element.textContent ?? "";
+      return (
+        element.getAttribute("href") ??
+        element.getAttribute("aria-label") ??
+        element.textContent ??
+        ""
+      );
     });
 
     if (focused === null) {
@@ -199,12 +204,12 @@ const listHeading = (page: Page) =>
   page.getByRole("heading", { name: "Meus pedidos" });
 
 test.describe("my orders by keyboard", () => {
-  test("reaches the filters, each order and Carregar mais in reading order", async ({
+  test("reaches the filters, the table, each order and Carregar mais in reading order", async ({
     page,
   }) => {
     const orders = manyOrders(25);
     await mockApi(page, { orders });
-    await page.goto("/pedidos");
+    await page.goto("/pedidos?status=DRAFT");
     await expect(
       page.getByRole("button", { name: "Carregar mais" }),
     ).toBeVisible();
@@ -213,6 +218,7 @@ test.describe("my orders by keyboard", () => {
       "Cliente",
       "Status",
       "Limpar filtros",
+      "Tabela de pedidos",
       ...orders.slice(0, PAGE_SIZE).map((order) => `/pedidos/${order.id}`),
       "Carregar mais",
     ]);
@@ -221,9 +227,9 @@ test.describe("my orders by keyboard", () => {
   test("opens an order with Enter", async ({ page }) => {
     await mockApi(page, { orders: [sentOrder], details: [sentDetail] });
     await page.goto("/pedidos");
-    const row = page.getByRole("link", { name: /Atacado Bom Preço/ });
+    const link = page.getByRole("link", { name: "Pedido 70000000" });
 
-    await row.focus();
+    await link.focus();
     await page.keyboard.press("Enter");
 
     await expect(page).toHaveURL(new RegExp(`/pedidos/${sentOrder.id}$`));
@@ -241,12 +247,12 @@ test("keeps the filters after the back button and a reload", async ({
     details: [sentDetail],
   });
   await page.goto("/pedidos");
-  await expect(page.getByRole("link", { name: /Mercado Sol/ })).toBeVisible();
+  await expect(page.getByRole("row", { name: /Mercado Sol/ })).toBeVisible();
   const status = page.getByRole("combobox", { name: "Status" });
   const customer = page.getByRole("combobox", { name: "Cliente" });
   await status.selectOption({ label: "Enviado ao ERP" });
   await customer.selectOption({ label: "Atacado Bom Preço" });
-  await expect(page.getByRole("link", { name: /Mercado Sol/ })).toHaveCount(0);
+  await expect(page.getByRole("row", { name: /Mercado Sol/ })).toHaveCount(0);
   const expectFiltered = async () => {
     await expect(page).toHaveURL(
       `/pedidos?customerId=${sentOrder.customer.id}&status=SENT_TO_ERP`,
@@ -254,14 +260,15 @@ test("keeps the filters after the back button and a reload", async ({
     await expect(status).toHaveValue("SENT_TO_ERP");
     await expect(customer).toHaveValue(sentOrder.customer.id);
     await expect(
-      page.getByRole("link", { name: /Atacado Bom Preço/ }),
+      page.getByRole("row", { name: /Atacado Bom Preço/ }),
     ).toBeVisible();
-    await expect(page.getByRole("link", { name: /Mercado Sol/ })).toHaveCount(
-      0,
-    );
+    await expect(page.getByRole("row", { name: /Mercado Sol/ })).toHaveCount(0);
   };
 
-  await page.getByRole("link", { name: /Atacado Bom Preço/ }).click();
+  await page
+    .getByRole("row", { name: /Atacado Bom Preço/ })
+    .getByRole("link")
+    .click();
   await expect(
     page.getByRole("heading", { name: "Pedido 70000000" }),
   ).toBeVisible();
@@ -277,7 +284,9 @@ test("keeps the filters after the back button and a reload", async ({
 test.describe("my orders at 375 px", () => {
   test.use({ viewport: { width: 375, height: 800 } });
 
-  test("stacks the list without a sideways scroll", async ({ page }) => {
+  test("scrolls only the orders table, inside its focusable region", async ({
+    page,
+  }) => {
     const longName = {
       ...sentOrder,
       customer: {
@@ -292,6 +301,16 @@ test.describe("my orders at 375 px", () => {
     ).toBeVisible();
 
     expect(await pageScrollsSideways(page)).toBe(false);
+    const region = page.getByRole("region", { name: "Tabela de pedidos" });
+    await expect(region).toBeVisible();
+    await expect(region).toHaveAttribute("tabindex", "0");
+    await expect(region.getByRole("table")).toHaveCount(1);
+    const box = await region.evaluate((element) => ({
+      overflowX: getComputedStyle(element).overflowX,
+      scrolls: element.scrollWidth > element.clientWidth,
+    }));
+    expect(["auto", "scroll"]).toContain(box.overflowX);
+    expect(box.scrolls).toBe(true);
   });
 
   test("scrolls only the items, inside their focusable region", async ({
@@ -337,54 +356,76 @@ test.describe("my orders at 375 px", () => {
   });
 });
 
-test.describe("my orders accessibility check", () => {
-  test("the list", async ({ page }) => {
-    await mockApi(page, { orders: [draftOrder, sentOrder, ...manyOrders(25)] });
-    await page.goto("/pedidos");
-    await expect(
-      page.getByRole("button", { name: "Carregar mais" }),
-    ).toBeVisible();
+for (const dark of [false, true]) {
+  test.describe(`my orders accessibility check, ${dark ? "dark" : "light"} appearance`, () => {
+    // Turns the dark appearance on once the page shows what is checked.
+    const appearance = async (page: Page) => {
+      if (dark) {
+        await page.getByRole("switch", { name: "Modo escuro" }).click();
+        await expect(
+          page.getByRole("switch", { name: "Modo escuro" }),
+        ).toBeChecked();
+      }
+    };
 
-    await expectAccessible(page);
-  });
-
-  test("the list failure", async ({ page }) => {
-    await mockApi(page, {
-      listResponse: () => ({
-        status: 500,
-        json: { type: "about:blank", title: "Error", status: 500 },
-      }),
+    test.beforeEach(async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: "reduce" });
     });
-    await page.goto("/pedidos");
-    await expect(
-      page.getByRole("alert").filter({
-        hasText: "Não foi possível carregar os pedidos.",
-      }),
-    ).toBeVisible();
 
-    await expectAccessible(page);
+    test("the list", async ({ page }) => {
+      await mockApi(page, {
+        orders: [draftOrder, sentOrder, ...manyOrders(25)],
+      });
+      await page.goto("/pedidos");
+      await expect(
+        page.getByRole("button", { name: "Carregar mais" }),
+      ).toBeVisible();
+      await appearance(page);
+
+      await expectAccessible(page);
+    });
+
+    test("the list failure", async ({ page }) => {
+      await mockApi(page, {
+        listResponse: () => ({
+          status: 500,
+          json: { type: "about:blank", title: "Error", status: 500 },
+        }),
+      });
+      await page.goto("/pedidos");
+      await expect(
+        page.getByRole("alert").filter({
+          hasText: "Não foi possível carregar os pedidos.",
+        }),
+      ).toBeVisible();
+      await appearance(page);
+
+      await expectAccessible(page);
+    });
+
+    test("the detail", async ({ page }) => {
+      await mockApi(page, { details: [fiveItemOrder] });
+      await page.goto(`/pedidos/${fiveItemOrder.id}`);
+      await expect(page.getByRole("table")).toBeVisible();
+      await appearance(page);
+
+      await expectAccessible(page);
+    });
+
+    test("the unavailable screen", async ({ page }) => {
+      await mockApi(page);
+      await page.goto(`/pedidos/${sentOrder.id}`);
+      await expect(
+        page.getByText(
+          "Este pedido está indisponível ou você não tem acesso a ele.",
+        ),
+      ).toBeVisible();
+      await appearance(page);
+
+      await expectAccessible(page);
+    });
   });
-
-  test("the detail", async ({ page }) => {
-    await mockApi(page, { details: [fiveItemOrder] });
-    await page.goto(`/pedidos/${fiveItemOrder.id}`);
-    await expect(page.getByRole("table")).toBeVisible();
-
-    await expectAccessible(page);
-  });
-
-  test("the unavailable screen", async ({ page }) => {
-    await mockApi(page);
-    await page.goto(`/pedidos/${sentOrder.id}`);
-    await expect(
-      page.getByText(
-        "Este pedido está indisponível ou você não tem acesso a ele.",
-      ),
-    ).toBeVisible();
-
-    await expectAccessible(page);
-  });
-});
+}
 
 test.describe("my orders by role", () => {
   test("keeps the finance page at /pedidos without an order request", async ({

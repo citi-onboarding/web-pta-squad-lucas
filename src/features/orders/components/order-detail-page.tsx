@@ -13,7 +13,7 @@ import { trackedOrderQueryOptions } from "../queries/tracked-order-queries";
 import type { DraftActor } from "../types/order";
 import { BackToOrdersLink } from "./back-to-orders-link";
 import { OrderDetail } from "./order-detail";
-import { button, failure as failureTone, muted } from "./styles";
+import { compactButton, failureBox } from "./styles";
 
 type OrderDetailPageProps = {
   actor: Pick<DraftActor, "id" | "role">;
@@ -26,10 +26,14 @@ type OrderDetailPageProps = {
 // none of them can be told apart.
 function UnavailableOrder() {
   return (
-    <>
+    <div className="flex flex-col gap-6">
       <BackToOrdersLink />
-      <h1 className="mt-4 text-xl font-semibold">{detailTexts.unavailable}</h1>
-    </>
+      <div className="border-border-default bg-surface-card rounded-lg border px-6 py-10 text-center">
+        <h1 className="text-text-primary text-base font-semibold">
+          {detailTexts.unavailable}
+        </h1>
+      </div>
+    </div>
   );
 }
 
@@ -57,12 +61,12 @@ function TrackedOrderView({
   }
 
   return (
-    <>
+    <div className="flex flex-col gap-6">
       <BackToOrdersLink />
       {failure ? (
         <RequestFailure
-          buttonClassName={button}
-          className={failureTone}
+          buttonClassName={compactButton}
+          className={failureBox}
           error={failure}
           onRetry={() => void query.refetch()}
           retrying={query.isFetching}
@@ -71,11 +75,27 @@ function TrackedOrderView({
       ) : order ? (
         <OrderDetail order={order} />
       ) : (
-        <p className={`${muted} mt-4`} role="status">
-          {detailTexts.loading}
-        </p>
+        <>
+          <p className="sr-only" role="status">
+            {detailTexts.loading}
+          </p>
+          <div
+            aria-hidden="true"
+            className="flex animate-pulse flex-col gap-6 motion-reduce:animate-none"
+          >
+            <div>
+              <div className="bg-surface-track h-8 w-56 rounded" />
+              <div className="bg-surface-track mt-2 h-4 w-72 rounded" />
+            </div>
+            <div className="border-border-default bg-surface-card h-[118px] rounded-lg border" />
+            <div className="border-border-default bg-surface-card overflow-hidden rounded-lg border">
+              <div className="bg-surface-institutional h-[50px]" />
+              <div className="h-40" />
+            </div>
+          </div>
+        </>
       )}
-    </>
+    </div>
   );
 }
 

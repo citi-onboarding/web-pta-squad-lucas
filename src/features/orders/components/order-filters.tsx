@@ -1,14 +1,20 @@
 import { useId } from "react";
 
+import { selectClass } from "@/shared/components/toolbar-controls";
+
 import { toFilters } from "../lib/order-filters";
 import { orderStatusLabels } from "../lib/order-status-labels";
 import { filterTexts } from "../lib/tracked-order-texts";
 import type { TrackedOrderFilters } from "../types/tracked-order";
-import { button, input, muted } from "./styles";
+import { outlineButton } from "./styles";
 
 export function ClearFiltersButton({ onClear }: { onClear: () => void }) {
   return (
-    <button className={button} onClick={onClear} type="button">
+    <button
+      className={`${outlineButton} h-9 min-h-9 px-3`}
+      onClick={onClear}
+      type="button"
+    >
       {filterTexts.clear}
     </button>
   );
@@ -20,6 +26,7 @@ type OrderFiltersProps = {
   onChange: (filters: TrackedOrderFilters) => void;
 };
 
+// The toolbar of the orders table: customer and status, side by side.
 export function OrderFilters({
   filters,
   customers,
@@ -28,17 +35,20 @@ export function OrderFilters({
   const customerFieldId = useId();
   const customerNoteId = useId();
   const statusFieldId = useId();
+  const hasFilters = Boolean(filters.customerId ?? filters.status);
 
   return (
     <form
-      className="mt-4 flex flex-col items-start gap-3 sm:flex-row sm:flex-wrap sm:items-end"
+      className="border-border-default flex flex-col gap-2 border-b px-4 py-2.5"
       onSubmit={(event) => event.preventDefault()}
     >
-      <div className="flex w-full flex-col gap-1 sm:w-auto">
-        <label htmlFor={customerFieldId}>{filterTexts.customer}</label>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <label className="sr-only" htmlFor={customerFieldId}>
+          {filterTexts.customer}
+        </label>
         <select
           aria-describedby={customerNoteId}
-          className={input}
+          className={`${selectClass} w-full sm:w-64`}
           id={customerFieldId}
           onChange={(event) =>
             onChange(toFilters(event.target.value, filters.status ?? null))
@@ -52,14 +62,11 @@ export function OrderFilters({
             </option>
           ))}
         </select>
-        <p className={muted} id={customerNoteId}>
-          {filterTexts.customerNote}
-        </p>
-      </div>
-      <div className="flex w-full flex-col gap-1 sm:w-auto">
-        <label htmlFor={statusFieldId}>{filterTexts.status}</label>
+        <label className="sr-only" htmlFor={statusFieldId}>
+          {filterTexts.status}
+        </label>
         <select
-          className={input}
+          className={`${selectClass} w-full sm:w-56`}
           id={statusFieldId}
           onChange={(event) =>
             onChange(toFilters(filters.customerId ?? null, event.target.value))
@@ -73,8 +80,13 @@ export function OrderFilters({
             </option>
           ))}
         </select>
+        {hasFilters ? (
+          <ClearFiltersButton onClear={() => onChange({})} />
+        ) : null}
       </div>
-      <ClearFiltersButton onClear={() => onChange({})} />
+      <p className="text-text-muted text-xs" id={customerNoteId}>
+        {filterTexts.customerNote}
+      </p>
     </form>
   );
 }

@@ -122,8 +122,27 @@ function expectNoServerText() {
   expect(screen.queryByText(/Server text|SERVER DETAIL/)).toBeNull();
 }
 
-// A summary entry: its label and its value share one wrapper.
-const entry = (label: string) => screen.getByText(label).parentElement;
+// A summary entry: its label and its value share one wrapper. Looked up in
+// the summary only, since the items' total row may repeat a label.
+const entry = (label: string) =>
+  within(document.querySelector("main dl") as HTMLElement).getByText(label)
+    .parentElement;
+
+const itemsTable = () => screen.getByRole("table");
+
+// The rows of the items, without the header and the total row.
+const itemRows = () =>
+  within(itemsTable().querySelector("tbody") as HTMLElement).getAllByRole(
+    "row",
+  );
+
+// The row that closes the items table; it must be there.
+function totalRow() {
+  const row = itemsTable().querySelector("tfoot tr");
+  expect(row).toBeInstanceOf(HTMLTableRowElement);
+
+  return row as HTMLTableRowElement;
+}
 
 const cellTexts = (row: Element) =>
   [...row.children].map((cell) => cell.textContent?.replace(/\s+/g, " "));
@@ -171,13 +190,22 @@ describe("order detail content", () => {
   it("shows the header and summary of a sent order", async () => {
     await openOrder(sentDetail);
 
-    expect(screen.getByText("Cliente C0205")).toBeInTheDocument();
-    // The header chip and the last history entry.
+    const heading = screen.getByRole("heading", {
+      level: 1,
+      name: "Pedido 70000000",
+    });
+    // The status sits beside the heading; the history repeats it.
+    expect(heading.parentElement).toHaveTextContent("Enviado ao ERP");
     expect(screen.getAllByText("Enviado ao ERP")).toHaveLength(2);
-    expect(entry("Criado em")).toHaveTextContent("04/12/2026 15:00");
+    expect(mainText()).toContain("Atacado Bom Preço · C0205");
+    expect(mainText()).not.toContain("Cliente C0205");
+    expect(entry("Criado em")).toHaveTextContent("04/12/2026");
+    expect(entry("Criado em")).toHaveTextContent("às 15:00");
     expect(entry("Número no ERP")).toHaveTextContent("4321");
     expect(entry("Total do pedido")).toHaveTextContent(/R\$\s*105,00/);
-    expect(entry("Total salvo no portal")).toHaveTextContent(/R\$\s*100,00/);
+    expect(entry("Total do pedido")).toHaveTextContent(
+      /Total salvo no portal: R\$\s*100,00/,
+    );
     expect(screen.getByText(totalsDiffer)).toBeInTheDocument();
   });
 
@@ -191,8 +219,30 @@ describe("order detail content", () => {
     await openOrder({ ...sentDetail, reviewedTotalCents: 10500 });
 
     expect(entry("Total do pedido")).toHaveTextContent(/R\$\s*105,00/);
-    expect(screen.queryByText("Total salvo no portal")).not.toBeInTheDocument();
+    expect(mainText()).not.toContain("Total salvo no portal");
     expect(screen.queryByText(totalsDiffer)).not.toBeInTheDocument();
+    expect(cellTexts(totalRow())).toEqual(["Total do pedido", "R$ 105,00"]);
+  });
+
+  it("closes the items with the saved total when the ERP total differs", async () => {
+    await openOrder(sentDetail);
+
+    expect(cellTexts(totalRow())).toEqual([
+      "Total salvo no portal",
+      "R$ 100,00",
+    ]);
+  });
+
+  it("titles the items block with its count", async () => {
+    await openOrder(sentDetail);
+
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Itens" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("2 itens")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Histórico de status" }),
+    ).toBeInTheDocument();
   });
 
   it("lists the items in server order, with the amounts returned", async () => {
@@ -205,12 +255,10 @@ describe("order detail content", () => {
         { ...soap!, subtotalCents: 5999 },
       ],
     });
-    const [header, ...rows] = within(screen.getByRole("table")).getAllByRole(
-      "row",
-    );
+    const rows = itemRows();
 
     expect(
-      within(header!)
+      within(itemsTable().querySelector("thead") as HTMLElement)
         .getAllByRole("columnheader")
         .map((cell) => cell.textContent),
     ).toEqual([
@@ -232,8 +280,14 @@ describe("order detail content", () => {
     const requests = simulateOrder(filledDraft);
     const { router } = openAt("/pedidos");
 
+    // Both listed orders share the short ID; the address tells them apart.
+    const links = await screen.findAllByRole("link", {
+      name: "Pedido 70000000",
+    });
     await click(
-      await screen.findByRole("link", { name: /Mercado Sol.*Rascunho/ }),
+      links.find(
+        (link) => link.getAttribute("href") === pathOf(filledDraft.id),
+      )!,
     );
 
     await expectText("Pedido 70000000");
@@ -241,6 +295,7 @@ describe("order detail content", () => {
     await waitFor(() => expect(screen.getByRole("table")).toBeInTheDocument());
     expect(router.state.location.pathname).toBe(pathOf(filledDraft.id));
     expect(screen.getByText("Rascunho")).toBeInTheDocument();
+    expect(entry("Número no ERP")).toHaveTextContent("—");
     expect(entry("Número no ERP")).toHaveTextContent("Sem número no ERP");
     expect(requests).toHaveLength(1);
     // Nothing edits or sends: the way back is the only action.

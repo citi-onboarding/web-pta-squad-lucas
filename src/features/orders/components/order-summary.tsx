@@ -1,53 +1,52 @@
+import { MetricGroup } from "@/shared/components/metric-group";
+import type { Metric } from "@/shared/components/metric-group";
+
 import { formatCents } from "../lib/format";
 import { formatDateTime } from "../lib/format-date-time";
 import { detailTexts, listTexts } from "../lib/tracked-order-texts";
 import type { TrackedOrder } from "../types/tracked-order";
-import { card, muted } from "./styles";
-
-// The label and its value share one wrapper.
-function SummaryEntry({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <dt className={muted}>{label}</dt>
-      <dd className="font-semibold">{value}</dd>
-    </div>
-  );
-}
 
 export function OrderSummary({ order }: { order: TrackedOrder }) {
   // The total returned is the ERP's once the order is accepted, so it can
   // differ from the one saved in the portal.
   const totalsDiffer = order.reviewedTotalCents !== order.totalCents;
+  const [day = "", time = ""] = formatDateTime(order.createdAt).split(" ");
+
+  const metrics: Metric[] = [
+    {
+      label: detailTexts.createdAt,
+      icon: "calendar",
+      value: day,
+      detail: `às ${time}`,
+    },
+    {
+      label: detailTexts.erpNumber,
+      icon: "database",
+      value: order.erpOrderNumber === null ? "—" : String(order.erpOrderNumber),
+      ...(order.erpOrderNumber === null
+        ? { detail: listTexts.noErpNumber }
+        : {}),
+    },
+    {
+      label: detailTexts.total,
+      icon: "wallet",
+      value: formatCents(order.totalCents),
+      ...(totalsDiffer
+        ? {
+            detail: `${detailTexts.savedTotal}: ${formatCents(order.reviewedTotalCents)}`,
+          }
+        : {}),
+    },
+  ];
 
   return (
-    <section className={`${card} mt-4`}>
+    <section>
       <h2 className="sr-only">{detailTexts.summary}</h2>
-      <dl className="grid gap-3 sm:grid-cols-2">
-        <SummaryEntry
-          label={detailTexts.createdAt}
-          value={formatDateTime(order.createdAt)}
-        />
-        <SummaryEntry
-          label={detailTexts.erpNumber}
-          value={
-            order.erpOrderNumber === null
-              ? listTexts.noErpNumber
-              : String(order.erpOrderNumber)
-          }
-        />
-        <SummaryEntry
-          label={detailTexts.total}
-          value={formatCents(order.totalCents)}
-        />
-        {totalsDiffer ? (
-          <SummaryEntry
-            label={detailTexts.savedTotal}
-            value={formatCents(order.reviewedTotalCents)}
-          />
-        ) : null}
-      </dl>
+      <MetricGroup className="mt-0" metrics={metrics} />
       {totalsDiffer ? (
-        <p className={`${muted} mt-3`}>{detailTexts.totalsDiffer}</p>
+        <p className="text-text-secondary mt-2 text-sm">
+          {detailTexts.totalsDiffer}
+        </p>
       ) : null}
     </section>
   );

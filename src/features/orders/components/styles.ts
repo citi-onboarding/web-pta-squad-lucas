@@ -6,17 +6,15 @@ const base =
 export const primaryButton = `${base} bg-brand-amber text-brand-navy [--color-brand-navy:#0b1633] hover:bg-[#f7b84d] aria-disabled:hover:bg-brand-amber`;
 export const navyButton = `${base} bg-action text-white hover:bg-action-hover`;
 export const outlineButton = `${base} border border-border-default bg-surface-card text-brand-navy hover:bg-surface-hover`;
-// The look of the order list and detail screens (not part of the redesign).
-export const button =
-  "rounded border border-current px-3 py-1 font-medium disabled:opacity-60";
-export const input =
-  "rounded border border-zinc-400 bg-transparent px-2 py-1 dark:border-zinc-600";
-export const card = "rounded border border-zinc-300 p-3 dark:border-zinc-700";
-export const sectionTitle = "mb-2 text-lg font-semibold";
 export const muted = "text-sm text-text-secondary";
-export const failure = "text-red-800 dark:text-red-300";
 
-// The look of the redesigned draft screens.
+// The outline action at the height of the toolbar controls.
+export const compactButton = `${outlineButton} min-h-9`;
+// A failed request of the order list or detail.
+export const failureBox =
+  "rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-900";
+
+// The look of the redesigned order screens.
 export const fieldInput =
   "border-border-default text-text-primary focus-visible:border-focus focus-visible:ring-focus/15 h-9 rounded-md border bg-surface-card px-3 text-sm transition-[border-color,box-shadow] focus-visible:ring-3 focus-visible:outline-none aria-[invalid=true]:border-danger";
 export const cell = "px-4 py-3 align-middle";

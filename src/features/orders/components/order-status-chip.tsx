@@ -1,12 +1,12 @@
 import { orderStatusLabels } from "../lib/order-status-labels";
 import type { OrderStatus } from "../types/order";
 
-const neutral = "text-text-primary";
-const success = "text-success";
-const attention = "text-warning";
-const failure = "text-danger";
+const neutral = "bg-text-muted";
+const success = "bg-success";
+const attention = "bg-brand-amber";
+const failure = "bg-danger";
 
-const tones: Record<OrderStatus, string> = {
+const dots: Record<OrderStatus, string> = {
   DRAFT: neutral,
   SENDING: neutral,
   SENT_TO_ERP: success,
@@ -17,12 +17,14 @@ const tones: Record<OrderStatus, string> = {
   REJECTED: failure,
 };
 
-// The status is its text; the border and color only reinforce it.
+// The status is its text; the dot only repeats it, as in Contratos e avisos.
 export function OrderStatusChip({ status }: { status: OrderStatus }) {
   return (
-    <span
-      className={`inline-block rounded-full border border-current px-3 py-0.5 text-sm font-medium ${tones[status]}`}
-    >
+    <span className="text-text-primary inline-flex items-baseline gap-2 whitespace-nowrap">
+      <span
+        aria-hidden="true"
+        className={`h-1.5 w-1.5 shrink-0 -translate-y-px rounded-full ${dots[status]}`}
+      />
       {orderStatusLabels[status]}
     </span>
   );
