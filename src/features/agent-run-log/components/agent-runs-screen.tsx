@@ -6,6 +6,7 @@ import { ApiError } from "@/shared/lib/api/errors";
 import type { ApiClient } from "@/shared/lib/api/create-client";
 
 import { agentRunsQueryOptions } from "../queries/agent-runs-query";
+import type { AgentRunHistory } from "../types/agent-run";
 import {
   HistoryEmpty,
   HistoryFailure,
@@ -23,6 +24,38 @@ type AgentRunsScreenProps = {
   onUnauthorized: () => void;
 };
 
+// What the screen shows, from the state of the request.
+type View =
+  "unauthorized" | "forbidden" | "error" | "loading" | "empty" | "runs";
+
+function getView(
+  status: number | undefined,
+  isError: boolean,
+  data: AgentRunHistory | undefined,
+): View {
+  if (status === 401) return "unauthorized";
+  if (status === 403) return "forbidden";
+  if (isError) return "error";
+  if (!data) return "loading";
+
+  return data.runs.length === 0 ? "empty" : "runs";
+}
+
+// The existing no-access text, in its default look: only the title would
+// differ, and it is not shown for a refused access.
+function NoAccess({ error }: { error: Error }) {
+  return (
+    <RequestFailure
+      buttonClassName=""
+      className=""
+      error={error}
+      onRetry={() => undefined}
+      retrying={false}
+      title="Não foi possível carregar as execuções."
+    />
+  );
+}
+
 export function AgentRunsScreen({
   apiClient,
   onUnauthorized,
@@ -32,18 +65,7 @@ export function AgentRunsScreen({
   );
   const status = error instanceof ApiError ? error.status : undefined;
   const refused = status === 401 || status === 403;
-  const view =
-    status === 401
-      ? "unauthorized"
-      : status === 403
-        ? "forbidden"
-        : isError
-          ? "error"
-          : !data
-            ? "loading"
-            : data.runs.length === 0
-              ? "empty"
-              : "runs";
+  const view = getView(status, isError, data);
   const focusTarget = useRef<HTMLDivElement>(null);
 
   // The state that replaces the loading state takes the focus, without
@@ -73,16 +95,7 @@ export function AgentRunsScreen({
         Veja o que o agente de triagem fez em cada documento e quanto custou.
       </p>
 
-      {view === "forbidden" ? (
-        <RequestFailure
-          buttonClassName=""
-          className=""
-          error={error!}
-          onRetry={() => undefined}
-          retrying={false}
-          title="Não foi possível carregar as execuções."
-        />
-      ) : null}
+      {view === "forbidden" ? <NoAccess error={error!} /> : null}
 
       {view === "loading" ? (
         <>

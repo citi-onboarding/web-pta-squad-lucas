@@ -41,3 +41,4 @@ export const agentRunHistorySchema = z.object({
 });
 
 export type AgentRun = z.output<typeof agentRunSchema>;
+export type AgentRunHistory = z.output<typeof agentRunHistorySchema>;

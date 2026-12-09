@@ -40,8 +40,8 @@
 
 ## 4. Refactor
 
-- [ ] 4.1 Improve structure without changing behavior, keeping every test green
-- [ ] 4.2 Run `pnpm test` and `pnpm typecheck`
+- [x] 4.1 Improve structure without changing behavior, keeping every test green (2026-12-09: the table split into shell, row, tool list, column list, and layout constants; the two-item layout split into its own helpers and a shared label class; the failure look named; the state of the screen chosen by one function. The markup of 33 states, widths, and themes, and of the sync screen's group, is identical before and after)
+- [x] 4.2 Run `pnpm test` and `pnpm typecheck` (2026-12-09: 1498 of 1498 before and after, 0 type errors, lint clean, the agent run log and `auth.spec.ts` Playwright files 49 of 49)
 
 ## 5. Consolidation
 

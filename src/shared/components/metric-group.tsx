@@ -1,6 +1,11 @@
 import { LineIcon } from "./line-icon";
 import type { LineIconName } from "./line-icon";
-import { twoItemCell, twoItemCells, twoItemGroup } from "./metric-group-layout";
+import {
+  twoItemCell,
+  twoItemCells,
+  twoItemGroup,
+  twoItemLabel,
+} from "./metric-group-layout";
 
 export type Metric = {
   label: string;
@@ -25,6 +30,38 @@ function detailClassName(tone: Metric["detailTone"]) {
       : "text-text-secondary";
 }
 
+// Two indicators side by side, or stacked when narrow: a layout of its own.
+function TwoItemMetricGroup({
+  metrics,
+  className,
+}: {
+  metrics: Metric[];
+  className: string;
+}) {
+  return (
+    <dl className={`${twoItemGroup} ${className}`}>
+      {metrics.map(({ label, icon, value, detail, detailTone }, index) => (
+        <div className={`${twoItemCell} ${twoItemCells[index]}`} key={label}>
+          <dt className={`${twoItemLabel} flex items-center gap-2`}>
+            {icon ? <LineIcon name={icon} /> : null}
+            {label}
+          </dt>
+          <dd className="text-brand-navy mt-2 text-[32px] leading-10 font-[650] tracking-[-0.01em] tabular-nums">
+            {value}
+          </dd>
+          {detail ? (
+            <dd
+              className={`mt-1.5 text-[13px] leading-[1.45] ${detailClassName(detailTone)}`}
+            >
+              {detail}
+            </dd>
+          ) : null}
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 // Indicators sharing one white surface, split by rules.
 export function MetricGroup({
   metrics,
@@ -34,28 +71,7 @@ export function MetricGroup({
   className?: string;
 }) {
   if (metrics.length === 2) {
-    return (
-      <dl className={`${twoItemGroup} ${className}`}>
-        {metrics.map(({ label, icon, value, detail, detailTone }, index) => (
-          <div className={`${twoItemCell} ${twoItemCells[index]}`} key={label}>
-            <dt className="text-text-secondary flex items-center gap-2 text-[13.5px] font-medium">
-              {icon ? <LineIcon name={icon} /> : null}
-              {label}
-            </dt>
-            <dd className="text-brand-navy mt-2 text-[32px] leading-10 font-[650] tracking-[-0.01em] tabular-nums">
-              {value}
-            </dd>
-            {detail ? (
-              <dd
-                className={`mt-1.5 text-[13px] leading-[1.45] ${detailClassName(detailTone)}`}
-              >
-                {detail}
-              </dd>
-            ) : null}
-          </div>
-        ))}
-      </dl>
-    );
+    return <TwoItemMetricGroup className={className} metrics={metrics} />;
   }
 
   const layout = layouts[metrics.length === 4 ? 4 : 3];

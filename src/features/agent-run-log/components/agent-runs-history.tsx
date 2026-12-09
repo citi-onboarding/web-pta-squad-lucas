@@ -53,8 +53,17 @@ function StateIcon({
   );
 }
 
+// The centered body of the empty and failure states. It takes the focus.
 const stateBody =
   "flex flex-col items-center px-6 py-14 text-center outline-none";
+
+// The look of `RequestFailure` here: a centered title and reason, and the
+// primary action of the portal (amber, with the navy pinned in the dark theme
+// as `new-order-action` does), at least 44 px high.
+const failureClassName =
+  "[&>p:first-child]:text-brand-navy [&>p:nth-child(2)]:text-text-secondary mt-0! flex flex-col items-center [&>p:first-child]:text-[15px] [&>p:first-child]:font-semibold [&>p:nth-child(2)]:mt-1.5 [&>p:nth-child(2)]:max-w-md [&>p:nth-child(2)]:text-sm";
+const retryButtonClassName =
+  "bg-brand-amber text-brand-navy [--color-brand-navy:#0b1633] mt-4! inline-flex min-h-11 items-center justify-center rounded-lg px-5 text-sm font-semibold transition-colors hover:bg-[#f7b84d] motion-reduce:transition-none";
 
 // Widths of the placeholder bars of a row, as in the prototype.
 const placeholderBars = ["w-32", "w-52", "w-22", "w-28"];
@@ -97,8 +106,8 @@ export function HistoryFailure({
       <div className={stateBody} ref={focusRef} tabIndex={-1}>
         <StateIcon name="circleAlert" tone="danger" />
         <RequestFailure
-          buttonClassName="bg-brand-amber text-brand-navy [--color-brand-navy:#0b1633] mt-4! inline-flex min-h-11 items-center justify-center rounded-lg px-5 text-sm font-semibold transition-colors hover:bg-[#f7b84d] motion-reduce:transition-none"
-          className="[&>p:first-child]:text-brand-navy [&>p:nth-child(2)]:text-text-secondary mt-0! flex flex-col items-center [&>p:first-child]:text-[15px] [&>p:first-child]:font-semibold [&>p:nth-child(2)]:mt-1.5 [&>p:nth-child(2)]:max-w-md [&>p:nth-child(2)]:text-sm"
+          buttonClassName={retryButtonClassName}
+          className={failureClassName}
           error={error}
           onRetry={onRetry}
           retrying={retrying}
