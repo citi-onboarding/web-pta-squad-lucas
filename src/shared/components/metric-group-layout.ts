@@ -1,0 +1,12 @@
+// Two indicators: side by side about 60/40, stacked when the block is narrower
+// than both bases. Each cell draws its rule on its top and left edges, shifted
+// by one pixel, so the block clips the rule that would touch its own border:
+// the rule is vertical side by side and horizontal when stacked.
+export const twoItemGroup =
+  "border-border-default bg-surface-card rounded-card flex flex-wrap overflow-hidden border";
+export const twoItemCells = [
+  "grow-[1.6] basis-[340px]",
+  "grow basis-[240px]",
+] as const;
+export const twoItemCell =
+  "border-border-default -mt-px -ml-px min-w-0 border-t border-l px-7 py-[22px]";

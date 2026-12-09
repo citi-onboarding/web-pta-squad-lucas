@@ -28,14 +28,14 @@
 - [x] 3A.2 Add the `lib` functions: money (D5), duration, date and time lines, token texts, count note, completed count, document type and result labels, and result tones (D13)
 - [x] 3A.3 Add the route component, the `ADMIN` menu entry, the feature page, and the menu icon in `src/app` (D2), with a minimal `AgentRunsScreen` that shows only the page title, so that the route has a component (replaced in 3B.2)
 - [x] 3A.4 Run the narrowest tests (2.1 to 2.6 and the menu and access tests of 2.11) until green (2026-12-08: 2.1 to 2.6 pass, 95 of 95; `role-access.test.tsx` 48 of 48; `agent-run-log-pages.test.tsx` 5 of 8, the other three needing the screen of 3B. `pnpm test` went from 1332 of 1350 passing to 1437 of 1498, the 61 failures being those three, the 53 screen tests, and 5 of the two-item shared tests. `pnpm lint` passes; `pnpm typecheck` fails only on `two-item-additions.test.tsx`, which uses the props of 3B.1. Playwright: `auth.spec.ts` 20 of 20, and the agent run log files 1 of 29, the `SELLER` check)
-- [ ] 3A.5 STOP: explain the Green phase 3B in Portuguese and wait for confirmation
+- [x] 3A.5 STOP: explain the Green phase 3B in Portuguese and wait for confirmation
 
 ## 3B. Green — components, styles, and states
 
-- [ ] 3B.1 Add the shared, additive pieces: the two-item `MetricGroup` layout with the optional icon (D8, D12), the `MetricGroupSkeleton` item count, the `SectionHeader` status aside (D14), and the `list` and `circleAlert` line icons
-- [ ] 3B.2 Replace the minimal screen of 3A.3: add the screen, the indicators, and the history with one DOM, the container query of D11, the geometry of D12, the tones of D13, and the tokens of D16, following the rules of D15
-- [ ] 3B.3 Add the states of D9: loading, failure through `RequestFailure` without changing it, empty, and the `403` no-access text
-- [ ] 3B.4 Run the narrowest tests, then `pnpm test` and `pnpm test:e2e`, until green
+- [x] 3B.1 Add the shared, additive pieces: the two-item `MetricGroup` layout with the optional icon (D8, D12), the `MetricGroupSkeleton` item count, the `SectionHeader` status aside (D14), and the `list` and `circleAlert` line icons (also the optional labels of the two-cell skeleton, print 4, and the `danger` tone of `LineIcon` for the failure tile; the two-item classes live in `metric-group-layout.ts`, shared by the group and its skeleton)
+- [x] 3B.2 Replace the minimal screen of 3A.3: add the screen, the indicators, and the history with one DOM, the container query of D11, the geometry of D12, the tones of D13, and the tokens of D16, following the rules of D15
+- [x] 3B.3 Add the states of D9: loading, failure through `RequestFailure` without changing it, empty, and the `403` no-access text
+- [x] 3B.4 Run the narrowest tests, then `pnpm test` and `pnpm test:e2e`, until green (2026-12-08: `pnpm test` 1498 of 1498, `pnpm typecheck` and `pnpm lint` pass, the agent run log Playwright files 29 of 29 and `auth.spec.ts` 20 of 20. The whole `pnpm test:e2e` run had 259 of 266 passing: the 7 failures are axe contrast findings on faded entrance animations of the dashboard, sync, my orders, and triage screens, and the same files fail the same way on the build of commit 51930e8, before this part, so they are not caused by it. Screenshots compared with the prints are in `C:\PTA-Tech\evidencias-s3-05\web-compare\`, outside the repository)
 - [ ] 3B.5 STOP: explain the Refactor phase in Portuguese and wait for confirmation
 
 ## 4. Refactor

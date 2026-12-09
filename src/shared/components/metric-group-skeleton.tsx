@@ -1,4 +1,40 @@
-export function MetricGroupSkeleton({ className }: { className: string }) {
+import { twoItemCell, twoItemCells, twoItemGroup } from "./metric-group-layout";
+
+// Placeholders shaped like `MetricGroup`. With two items it takes the two-item
+// layout and may keep the labels, so the block does not jump when it loads.
+export function MetricGroupSkeleton({
+  className,
+  items = 3,
+  labels,
+}: {
+  className: string;
+  items?: 2 | 3;
+  labels?: readonly [string, string];
+}) {
+  if (items === 2) {
+    return (
+      <div className={`${twoItemGroup} ${className}`}>
+        {twoItemCells.map((cell, index) => (
+          <div className={`${twoItemCell} ${cell}`} key={cell}>
+            {labels ? (
+              <p className="text-text-secondary text-[13.5px] font-medium">
+                {labels[index]}
+              </p>
+            ) : null}
+            <div aria-hidden="true">
+              {labels ? null : (
+                <div className="bg-surface-track h-4 w-28 rounded" />
+              )}
+              {/* The heights of the value and note lines it stands for. */}
+              <div className="bg-surface-track mt-2 h-10 w-36 rounded-md" />
+              <div className="bg-surface-track mt-[9px] mb-[3px] h-[13px] w-4/5 max-w-md rounded-full" />
+            </div>
+          </div>
+        ))}
+      </div>
+    );
+  }
+
   return (
     <div
       className={`border-border-default divide-border-default bg-surface-card grid grid-cols-1 rounded-lg border sm:grid-cols-3 sm:divide-x ${className}`}

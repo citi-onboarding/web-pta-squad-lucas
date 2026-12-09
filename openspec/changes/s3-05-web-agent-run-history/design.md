@@ -76,7 +76,7 @@ label says what the list holds, in the words of the sync screen ("Histórico de
 execuções"), and is short enough for the collapsed menu tooltip. The entry is
 last in the `ADMIN` menu, so the destination stays "Usuários". A new path is
 added to the menu icon map (`nav-icon.tsx`), in the same 1.6 stroke as the
-others. In `role-page.tsx` the only edit is the new entry of `featurePages`; its
+others: a small robot head, as in the approved print. In `role-page.tsx` the only edit is the new entry of `featurePages`; its
 no-access branch is not touched.
 
 Rejected: `/triagem/execucoes` (sits under a page `ADMIN` cannot open and could
@@ -206,7 +206,8 @@ uses them stay unchanged.
   that it covers only the rows shown, while the cost note says the average
   covers every run with a cost.
 - `MetricGroupSkeleton` gets an optional item count, defaulting to three, so the
-  loading state draws two placeholder cells.
+  loading state draws two placeholder cells, and optional labels, drawn above the
+  bars when given.
 - The count note of the panel heading uses 50 as its threshold because the
   request uses the back end default: with 50 runs there may be older ones, so
   the text says "mais recentes".
@@ -218,9 +219,11 @@ contract, and the note already limits the claim to the rows shown).
 
 ### D9. States
 
-- **Loading:** the indicator block as `MetricGroupSkeleton` with two cells, then
-  the history panel with its header, whose right side is "Carregando
-  execuções…" as a status, and five placeholder rows in `bg-surface-track`.
+- **Loading:** the indicator block as `MetricGroupSkeleton` with two cells,
+  each keeping its label above the placeholder bars (approved print 4; the
+  skeleton gets optional labels, so its other callers do not change), then the
+  history panel with its header, whose right side is "Carregando execuções…" as
+  a status, and five placeholder rows in `bg-surface-track`.
 - **Failure:** no indicator block. The panel header has no count. The body
   centers a decorative circled-alert icon tile and `RequestFailure` with
   `title` "Não foi possível carregar as execuções.". Its reason comes from
@@ -244,8 +247,9 @@ The indicators are rendered only from a valid response, never during a failure.
 The screen follows ADR-0001 (session and route protection in `src/app`) and
 ADR-0003 (feature placement). The money rule and the labels are local and easy
 to change. The shared changes are additive (`MetricGroup` two-item layout and
-optional icon, `MetricGroupSkeleton` count, `SectionHeader` status, and the
-`list` and `circleAlert` names of `LineIcon`). None changes a contract, data, or
+optional icon, `MetricGroupSkeleton` count and labels, `SectionHeader` status, and the
+`list` and `circleAlert` names and the `danger` tone of `LineIcon`, used only by
+the failure tile). None changes a contract, data, or
 access, and each is reverted in one file. No decision here is cross-cutting or
 hard to reverse.
 
@@ -420,6 +424,30 @@ How it is checked: axe in Playwright on every state at 1280, 1024, and 390 px in
 both themes, plus a Playwright check that reads the computed color of each
 `[data-tone="warning"]` and `[data-tone="danger"]` label and of its background
 and requires a ratio of at least 4.5:1 in both themes.
+
+### D17. Decisions where the prints and the written design disagreed
+
+Recorded on 2026-12-08, after comparing the approved prints with this design.
+The user chose each one:
+
+1. Column minimums: the 940 px of D12, not the prototype's 972 px, so the table
+   still fits a 1280 px window with a classic scrollbar (D11).
+2. Subtitle: the spec's "Veja o que o agente de triagem fez em cada documento e
+   quanto custou.", not the print's text.
+3. Money: the spec's rule (D5), which drops the zeros after the second decimal
+   ("US$ 0,0221"), not the print's "US$ 0,02210".
+4. Panel header: the shared `SectionHeader`, unchanged (D14), not the print's
+   17 px title and larger padding.
+5. Page gutter: the frame's 32 px, unchanged, not the prototype's 28 px.
+6. Failure reason: `getFailureReason`, unchanged (D9), not the print's
+   "Houve uma falha ao buscar o histórico…".
+7. Page title: the size and weight of the sync screen's title, not the print's
+   28 px and weight 650; on a narrow screen it follows the portal's behavior.
+8. Menu icon: a small robot head (D2), not the list drawn in part 3A.
+
+Also kept: the labels in the loading indicator cells (print 4, D9), no theme
+toggle on the screen, the existing no-access page untouched, and the real menu
+labels ("Carga do histórico", "Sincronização com o ERP").
 
 ## Risks / Trade-offs
 

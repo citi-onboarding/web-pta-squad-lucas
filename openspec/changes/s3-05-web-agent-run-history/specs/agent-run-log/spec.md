@@ -350,10 +350,11 @@ the indicators nor in the history.
 
 ### Requirement: Loading, failure, and session states
 
-While the runs are requested, the screen SHALL show the indicator block and the
-history section with placeholders instead of values and rows, and the section
-heading SHALL announce "Carregando execuções…" as a status; no indicator value,
-count, or run SHALL be shown.
+While the runs are requested, the screen SHALL show the indicator block, each
+cell with its label and placeholders instead of its value and note, and the
+history section with placeholder rows, and the section heading SHALL announce
+"Carregando execuções…" as a status; no indicator value, count, or run SHALL be
+shown.
 
 When the request fails, the screen SHALL show no indicator block, and the
 history section SHALL show its heading without a count and, centered in its
@@ -375,7 +376,7 @@ show "Você não tem acesso a esta página" without indicators, history, count, 
 #### Scenario: Still loading
 
 - **WHEN** the runs request has not answered yet
-- **THEN** "Carregando execuções…" is announced as a status, placeholders are shown, and no indicator value, count, or run is shown
+- **THEN** "Carregando execuções…" is announced as a status, the indicator cells show their labels "Custo médio por documento" and "Execuções concluídas" over placeholders, placeholder rows are shown, and no indicator value, count, or run is shown
 
 #### Scenario: Server error and retry
 

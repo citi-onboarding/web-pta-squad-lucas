@@ -35,11 +35,19 @@ const iconPaths = {
     "M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0ZM12 13a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z",
   triangleAlert:
     "m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3ZM12 9v4M12 17h.01",
+  list: "M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01",
+  circleAlert: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20ZM12 8v4M12 16h.01",
   calendarClock:
     "M21 7.500V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.500M16 2v4M8 2v4M3 10h5M17.500 17.500 16 16.3V14M16 22a6 6 0 1 0 0-12 6 6 0 0 0 0 12Z",
 };
 
 export type LineIconName = keyof typeof iconPaths;
+
+const toneClasses = {
+  amber: "text-brand-amber",
+  navy: "text-brand-navy",
+  danger: "text-danger",
+};
 
 export function LineIcon({
   name,
@@ -48,13 +56,14 @@ export function LineIcon({
 }: {
   name: LineIconName;
   size?: string;
-  // Amber on navy headers; navy where the icon sits on a light surface.
-  tone?: "amber" | "navy";
+  // Amber on navy headers; navy where the icon sits on a light surface;
+  // danger only beside a failure that also says so in words.
+  tone?: "amber" | "navy" | "danger";
 }) {
   return (
     <svg
       aria-hidden="true"
-      className={`${tone === "amber" ? "text-brand-amber" : "text-brand-navy"} shrink-0 ${size}`}
+      className={`${toneClasses[tone]} shrink-0 ${size}`}
       fill="none"
       stroke="currentColor"
       strokeLinecap="round"
