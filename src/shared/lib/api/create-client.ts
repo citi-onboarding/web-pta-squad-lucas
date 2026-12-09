@@ -36,11 +36,13 @@ export type ApiClient = {
   ): Promise<z.output<TSchema>>;
 };
 
-function createUrl(
-  baseUrl: URL,
-  path: string,
-  params: RequestOptions<z.ZodType>["params"],
-) {
+type ApiParams = RequestOptions<z.ZodType>["params"];
+
+function normalizeBaseUrl(baseUrl: string) {
+  return new URL(baseUrl.endsWith("/") ? baseUrl : `${baseUrl}/`);
+}
+
+function createUrl(baseUrl: URL, path: string, params: ApiParams) {
   if (!path || path.startsWith("//") || /^[a-z][a-z\d+.-]*:/i.test(path)) {
     throw new TypeError("API request paths must be relative URLs.");
   }
@@ -58,6 +60,16 @@ function createUrl(
   }
 
   return url;
+}
+
+// The address of a request, for a link that the browser follows itself. It
+// follows the same rules as the client: relative paths only, no empty value.
+export function createApiUrl(
+  baseUrl: string,
+  path: string,
+  params?: ApiParams,
+) {
+  return createUrl(normalizeBaseUrl(baseUrl), path, params).toString();
 }
 
 async function readResponseBody(response: Response): Promise<unknown> {
@@ -134,9 +146,7 @@ function createRequestSignal(
 }
 
 export function createApiClient(config: ApiClientConfig): ApiClient {
-  const baseUrl = new URL(
-    config.baseUrl.endsWith("/") ? config.baseUrl : `${config.baseUrl}/`,
-  );
+  const baseUrl = normalizeBaseUrl(config.baseUrl);
   const fetchImplementation = config.fetch ?? globalThis.fetch.bind(globalThis);
 
   return {

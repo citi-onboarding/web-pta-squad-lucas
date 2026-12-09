@@ -2,11 +2,13 @@ import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { useId } from "react";
 import { useSearchParams } from "react-router-dom";
 
+import { ExportCsvLink } from "@/shared/components/export-csv-link";
 import { RequestFailure } from "@/shared/components/request-failure";
 import { SectionHeader } from "@/shared/components/section-header";
 import type { ApiClient } from "@/shared/lib/api/create-client";
 import { useKeptFailure } from "@/shared/lib/use-kept-failure";
 
+import { trackedOrdersExportUrl } from "../api/tracked-order-endpoints";
 import { customerOptions } from "../lib/customer-options";
 import { isSessionRefusal } from "../lib/failures";
 import { filterParams, readFilters } from "../lib/order-filters";
@@ -68,6 +70,9 @@ export function MyOrdersPage({
   }
 
   const shownTotal = orders && !list.hasNextPage ? orders.length : null;
+  // Rows are on screen: there are orders and the session was not refused.
+  const showsRows =
+    Boolean(orders?.length) && !(list.error && isSessionRefusal(list.error));
 
   return (
     <div className="flex flex-col gap-6">
@@ -78,6 +83,11 @@ export function MyOrdersPage({
 
       <section aria-labelledby={titleId} className={panel}>
         <SectionHeader
+          action={
+            showsRows ? (
+              <ExportCsvLink href={trackedOrdersExportUrl(filters)} />
+            ) : undefined
+          }
           aside={
             shownTotal === null
               ? undefined
