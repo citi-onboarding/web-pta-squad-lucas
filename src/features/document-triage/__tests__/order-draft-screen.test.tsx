@@ -156,8 +156,8 @@ describe("opening conditions on the screen", () => {
         {
           ...openableProposal,
           customerChecks: [
-            customerCheck("customer-1"),
-            customerCheck("customer-2"),
+            customerCheck("00000000-0000-4000-8000-000000000001"),
+            customerCheck("00000000-0000-4000-8000-000000000002"),
           ],
         },
         {
@@ -175,7 +175,11 @@ describe("opening conditions on the screen", () => {
       orderResult(
         proposal({
           ...openableProposal,
-          customerChecks: [customerCheck("customer-1", { status: "BLOCKED" })],
+          customerChecks: [
+            customerCheck("00000000-0000-4000-8000-000000000001", {
+              status: "BLOCKED",
+            }),
+          ],
         }),
       ),
       "Cliente não ativo: o pedido não pode ser criado.",
@@ -209,7 +213,11 @@ describe("opening conditions on the screen", () => {
       orderResult(
         proposal({
           ...openableProposal,
-          customerChecks: [customerCheck("customer-1", { status: "BLOCKED" })],
+          customerChecks: [
+            customerCheck("00000000-0000-4000-8000-000000000001", {
+              status: "BLOCKED",
+            }),
+          ],
         }),
       ),
     );
@@ -226,8 +234,8 @@ describe("opening conditions on the screen", () => {
         {
           ...openableProposal,
           customerChecks: [
-            customerCheck("customer-1"),
-            customerCheck("customer-2"),
+            customerCheck("00000000-0000-4000-8000-000000000001"),
+            customerCheck("00000000-0000-4000-8000-000000000002"),
           ],
         },
         {
@@ -245,7 +253,9 @@ describe("opening conditions on the screen", () => {
     await click(openButton());
     await opened(onDraftOpened);
 
-    expect(creations()[0]?.body).toMatchObject({ customerId: "customer-2" });
+    expect(creations()[0]?.body).toMatchObject({
+      customerId: "00000000-0000-4000-8000-000000000002",
+    });
   });
 });
 
@@ -260,7 +270,7 @@ describe("opening the draft", () => {
     expect(creations()).toHaveLength(1);
     expect(creations()[0]?.body).toEqual({
       draftId: expect.stringMatching(UUID),
-      customerId: "customer-1",
+      customerId: "00000000-0000-4000-8000-000000000001",
     });
     expect(replacements()).toHaveLength(1);
     expect(replacements()[0]?.body).toEqual({ items: openableRequestItems });
@@ -501,8 +511,8 @@ describe("review fixes", () => {
         {
           ...openableProposal,
           customerChecks: [
-            customerCheck("customer-1"),
-            customerCheck("customer-2"),
+            customerCheck("00000000-0000-4000-8000-000000000001"),
+            customerCheck("00000000-0000-4000-8000-000000000002"),
           ],
         },
         {
@@ -531,8 +541,12 @@ describe("review fixes", () => {
     }[];
 
     expect(creations()).toHaveLength(2);
-    expect(first).toMatchObject({ customerId: "customer-1" });
-    expect(second).toMatchObject({ customerId: "customer-2" });
+    expect(first).toMatchObject({
+      customerId: "00000000-0000-4000-8000-000000000001",
+    });
+    expect(second).toMatchObject({
+      customerId: "00000000-0000-4000-8000-000000000002",
+    });
     expect(second?.draftId).toMatch(UUID);
     expect(second?.draftId).not.toBe(first?.draftId);
   });

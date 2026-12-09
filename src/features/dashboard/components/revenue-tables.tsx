@@ -49,7 +49,7 @@ export function StateRevenue({ revenue }: { revenue: WeeklyRevenue }) {
             <tbody>
               {states.map((row) => (
                 <tr
-                  className="border-border-default hover:bg-surface-hover text-text-primary border-b transition-colors last:border-b-0 motion-reduce:transition-none"
+                  className="border-border-default text-text-primary border-b last:border-b-0"
                   key={row.state}
                 >
                   <th className="px-4 py-3 font-normal" scope="row">

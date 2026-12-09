@@ -23,7 +23,7 @@ export function ProductChoice({
       </legend>
       {candidates.map((candidate) => (
         <label
-          className="border-border-default hover:bg-surface-hover has-checked:border-focus has-checked:bg-surface-selected text-text-primary bg-surface-card mt-2 flex cursor-pointer items-start gap-3 rounded-md border px-3 py-2.5 transition-colors has-disabled:cursor-not-allowed has-disabled:opacity-60 motion-reduce:transition-none"
+          className="border-border-default hover:bg-surface-hover has-checked:border-focus has-checked:bg-surface-selected text-text-primary bg-surface-card mt-2 flex cursor-pointer items-start gap-3 rounded-md border px-3 py-2.5 has-disabled:cursor-not-allowed has-disabled:opacity-60 motion-safe:transition-colors motion-reduce:transition-none"
           key={candidate.productId}
         >
           <input

@@ -13,7 +13,7 @@ import {
 
 const DRAFT_ID = "30000000-0000-4000-8000-000000000001";
 const ORDER_ID = "40000000-0000-4000-8000-000000000001";
-const CUSTOMER_ID = "customer-1";
+const CUSTOMER_ID = "00000000-0000-4000-8000-000000000001";
 const ITEMS = [{ productId: "product-P00014", quantity: 50 }];
 const ORDERS_URL = apiUrl("api/v1/orders");
 const ITEMS_URL = apiUrl(`api/v1/orders/${ORDER_ID}/items`);

@@ -46,12 +46,23 @@ Between the sentence below the greeting and the tabs, the dashboard SHALL show a
 
 ### Requirement: Customers at risk card
 
-Beside the weekly revenue, a section "Clientes em risco" SHALL state that the classification is unavailable: "—", "Classificação indisponível no momento" and "O risco de perda de clientes ainda não é calculado pelo sistema.". Until the API offers the churn risk classification, the card MUST NOT show a figure, a band or a classification, MUST NOT reuse overdue or credit data as risk, and MUST NOT offer an action.
+Beside the weekly revenue, "Clientes em risco" SHALL summarize the current high- and medium-risk customers returned by the risk API. Its donut chart SHALL display the total in the center, red and amber segments proportional to the band counts, a text legend, and a link to the risk list. Changing the selected week SHALL affect revenue only.
 
-#### Scenario: No risk endpoint
+#### Scenario: Risk classification is available
 
 - **WHEN** a `MANAGER` or `FINANCE` user opens the "Semana" tab
-- **THEN** "Clientes em risco" shows the unavailable state and no number, band or "Ver clientes" action
+- **THEN** the donut shows the risk total and each band count from the API
+- **AND** an empty list shows zero with a neutral ring
+
+#### Scenario: Risk classification is unavailable
+
+- **WHEN** the risk API fails
+- **THEN** the card reports that classification is unavailable and offers the link without inventing a count
+
+#### Scenario: Static revenue breakdowns
+
+- **WHEN** the pointer moves over a seller or state revenue row
+- **THEN** the row background stays unchanged
 
 ### Requirement: Pending items panel
 

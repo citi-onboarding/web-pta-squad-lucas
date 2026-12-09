@@ -10,4 +10,4 @@ export const reviewMuted = "text-text-secondary text-xs";
 export const reviewAlertBox =
   "rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-amber-950";
 export const reviewFailureBox =
-  "animate-results-in rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-900 motion-reduce:animate-none";
+  "motion-safe:animate-results-in rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-900 motion-reduce:animate-none";

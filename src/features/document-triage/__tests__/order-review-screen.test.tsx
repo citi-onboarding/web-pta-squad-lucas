@@ -8,6 +8,7 @@ import { apiUrl, createTestApiClient } from "@/shared/testing/test-api-client";
 import { TestProviders } from "@/shared/testing/test-providers";
 
 import { TriageScreen } from "../components/triage-screen";
+import { contractProposals } from "./contract-fixtures";
 import { customer, triageResult } from "./fixtures";
 import {
   asWritten,
@@ -111,7 +112,15 @@ describe("draft review presence", () => {
   it.each(["contract", "other"])(
     "shows no draft review for the classification %s",
     async (classification) => {
-      await showResult(orderResult(orderProposal, { classification }));
+      await showResult(
+        orderResult(orderProposal, {
+          classification,
+          // A contract answer carries its own proposal (S3-04).
+          ...(classification === "contract"
+            ? { contractProposal: contractProposals.ipojuca }
+            : {}),
+        }),
+      );
 
       expect(screen.queryByText(REVIEW)).toBeNull();
     },
@@ -226,16 +235,16 @@ describe("alerts follow the customer", () => {
   const withAlerts = proposal({
     lines: [line()],
     customerChecks: [
-      customerCheck("customer-1", {
+      customerCheck("00000000-0000-4000-8000-000000000001", {
         overdueCount: 2,
         overdueTotalCents: 123450,
       }),
-      customerCheck("customer-2"),
+      customerCheck("00000000-0000-4000-8000-000000000002"),
     ],
     alerts: [
       {
         code: "overdue_receivables",
-        customerId: "customer-1",
+        customerId: "00000000-0000-4000-8000-000000000001",
         lineIndex: null,
       },
       { code: "price_differs", customerId: null, lineIndex: 0 },
@@ -350,8 +359,8 @@ describe("choosing a product", () => {
             }),
           ],
           customerChecks: [
-            customerCheck("customer-1"),
-            customerCheck("customer-2"),
+            customerCheck("00000000-0000-4000-8000-000000000001"),
+            customerCheck("00000000-0000-4000-8000-000000000002"),
           ],
         }),
         choosingCustomer,

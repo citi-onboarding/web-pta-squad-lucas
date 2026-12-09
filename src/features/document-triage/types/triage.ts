@@ -1,22 +1,7 @@
 import { z } from "zod";
 
-const customerSchema = z.object({
-  id: z.string(),
-  erpId: z.string(),
-  name: z.string(),
-  cnpj: z.string(),
-});
-
-// The published schema allows a null match; a confirmed outcome must have one.
-const customerDecisionSchema = z
-  .object({
-    outcome: z.enum(["confirmed", "needs_choice", "not_found"]),
-    match: customerSchema.nullable(),
-    options: z.array(customerSchema).max(10),
-  })
-  .refine(({ outcome, match }) => outcome !== "confirmed" || match !== null, {
-    path: ["match"],
-  });
+import { contractProposalSchema } from "./contract-proposal";
+import { customerDecisionSchema } from "./customer-decision";
 
 const cents = z.number().int().nonnegative();
 
@@ -106,6 +91,7 @@ const triageResultObjectSchema = z.object({
       description: z.string().min(1),
     }),
   ),
+  contractProposal: contractProposalSchema.nullable(),
   orderProposal: orderProposalSchema
     .nullish()
     .transform((value) => value ?? null),
@@ -118,17 +104,24 @@ function customerIds({ customer }: z.output<typeof triageResultObjectSchema>) {
     : customer.options.map(({ id }) => id);
 }
 
-export const triageResultSchema = triageResultObjectSchema.refine(
-  (result) => {
-    if (result.orderProposal === null) return true;
-    const checked = new Set(
-      result.orderProposal.customerChecks.map(({ customerId }) => customerId),
-    );
+export const triageResultSchema = triageResultObjectSchema
+  // A contract always carries its proposal; nothing else carries one.
+  .refine(
+    ({ classification, contractProposal }) =>
+      (classification === "contract") === (contractProposal !== null),
+    { path: ["contractProposal"] },
+  )
+  .refine(
+    (result) => {
+      if (result.orderProposal === null) return true;
+      const checked = new Set(
+        result.orderProposal.customerChecks.map(({ customerId }) => customerId),
+      );
 
-    return customerIds(result).every((id) => checked.has(id));
-  },
-  { path: ["orderProposal", "customerChecks"] },
-);
+      return customerIds(result).every((id) => checked.has(id));
+    },
+    { path: ["orderProposal", "customerChecks"] },
+  );
 
 export type OrderProposal = NonNullable<TriageResult["orderProposal"]>;
 

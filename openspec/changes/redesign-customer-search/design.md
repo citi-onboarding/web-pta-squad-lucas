@@ -12,7 +12,7 @@
 
 ### D1. Shorter pause, immediate clearing
 
-`SEARCH_RULES.debounceMs` is 120 ms; a text below the minimum is applied with no wait, and the page treats the typed text as short before the address catches up, so erasing never shows stale rows. Earlier requests are still cancelled by the query's abort signal. Rejected: keeping 300 ms (João found it slow); searching on every keystroke (one request per character for a fast typist). The cycle 0 failure "searches the trimmed text once, 300 ms after typing stops" (`['mara', 'maracatu']`) is the test typing slower than the new pause, not a regression; the test types with no delay and asserts one request.
+`SEARCH_RULES.debounceMs` is 120 ms; a text below the minimum, empty included, is applied with no wait. An empty text requests the list; a single character requests nothing and keeps the last requested text on screen, below the hint. Earlier requests are still cancelled by the query's abort signal. Rejected: keeping 300 ms (João found it slow); searching on every keystroke (one request per character for a fast typist). The cycle 0 failure "searches the trimmed text once, 300 ms after typing stops" (`['mara', 'maracatu']`) is the test typing slower than the new pause, not a regression; the test types with no delay and asserts one request.
 
 ### D2. Overdue total from the credit, not a sum
 

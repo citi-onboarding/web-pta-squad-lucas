@@ -92,7 +92,7 @@ export function proposal(
     lines: [],
     items: [],
     proposedTotalCents: 0,
-    customerChecks: [customerCheck("customer-1")],
+    customerChecks: [customerCheck("00000000-0000-4000-8000-000000000001")],
     alerts: [],
     ...overrides,
   };

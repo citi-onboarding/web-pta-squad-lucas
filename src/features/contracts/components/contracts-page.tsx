@@ -7,10 +7,10 @@ import { SectionHeader } from "@/shared/components/section-header";
 import { selectClass } from "@/shared/components/toolbar-controls";
 import type { ApiClient } from "@/shared/lib/api/create-client";
 import { ApiError } from "@/shared/lib/api/errors";
+import { formatCalendarDay } from "@/shared/lib/calendar-day";
 import { getFailureReason } from "@/shared/lib/get-failure-reason";
 
 import { contractsQueryOptions } from "../queries/contracts-query";
-import { formatDate } from "../lib/format-date";
 import { statusText } from "../lib/status-text";
 
 // The dot repeats what the text beside it says.
@@ -253,7 +253,7 @@ export function ContractsPage({ client, onUnauthorized }: ContractsPageProps) {
                         ) : null}
                       </td>
                       <td className={`${cell} tabular-nums`}>
-                        {formatDate(contract.endDate)}
+                        {formatCalendarDay(contract.endDate)}
                       </td>
                       <td
                         className={`${cell} text-right whitespace-nowrap tabular-nums`}
@@ -261,7 +261,7 @@ export function ContractsPage({ client, onUnauthorized }: ContractsPageProps) {
                         {contract.noticeDays} dias
                       </td>
                       <td className={`${cell} font-semibold tabular-nums`}>
-                        {formatDate(contract.noticeDeadline)}
+                        {formatCalendarDay(contract.noticeDeadline)}
                       </td>
                       <td className={cell}>
                         <span className="inline-flex items-baseline gap-2 tabular-nums">

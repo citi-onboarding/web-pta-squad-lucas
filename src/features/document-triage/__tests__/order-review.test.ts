@@ -481,18 +481,22 @@ describe("buildOrderReview alerts", () => {
     items: [item("P00014", 10, [1]), item("P00016", 3, [2])],
     proposedTotalCents: 150_000,
     customerChecks: [
-      customerCheck("customer-1", {
+      customerCheck("00000000-0000-4000-8000-000000000001", {
         availableCreditCents: 50_000,
         overdueCount: 2,
         overdueTotalCents: 123_450,
       }),
-      customerCheck("customer-2"),
+      customerCheck("00000000-0000-4000-8000-000000000002"),
     ],
     alerts: [
-      { code: "over_credit_limit", customerId: "customer-1", lineIndex: null },
+      {
+        code: "over_credit_limit",
+        customerId: "00000000-0000-4000-8000-000000000001",
+        lineIndex: null,
+      },
       {
         code: "overdue_receivables",
-        customerId: "customer-1",
+        customerId: "00000000-0000-4000-8000-000000000001",
         lineIndex: null,
       },
       { code: "inactive_product", customerId: null, lineIndex: 0 },
@@ -515,11 +519,15 @@ describe("buildOrderReview alerts", () => {
   it("shows the customer not active alert", () => {
     const { alerts } = review({
       proposal: proposal({
-        customerChecks: [customerCheck("customer-1", { status: "BLOCKED" })],
+        customerChecks: [
+          customerCheck("00000000-0000-4000-8000-000000000001", {
+            status: "BLOCKED",
+          }),
+        ],
         alerts: [
           {
             code: "customer_not_active",
-            customerId: "customer-1",
+            customerId: "00000000-0000-4000-8000-000000000001",
             lineIndex: null,
           },
         ],
@@ -536,8 +544,14 @@ describe("buildOrderReview alerts", () => {
       proposal: alertsProposal,
       customer: customerToChoose,
     };
-    const second = review({ ...options, chosenCustomerId: "customer-2" });
-    const first = review({ ...options, chosenCustomerId: "customer-1" });
+    const second = review({
+      ...options,
+      chosenCustomerId: "00000000-0000-4000-8000-000000000002",
+    });
+    const first = review({
+      ...options,
+      chosenCustomerId: "00000000-0000-4000-8000-000000000001",
+    });
 
     expect(plain(second.alerts)).toEqual([
       "Linha 1: produto inativo, não entra no pedido.",
@@ -565,8 +579,8 @@ describe("buildOrderReview alerts", () => {
     const { alerts, alertsNotice } = review({
       proposal: proposal({
         customerChecks: [
-          customerCheck("customer-1"),
-          customerCheck("customer-2"),
+          customerCheck("00000000-0000-4000-8000-000000000001"),
+          customerCheck("00000000-0000-4000-8000-000000000002"),
         ],
       }),
       customer: customerToChoose,
@@ -601,7 +615,9 @@ describe("buildOrderReview alerts follow the choices", () => {
     items: [item("P00014", 10, [0])],
     proposedTotalCents: 18_900,
     customerChecks: [
-      customerCheck("customer-1", { availableCreditCents: 100_000 }),
+      customerCheck("00000000-0000-4000-8000-000000000001", {
+        availableCreditCents: 100_000,
+      }),
     ],
     alerts: [],
   });
@@ -633,7 +649,7 @@ describe("buildOrderReview alerts follow the choices", () => {
         alerts: [
           {
             code: "over_credit_limit",
-            customerId: "customer-1",
+            customerId: "00000000-0000-4000-8000-000000000001",
             lineIndex: null,
           },
         ],
@@ -649,7 +665,7 @@ describe("buildOrderReview alerts follow the choices", () => {
       proposal: {
         ...choiceProposal,
         customerChecks: [
-          customerCheck("customer-1", {
+          customerCheck("00000000-0000-4000-8000-000000000001", {
             status: "BLOCKED",
             availableCreditCents: 0,
           }),
@@ -657,7 +673,7 @@ describe("buildOrderReview alerts follow the choices", () => {
         alerts: [
           {
             code: "customer_not_active",
-            customerId: "customer-1",
+            customerId: "00000000-0000-4000-8000-000000000001",
             lineIndex: null,
           },
         ],
@@ -716,7 +732,11 @@ describe("buildOrderReview alerts follow the choices", () => {
 
 describe("buildOrderReview opening conditions", () => {
   const blockedCheck = proposal({
-    customerChecks: [customerCheck("customer-1", { status: "BLOCKED" })],
+    customerChecks: [
+      customerCheck("00000000-0000-4000-8000-000000000001", {
+        status: "BLOCKED",
+      }),
+    ],
   });
 
   it("is open for an active confirmed customer without sums to confirm", () => {
@@ -730,12 +750,12 @@ describe("buildOrderReview opening conditions", () => {
     const result = review({
       proposal: proposal({
         customerChecks: [
-          customerCheck("customer-1"),
-          customerCheck("customer-2"),
+          customerCheck("00000000-0000-4000-8000-000000000001"),
+          customerCheck("00000000-0000-4000-8000-000000000002"),
         ],
       }),
       customer: customerToChoose,
-      chosenCustomerId: "customer-2",
+      chosenCustomerId: "00000000-0000-4000-8000-000000000002",
     });
 
     expect(result.canOpen).toBe(true);
@@ -773,12 +793,14 @@ describe("buildOrderReview opening conditions", () => {
     const result = review({
       proposal: proposal({
         customerChecks: [
-          customerCheck("customer-1"),
-          customerCheck("customer-2", { status: "BLOCKED" }),
+          customerCheck("00000000-0000-4000-8000-000000000001"),
+          customerCheck("00000000-0000-4000-8000-000000000002", {
+            status: "BLOCKED",
+          }),
         ],
       }),
       customer: customerToChoose,
-      chosenCustomerId: "customer-2",
+      chosenCustomerId: "00000000-0000-4000-8000-000000000002",
     });
 
     expect(result.blocker).toBe(
@@ -828,7 +850,9 @@ describe("buildOrderReview opening conditions", () => {
         lines: codes.map((code) => line({ candidates: [candidate(code)] })),
         items: codes.map((code, index) => item(code, 10, [index])),
         customerChecks: [
-          customerCheck("customer-1", { availableCreditCents: 100_000_000 }),
+          customerCheck("00000000-0000-4000-8000-000000000001", {
+            availableCreditCents: 100_000_000,
+          }),
         ],
       }),
     });
@@ -844,8 +868,8 @@ describe("buildOrderReview opening conditions", () => {
       ],
       items: [item("P00047", 100, [0, 1])],
       customerChecks: [
-        customerCheck("customer-1"),
-        customerCheck("customer-2"),
+        customerCheck("00000000-0000-4000-8000-000000000001"),
+        customerCheck("00000000-0000-4000-8000-000000000002"),
       ],
     });
 
@@ -856,7 +880,7 @@ describe("buildOrderReview opening conditions", () => {
       review({
         proposal: base,
         customer: customerToChoose,
-        chosenCustomerId: "customer-1",
+        chosenCustomerId: "00000000-0000-4000-8000-000000000001",
       }).blocker,
     ).toBe("Confirme as somas dos produtos repetidos.");
 
@@ -872,7 +896,11 @@ describe("buildOrderReview opening conditions", () => {
     const inactive = review({
       proposal: {
         ...base,
-        customerChecks: [customerCheck("customer-1", { status: "BLOCKED" })],
+        customerChecks: [
+          customerCheck("00000000-0000-4000-8000-000000000001", {
+            status: "BLOCKED",
+          }),
+        ],
       },
     });
 

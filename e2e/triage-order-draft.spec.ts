@@ -19,7 +19,7 @@ const ORDER_ID = "40000000-0000-4000-8000-000000000001";
 const REASON = "The fake document lists items and quantities to buy.";
 
 const customer = {
-  id: "customer-1",
+  id: "00000000-0000-4000-8000-000000000001",
   erpId: "C-001",
   name: "Cliente Fictício Um",
   cnpj: "12345678000195",
@@ -173,7 +173,10 @@ test("goes from the PDF to the review and to the builder, and the PDF lines are 
   await expectAccessible(page);
 
   expect(api.creations).toEqual([
-    { draftId: expect.any(String), customerId: "customer-1" },
+    {
+      draftId: expect.any(String),
+      customerId: "00000000-0000-4000-8000-000000000001",
+    },
   ]);
   expect(api.replacements).toEqual([{ items: openableRequestItems }]);
 

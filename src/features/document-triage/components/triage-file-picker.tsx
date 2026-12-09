@@ -123,7 +123,8 @@ type TriageFilePickerProps = {
   file: File | undefined;
   isAccepted: boolean;
   disabled: boolean;
-  onChoose: (file: File | undefined) => void;
+  // Answers whether the choice was taken.
+  onChoose: (file: File | undefined) => boolean;
 };
 
 export function TriageFilePicker({
@@ -192,7 +193,12 @@ export function TriageFilePicker({
           className="peer absolute inset-0 z-10 size-full cursor-pointer opacity-0 file:cursor-pointer disabled:cursor-default"
           disabled={disabled}
           id={inputId}
-          onChange={(event) => onChoose(event.target.files?.[0])}
+          onChange={(event) => {
+            if (!onChoose(event.target.files?.[0])) {
+              // So that choosing the same file again is noticed.
+              event.target.value = "";
+            }
+          }}
           onDragEnter={() => setIsDragging(true)}
           onDragLeave={() => setIsDragging(false)}
           onDragOver={(event) => event.preventDefault()}

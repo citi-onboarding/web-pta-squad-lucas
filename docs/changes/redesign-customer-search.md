@@ -16,11 +16,11 @@ Make customer results follow the typing more closely and read the customer card 
 
 ## Change made
 
-`src/features/customers` shortens the search pause from 300 to 120 ms, clears the results at once below 2 characters, shows the code under the name, a status dot and a whole clickable row, and counts the results in the section header. The card has a navy header with "Novo pedido" and its reason, a "Situação de crédito" section, the overdue titles with their count and a "Total vencido" row taken from the credit answer, and the risk section. `card-section`, `card-surface`, `labeled-value` and `scrollable-table` were removed; the shared `RequestFailure` keeps its turning retry indicator.
+`src/features/customers` shortens the search pause from 300 to 120 ms, lists the reader's customers on open and keeps what is on screen for a single character, shows the code under the name, a status dot and a whole clickable row, and counts the results in the section header. The card has a navy header with "Novo pedido" and its reason, a "Situação de crédito" section, the overdue titles with their count and a "Total vencido" row taken from the credit answer, and the risk section. `card-section`, `card-surface`, `labeled-value` and `scrollable-table` were removed; the shared `RequestFailure` keeps its turning retry indicator.
 
 ## Resulting behavior
 
-- Typing 2 or more characters searches after 120 ms; a single character shows the 2-character hint; an empty field shows "Encontre um cliente".
+- The screen opens with the list of customers (at most 100); typing 2 or more characters searches after 120 ms; a single character shows the 2-character hint and keeps what is on screen; erasing returns to the list.
 - Choosing the menu entry clears the search.
 - Placeholder rows appear while searching; the retry indicator turns until the answer.
 - The card shows "Sem limite de crédito cadastrado." when there is no limit, and the overdue total from the credit, not a sum in the browser.

@@ -25,7 +25,7 @@ export function OpenDraftButton({
       ) : null}
       <button
         aria-busy={isOpening || undefined}
-        className="bg-action hover:bg-action-hover disabled:bg-surface-track disabled:text-text-muted mt-4 inline-flex items-center gap-2 rounded-md px-4 py-2 text-sm font-medium text-white transition-colors motion-reduce:transition-none"
+        className="bg-action hover:bg-action-hover disabled:bg-surface-track disabled:text-text-muted mt-4 inline-flex items-center gap-2 rounded-md px-4 py-2 text-sm font-medium text-white motion-safe:transition-colors motion-reduce:transition-none"
         disabled={!canOpen || isOpening}
         onClick={onOpen}
         type="button"
@@ -34,7 +34,7 @@ export function OpenDraftButton({
         {isOpening ? (
           <span
             aria-hidden="true"
-            className="size-4 shrink-0 animate-spin rounded-full border-2 border-white/30 border-t-white motion-reduce:animate-none"
+            className="size-4 shrink-0 rounded-full border-2 border-white/30 border-t-white motion-safe:animate-spin motion-reduce:animate-none"
           />
         ) : null}
         {isOpening ? "Abrindo…" : "Abrir na montagem"}

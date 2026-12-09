@@ -25,7 +25,7 @@ export function CustomerCardView({
           overdueCents={customer.credit.overdueCents}
           receivables={customer.overdueReceivables}
         />
-        <RiskBlock />
+        <RiskBlock risk={customer.risk} />
       </div>
     </>
   );

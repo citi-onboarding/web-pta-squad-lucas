@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { triageResultSchema } from "../types/triage";
+import { contractResult } from "./contract-fixtures";
 import { customer, triageResult } from "./fixtures";
 import { customerCheck, item, orderProposal } from "./order-fixtures";
 
@@ -20,12 +21,13 @@ describe("triageResultSchema", () => {
     });
   });
 
-  it.each(["order", "contract", "other"])(
-    "accepts the classification %s",
-    (classification) => {
-      expect(accepts({ ...triageResult, classification })).toBe(true);
-    },
-  );
+  it.each([
+    ["order", triageResult],
+    ["contract", contractResult()],
+    ["other", { ...triageResult, classification: "other" }],
+  ])("accepts the classification %s", (_, result) => {
+    expect(accepts(result)).toBe(true);
+  });
 
   it.each([
     { outcome: "needs_choice", match: null, options: customers(3) },
@@ -181,11 +183,15 @@ describe("triageResultSchema orderProposal", () => {
   it("accepts the alerts that name a customer or a line", () => {
     const valid = {
       ...orderProposal,
-      customerChecks: [customerCheck("customer-1", { overdueCount: 1 })],
+      customerChecks: [
+        customerCheck("00000000-0000-4000-8000-000000000001", {
+          overdueCount: 1,
+        }),
+      ],
       alerts: [
         {
           code: "overdue_receivables",
-          customerId: "customer-1",
+          customerId: "00000000-0000-4000-8000-000000000001",
           lineIndex: null,
         },
         { code: "price_differs", customerId: null, lineIndex: 0 },
@@ -215,7 +221,7 @@ describe("triageResultSchema orderProposal", () => {
       },
       orderProposal: {
         ...orderProposal,
-        customerChecks: [customerCheck("customer-1")],
+        customerChecks: [customerCheck("00000000-0000-4000-8000-000000000001")],
       },
     };
 
@@ -226,8 +232,8 @@ describe("triageResultSchema orderProposal", () => {
         orderProposal: {
           ...orderProposal,
           customerChecks: [
-            customerCheck("customer-1"),
-            customerCheck("customer-2"),
+            customerCheck("00000000-0000-4000-8000-000000000001"),
+            customerCheck("00000000-0000-4000-8000-000000000002"),
           ],
         },
       }),

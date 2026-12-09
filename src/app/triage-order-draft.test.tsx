@@ -156,7 +156,10 @@ describe("from the triage to the builder", () => {
   it("opens the draft in the builder with the lines left out", async () => {
     handleIdentity(() => HttpResponse.json(buildUser("SELLER")));
     handleBuilderApi();
-    const customer = { ...triageResult.customer.match!, id: "customer-1" };
+    const customer = {
+      ...triageResult.customer.match!,
+      id: "00000000-0000-4000-8000-000000000001",
+    };
     server.use(
       http.post(apiUrl("api/v1/triage"), () =>
         HttpResponse.json({
