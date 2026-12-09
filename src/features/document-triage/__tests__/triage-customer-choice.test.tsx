@@ -42,6 +42,7 @@ function renderScreen(
   const view = render(
     <TestProviders queryClient={queryClient}>
       <TriageScreen
+        onDraftOpened={() => undefined}
         apiClient={createTestApiClient({ fetch })}
         onUnauthorized={vi.fn()}
       />

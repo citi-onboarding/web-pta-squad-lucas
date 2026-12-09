@@ -5,13 +5,16 @@ import type { FormEvent } from "react";
 
 import { SectionHeader } from "@/shared/components/section-header";
 import type { ApiClient } from "@/shared/lib/api/create-client";
-import { ApiError } from "@/shared/lib/api/errors";
 
 import { checkFile } from "../lib/check-file";
 import { getFailureMessage } from "../lib/failure-message";
+import { isUnauthorized } from "../lib/is-unauthorized";
+import { emptyReviewState } from "../lib/order-review";
 import { useUnsavedGuard } from "../lib/use-unsaved-guard";
 import { triageMutationOptions } from "../queries/triage-mutation";
+import { useOpenDraft } from "../queries/use-open-draft";
 import type { CustomerReader } from "../types/customer-search";
+import type { PendingLine } from "../types/triage";
 import { DiscardChangesDialog } from "./discard-changes-dialog";
 import { TriageDocument } from "./triage-document";
 import { TriageFilePicker } from "./triage-file-picker";
@@ -24,10 +27,12 @@ const SETTLE_MS = 700;
 
 const reducedMotion = "(prefers-reduced-motion: reduce)";
 
-type TriageScreenProps = {
+export type TriageScreenProps = {
   apiClient: ApiClient;
   // Lets the application check the session again when the triage is refused.
   onUnauthorized: () => void;
+  // The application opens the order builder; the screen only reports the draft.
+  onDraftOpened: (orderId: string, pendingLines: PendingLine[]) => void;
   // Only a sales manager may register a contract; the backend enforces it.
   canRegisterContracts?: boolean;
   // Who searches customers for the contract form.
@@ -42,6 +47,7 @@ type TriageScreenProps = {
 export function TriageScreen({
   apiClient,
   onUnauthorized,
+  onDraftOpened,
   canRegisterContracts = false,
   reader,
   onContractRegistered = () => {},
@@ -54,14 +60,28 @@ export function TriageScreen({
   const [chosenId, setChosenId] = useState<string>();
   // The temporary address of the shown PDF, for opening it in another tab.
   const [viewUrl, setViewUrl] = useState<string>();
+  // The product choices and sum confirmations also stay on screen only.
+  const [reviewState, setReviewState] = useState(emptyReviewState);
   const { mutate, reset, data, error, isPending, submittedAt } = useMutation({
     ...triageMutationOptions(apiClient),
     onError: (failure) => {
-      if (failure instanceof ApiError && failure.status === 401) {
+      if (isUnauthorized(failure)) {
         onUnauthorized();
       }
     },
   });
+
+  const draft = useOpenDraft({
+    apiClient,
+    onOpened: onDraftOpened,
+    onUnauthorized,
+  });
+
+  function resetReview() {
+    setChosenId(undefined);
+    setReviewState(emptyReviewState);
+    draft.reset();
+  }
 
   // The answer whose review is already on screen.
   const [revealed, setRevealed] = useState<typeof data>();
@@ -117,7 +137,7 @@ export function TriageScreen({
           : undefined,
       );
       setIsRefusalShown(false);
-      setChosenId(undefined);
+      resetReview();
       reset();
     });
   }
@@ -139,7 +159,7 @@ export function TriageScreen({
       setIsRefusalShown(true);
     } else {
       guard.runUnlessUnsaved(() => {
-        setChosenId(undefined);
+        resetReview();
         mutate(file);
       });
     }
@@ -177,6 +197,8 @@ export function TriageScreen({
   const isReviewing = Boolean(data) && revealed === data;
   // From the send until the review: the document is being read, then the
   // answer is shown for a beat.
+  // The triage and the opening of the draft each keep a new review from starting.
+  const isBusy = isPending || draft.isPending;
   const isProcessing = isPending || (Boolean(data) && !isReviewing);
   const hasViewer = navigator.pdfViewerEnabled !== false;
   const stateDot = failure
@@ -242,7 +264,7 @@ export function TriageScreen({
             <TriageFilePicker
               compact={isReviewing}
               // Another file must not start a second request meanwhile.
-              disabled={isPending}
+              disabled={isBusy}
               file={file}
               isAccepted={Boolean(shownFile)}
               onChoose={chooseFile}
@@ -311,7 +333,7 @@ export function TriageScreen({
                   ? "rounded-md border border-white/30 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-white/10 disabled:opacity-50 motion-reduce:transition-none"
                   : "bg-action hover:bg-action-hover disabled:bg-surface-track disabled:text-text-muted ml-auto rounded-md px-4 py-2 text-sm font-medium text-white transition-colors motion-reduce:transition-none"
               }
-              disabled={!file || isPending}
+              disabled={!file || isBusy}
               type="submit"
             >
               {isReviewing ? "Reanalisar" : "Enviar para triagem"}
@@ -333,7 +355,12 @@ export function TriageScreen({
             key={submittedAt}
             onChoose={setChosenId}
             registration={registration}
+            isOpeningDraft={draft.isPending}
+            onOpenDraft={draft.open}
+            onReviewStateChange={setReviewState}
+            openDraftFailure={draft.failure}
             result={data}
+            reviewState={reviewState}
           />
         ) : null}
         {shownFile && !isProcessing ? (

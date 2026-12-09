@@ -1,9 +1,18 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, useParams, useSearchParams } from "react-router-dom";
+import { useEffect, useState } from "react";
+import {
+  Link,
+  useLocation,
+  useNavigate,
+  useParams,
+  useSearchParams,
+} from "react-router-dom";
 
 import { identityQueryOptions } from "@/features/auth/queries/identity-query";
 import type { User } from "@/features/auth/types/user";
 import { customerCardQueryOptions } from "@/features/customers/queries/customer-card-query";
+import { PendingLines } from "@/features/document-triage/components/pending-lines";
+import { pendingLinesStateSchema } from "@/features/document-triage/types/triage";
 import { LastSyncBadge } from "@/features/erp-sync/components/last-sync-badge";
 import { DraftEditor } from "@/features/orders/components/draft-editor";
 import { DraftSelector } from "@/features/orders/components/draft-selector";
@@ -40,6 +49,26 @@ export function OrderBuilderRoute({ user }: { user: User }) {
         }
       : undefined;
   };
+  const location = useLocation();
+  const navigate = useNavigate();
+  // Read once: the list lives only in this visit (design D4).
+  const [pendingLines] = useState(
+    () => pendingLinesStateSchema.safeParse(location.state).data?.pendingLines,
+  );
+
+  useEffect(() => {
+    // The browser keeps history.state across a reload, so it is cleared after reading.
+    if (location.state !== null && location.state !== undefined) {
+      void navigate(
+        {
+          pathname: location.pathname,
+          search: location.search,
+          hash: location.hash,
+        },
+        { replace: true, state: null },
+      );
+    }
+  }, [location, navigate]);
   const canBuildOrders = user.role === "SELLER" || user.role === "MANAGER";
   // Draft controls remount with a new actor, so pending state never crosses over.
   const actorKey = `${user.id}:${user.role}`;
@@ -74,14 +103,17 @@ export function OrderBuilderRoute({ user }: { user: User }) {
         {!canBuildOrders ? (
           <p>Você não tem acesso a esta página</p>
         ) : id ? (
-          <DraftEditor
-            actor={actor}
-            client={apiClient}
-            draftId={id}
-            key={`${actorKey}:${id}`}
-            onSessionRefused={checkSession}
-            useCreditBreakdown={useCreditBreakdown}
-          />
+          <>
+            <PendingLines lines={pendingLines ?? []} />
+            <DraftEditor
+              actor={actor}
+              client={apiClient}
+              draftId={id}
+              key={`${actorKey}:${id}`}
+              onSessionRefused={checkSession}
+              useCreditBreakdown={useCreditBreakdown}
+            />
+          </>
         ) : customerId ? (
           <DraftSelector
             actor={actor}

@@ -29,6 +29,7 @@ function renderScreen(fetch?: typeof globalThis.fetch) {
   const view = render(
     <TestProviders>
       <TriageScreen
+        onDraftOpened={() => undefined}
         apiClient={createTestApiClient(fetch ? { fetch } : {})}
         onUnauthorized={onUnauthorized}
       />

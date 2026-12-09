@@ -19,4 +19,5 @@ export const triageResult = {
     { kind: "conclusion", description: "Classified as an order." },
   ],
   contractProposal: null,
+  orderProposal: null,
 };

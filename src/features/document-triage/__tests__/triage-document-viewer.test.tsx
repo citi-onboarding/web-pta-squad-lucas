@@ -65,6 +65,7 @@ function renderScreen(
   const tree = (
     <TestProviders>
       <TriageScreen
+        onDraftOpened={() => undefined}
         apiClient={createTestApiClient({ fetch })}
         onUnauthorized={vi.fn()}
       />
