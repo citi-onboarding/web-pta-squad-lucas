@@ -48,8 +48,13 @@ export const customerCardSchema = customerSummarySchema.extend({
       reason: z.enum(["customer-not-active", "role-cannot-order"]),
     }),
   ]),
-  // Not read yet, so that filling it later does not break the card (F27).
-  risk: z.unknown(),
+  risk: z
+    .object({
+      band: z.enum(["HIGH", "MEDIUM", "LOW"]),
+      mainReason: z.string(),
+      calculatedAt: z.iso.datetime({ offset: true }),
+    })
+    .nullable(),
 });
 
 export type CustomerCard = z.infer<typeof customerCardSchema>;

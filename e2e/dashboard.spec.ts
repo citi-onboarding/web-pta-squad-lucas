@@ -2,6 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
+import { riskList } from "../src/features/churn-risk/__tests__/fixtures";
 import { contracts } from "../src/features/contracts/__tests__/fixtures";
 import {
   cutoffRevenue,
@@ -52,6 +53,9 @@ async function mockDashboard(
         headers,
         json: week === "2026-09-28" ? cutoffRevenue : weeklyRevenue,
       });
+    }
+    if (url.pathname.endsWith("/churn-risk")) {
+      return route.fulfill({ headers, json: riskList });
     }
     if (url.pathname.endsWith("/contracts")) {
       return role === "MANAGER"
@@ -145,9 +149,24 @@ for (const width of [1280, 390]) {
     const states = page.getByRole("region", { name: "Faturamento por estado" });
 
     await expect(alert).toContainText("3 avisos pedem ação");
+    await expect(risk.getByText("2", { exact: true })).toBeVisible();
+    await expect(risk.getByText("1 risco alto")).toBeVisible();
+    await expect(risk.getByText("1 risco médio")).toBeVisible();
     await expect(
-      risk.getByText("Classificação indisponível no momento"),
-    ).toBeVisible();
+      risk.getByRole("link", { name: "Ver clientes" }),
+    ).toHaveAttribute("href", "/clientes-em-risco");
+    if (width === 1280) {
+      for (const row of [
+        sellers.getByRole("listitem").first(),
+        states.getByRole("row").nth(1),
+      ]) {
+        const initial = await row.evaluate(
+          (element) => getComputedStyle(element).backgroundColor,
+        );
+        await row.hover();
+        await expect(row).toHaveCSS("background-color", initial);
+      }
+    }
     await expect(pending.getByText("Pedidos no financeiro")).toBeVisible();
     const [
       bannerBox,

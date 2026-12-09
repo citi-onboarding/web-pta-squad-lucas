@@ -72,18 +72,18 @@ The two routes come from the backend change `s2-02-customer-search` (backend PR 
 
 None of A1 to A10 of the backend design is confirmed by the squad lead for this change.
 
-| Assumption | Content                                                                | Effect on the web                                                        |
-| ---------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| A1         | `SELLER`, `MANAGER`, `FINANCE` call both routes; `ADMIN` gets `403`    | Same roles offered by the screens                                        |
-| A2         | A customer without a seller is visible only to `MANAGER` and `FINANCE` | "Sem vendedor" and the ERP seller name                                   |
-| A3         | At most 20 results, ordered by name then code, no pagination           | Order kept as received; refine message at 20                             |
-| A4         | Fewer than 2 characters returns an empty list; over 100 returns `400`  | The web requests only from 2 to 100                                      |
-| A5         | 4 or more digits match anywhere in the CNPJ                            | A code search may bring other customers and, past 20, miss the exact one |
-| A6         | Paid receivables are not shown                                         | Only overdue receivables are listed                                      |
-| A7         | A receivable due today is open, not overdue                            | List and delay shown as received                                         |
-| A8         | `FINANCE` never orders; otherwise only a non-`ACTIVE` status disables  | Source of the disabled reasons                                           |
-| A9         | Only the search rejects unknown query parameters                       | The web sends only `q`                                                   |
-| A10        | The name search does not fold accents                                  | Hint "Digite os acentos como no cadastro."                               |
+| Assumption | Content                                                                                            | Effect on the web                                                        |
+| ---------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| A1         | `SELLER`, `MANAGER`, `FINANCE` call both routes; `ADMIN` gets `403`                                | Same roles offered by the screens                                        |
+| A2         | A customer without a seller is visible only to `MANAGER` and `FINANCE`                             | "Sem vendedor" and the ERP seller name                                   |
+| A3         | At most 20 results, ordered by name then code, no pagination                                       | Order kept as received; refine message at 20                             |
+| A4         | Empty lists the customers (at most 100); 1 character returns an empty list; over 100 returns `400` | The web requests empty, or from 2 to 100                                 |
+| A5         | 4 or more digits match anywhere in the CNPJ                                                        | A code search may bring other customers and, past 20, miss the exact one |
+| A6         | Paid receivables are not shown                                                                     | Only overdue receivables are listed                                      |
+| A7         | A receivable due today is open, not overdue                                                        | List and delay shown as received                                         |
+| A8         | `FINANCE` never orders; otherwise only a non-`ACTIVE` status disables                              | Source of the disabled reasons                                           |
+| A9         | Only the search rejects unknown query parameters                                                   | The web sends only `q`                                                   |
+| A10        | The name search does not fold accents                                                              | Hint "Digite os acentos como no cadastro."                               |
 
 ### Known limits
 

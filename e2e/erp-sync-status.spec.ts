@@ -88,7 +88,8 @@ test("shows the outage message when the ERP is down", async ({ page }) => {
   });
   await page.goto("/clientes");
 
-  await expect(page.getByRole("status")).toContainText(
+  // The page announces its own states too, so only the header is read.
+  await expect(page.locator(".shell-header").getByRole("status")).toContainText(
     /ERP fora do ar · dados de (\d{2}:\d{2}|\d{2}\/\d{2}\/\d{4} \d{2}:\d{2})/,
   );
 });

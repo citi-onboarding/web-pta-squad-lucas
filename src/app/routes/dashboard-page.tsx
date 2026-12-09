@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { ComponentProps } from "react";
 
 import { identityQueryOptions } from "@/features/auth/queries/identity-query";
@@ -13,8 +13,10 @@ import { AlertsBanner } from "@/features/dashboard/components/alerts-banner";
 import { describeContractNotices } from "@/features/contracts/lib/contract-notices";
 import { useContractNotices } from "@/features/contracts/queries/use-contract-notices";
 import { useOverdueSummary } from "@/features/overdue-customers/queries/use-overdue-summary";
-import type { ApiClient } from "@/shared/lib/api/create-client";
 import { formatCents } from "@/shared/lib/format-cents";
+
+import { useChurnRiskList } from "@/features/churn-risk/queries/churn-risk-queries";
+import { ApiError } from "@/shared/lib/api/errors";
 
 import { getApiClient } from "../api-client";
 
@@ -33,18 +35,35 @@ const sections = [
 
 type Section = (typeof sections)[number]["id"];
 
-// Composes the overdue pending item here, so that `dashboard` does not import
-// `overdue-customers`. It reads the summary only while the weekly tab is shown.
+// Read current risk and overdue data while the weekly tab is shown.
 function WeeklySection({
   client,
   onUnauthorized,
   onOpenOverdue,
+  viewerId,
   ...view
-}: Omit<ComponentProps<typeof WeeklyRevenueView>, "overdueItem"> & {
-  client: ApiClient;
+}: Omit<ComponentProps<typeof WeeklyRevenueView>, "overdueItem" | "risk"> & {
+  viewerId: string;
   onOpenOverdue: () => void;
 }) {
   const overdue = useOverdueSummary(client, onUnauthorized);
+  const {
+    data: riskList,
+    error: riskError,
+    isPending,
+  } = useChurnRiskList(client, viewerId);
+  useEffect(() => {
+    if (riskError instanceof ApiError && riskError.status === 401) {
+      onUnauthorized();
+    }
+  }, [riskError, onUnauthorized]);
+
+  const items = riskList?.items;
+  const high = items?.filter((item) => item.band === "HIGH").length ?? 0;
+  const risk = {
+    counts: items && !riskError ? { high, medium: items.length - high } : null,
+    isPending,
+  };
   // The overdue figures are today's, whichever week is on screen.
   const overdueItem: PendingItem = {
     label: "Clientes em atraso",
@@ -67,11 +86,18 @@ function WeeklySection({
       client={client}
       onUnauthorized={onUnauthorized}
       overdueItem={overdueItem}
+      risk={risk}
     />
   );
 }
 
-export function DashboardPage({ userName }: { userName: string }) {
+export function DashboardPage({
+  userName,
+  viewerId,
+}: {
+  userName: string;
+  viewerId: string;
+}) {
   const [section, setSection] = useState<Section>("weekly");
   const [weekStart, setWeekStart] = useState<string>();
   const apiClient = getApiClient();
@@ -161,6 +187,7 @@ export function DashboardPage({ userName }: { userName: string }) {
             (id === "weekly" ? (
               <WeeklySection
                 client={apiClient}
+                viewerId={viewerId}
                 onUnauthorized={checkIdentity}
                 weekStart={weekStart}
                 onWeekChange={setWeekStart}
