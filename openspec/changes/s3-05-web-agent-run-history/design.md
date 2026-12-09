@@ -220,8 +220,7 @@ contract, and the note already limits the claim to the rows shown).
 
 - **Loading:** the indicator block as `MetricGroupSkeleton` with two cells, then
   the history panel with its header, whose right side is "Carregando
-  execuções…" as a status, and five placeholder rows in `bg-surface-track`. The
-  placeholder rows receive the focus, as the sync table's loading message does.
+  execuções…" as a status, and five placeholder rows in `bg-surface-track`.
 - **Failure:** no indicator block. The panel header has no count. The body
   centers a decorative circled-alert icon tile and `RequestFailure` with
   `title` "Não foi possível carregar as execuções.". Its reason comes from

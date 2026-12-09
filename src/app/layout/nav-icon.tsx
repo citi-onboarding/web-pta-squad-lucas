@@ -15,6 +15,7 @@ const paths: Record<string, string> = {
   "/carga": "M12 15V4m-4 4 4-4 4 4M4 15v5h16v-5",
   "/sincronizacao":
     "M4 11a8 8 0 0 1 14-4.500L20 9M20 4v5h-5M20 13a8 8 0 0 1-14 4.500L4 15M4 20v-5h5",
+  "/execucoes-do-agente": "M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01",
 };
 
 export function NavIcon({ path }: { path: string }) {

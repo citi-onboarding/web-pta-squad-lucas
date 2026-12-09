@@ -28,6 +28,7 @@ export const rolePages: Record<User["role"], readonly [Page, ...Page[]]> = {
     { path: "/usuarios", title: "Usuários" },
     { path: "/carga", title: "Carga do histórico" },
     { path: "/sincronizacao", title: "Sincronização com o ERP" },
+    { path: "/execucoes-do-agente", title: "Execuções do agente" },
   ],
 };
 

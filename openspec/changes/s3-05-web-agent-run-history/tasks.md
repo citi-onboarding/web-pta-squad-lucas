@@ -20,20 +20,20 @@
 - [x] 2.12 Write the Playwright tests for `/execucoes-do-agente` with a stubbed endpoint, in the light and the dark theme: axe with runs, empty history, and failure at 1280, 1024, and 390 px; no horizontal overflow (`scrollWidth <= clientWidth` for the document, the work area, and the history container) at the same widths, with a 64-character refused name without spaces; the table at 1280 px with the menu expanded and the cards at 1024 and 390 px; the two indicators stacked at 390 px; the contrast of every `[data-tone="warning"]` and `[data-tone="danger"]` label against its background computed at 4.5:1 or more; the "Tentar novamente" button at least 44 px high
 - [x] 2.13 Write the Playwright test for a classic scrollbar in its own file, with `test.use({ launchOptions: { ignoreDefaultArgs: ["--hide-scrollbars"] } })` (Playwright starts headless Chromium with that flag, which makes every scrollbar 0 px wide): at 1280 by 800 px with the menu expanded, add the style `.shell-content { overflow-y: scroll } .shell-content::-webkit-scrollbar { width: 17px }`, assert first that the work area's `offsetWidth - clientWidth` is 17, and then, in the light and the dark theme, that the table role is present, that the eight column headers are visible side by side on one line (the role is also present in the card layout), and that `scrollWidth <= clientWidth` for the document, the work area, and the history container
 - [x] 2.14 Run the new tests and record that they fail for the expected reason (2026-12-08: the nine feature test files fail on the missing modules, and their 148 tests also fail one by one against throwaway empty stubs kept outside the repository; the application, shared, and Playwright tests fail on the missing route, menu entry, elements, or props; the guards of the unchanged shared layouts pass)
-- [ ] 2.15 STOP: explain the Green phase 3A in Portuguese and wait for confirmation
+- [x] 2.15 STOP: explain the Green phase 3A in Portuguese and wait for confirmation
 
 ## 3A. Green — behavior without visuals
 
-- [ ] 3A.1 Add `src/features/agent-run-log` types, api, and query (design D3, D4)
-- [ ] 3A.2 Add the `lib` functions: money (D5), duration, date and time lines, token texts, count note, completed count, document type and result labels, and result tones (D13)
-- [ ] 3A.3 Add the route component, the `ADMIN` menu entry, the feature page, and the menu icon in `src/app` (D2)
-- [ ] 3A.4 Run the narrowest tests (2.1 to 2.6 and the menu and access tests of 2.11) until green
+- [x] 3A.1 Add `src/features/agent-run-log` types, api, and query (design D3, D4)
+- [x] 3A.2 Add the `lib` functions: money (D5), duration, date and time lines, token texts, count note, completed count, document type and result labels, and result tones (D13)
+- [x] 3A.3 Add the route component, the `ADMIN` menu entry, the feature page, and the menu icon in `src/app` (D2), with a minimal `AgentRunsScreen` that shows only the page title, so that the route has a component (replaced in 3B.2)
+- [x] 3A.4 Run the narrowest tests (2.1 to 2.6 and the menu and access tests of 2.11) until green (2026-12-08: 2.1 to 2.6 pass, 95 of 95; `role-access.test.tsx` 48 of 48; `agent-run-log-pages.test.tsx` 5 of 8, the other three needing the screen of 3B. `pnpm test` went from 1332 of 1350 passing to 1437 of 1498, the 61 failures being those three, the 53 screen tests, and 5 of the two-item shared tests. `pnpm lint` passes; `pnpm typecheck` fails only on `two-item-additions.test.tsx`, which uses the props of 3B.1. Playwright: `auth.spec.ts` 20 of 20, and the agent run log files 1 of 29, the `SELLER` check)
 - [ ] 3A.5 STOP: explain the Green phase 3B in Portuguese and wait for confirmation
 
 ## 3B. Green — components, styles, and states
 
 - [ ] 3B.1 Add the shared, additive pieces: the two-item `MetricGroup` layout with the optional icon (D8, D12), the `MetricGroupSkeleton` item count, the `SectionHeader` status aside (D14), and the `list` and `circleAlert` line icons
-- [ ] 3B.2 Add the screen, the indicators, and the history with one DOM, the container query of D11, the geometry of D12, the tones of D13, and the tokens of D16, following the rules of D15
+- [ ] 3B.2 Replace the minimal screen of 3A.3: add the screen, the indicators, and the history with one DOM, the container query of D11, the geometry of D12, the tones of D13, and the tokens of D16, following the rules of D15
 - [ ] 3B.3 Add the states of D9: loading, failure through `RequestFailure` without changing it, empty, and the `403` no-access text
 - [ ] 3B.4 Run the narrowest tests, then `pnpm test` and `pnpm test:e2e`, until green
 - [ ] 3B.5 STOP: explain the Refactor phase in Portuguese and wait for confirmation

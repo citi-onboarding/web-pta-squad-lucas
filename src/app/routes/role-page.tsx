@@ -4,6 +4,7 @@ import { LastSyncBadge } from "@/features/erp-sync/components/last-sync-badge";
 import { getApiClient } from "../api-client";
 import { AppShell } from "../layout/app-shell";
 import { rolePages, syncPage, tracksOwnOrders } from "../role-access";
+import { AgentRunsRoute } from "./agent-runs-route";
 import { ContractsRoute } from "./contracts-route";
 import { CustomersRoute } from "./customers-route";
 import { DashboardPage } from "./dashboard-page";
@@ -21,6 +22,7 @@ const featurePages: Partial<
   "/contratos": ContractsRoute,
   "/usuarios": UsersRoute,
   "/sincronizacao": SyncRunsRoute,
+  "/execucoes-do-agente": AgentRunsRoute,
   "/triagem": TriageRoute,
   "/pedidos": MyOrdersRoute,
 };
