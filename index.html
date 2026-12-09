@@ -9,6 +9,28 @@
           document.documentElement.dataset.theme = "dark";
       } catch {}
     </script>
+    <script>
+      // The CITi homologation panel loads only for a tab opened by its link,
+      // which carries the token in the address or left it in this tab. Like a
+      // deferred script, it runs once the page is parsed.
+      (() => {
+        const token = new URLSearchParams(location.hash.slice(1)).get("citi");
+        let opened = /^[A-Za-z0-9_-]{20,128}$/.test(token ?? "");
+        try {
+          opened ||= sessionStorage.getItem("citi-hom:token") !== null;
+        } catch {}
+        if (!opened) return;
+        const load = () => {
+          const script = document.createElement("script");
+          script.src =
+            "https://painel-citi-production.up.railway.app/homologa/v1.js";
+          document.head.append(script);
+        };
+        if (document.readyState === "loading")
+          document.addEventListener("DOMContentLoaded", load, { once: true });
+        else load();
+      })();
+    </script>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="Portal de Pedidos DistriLux." />
