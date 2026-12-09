@@ -422,75 +422,100 @@ test("asks before reloading only with changes", async ({ page }) => {
   expect(dialogs).toEqual([]);
 });
 
-for (const width of [1040, 375]) {
-  test(`shows the manager's form without violation or overflow at ${width} px`, async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width, height: 812 });
-    await mockApi(page);
-    await triage(page);
-    await page.getByRole("searchbox", { name: SEARCH }).fill("Pesquisado");
-    await expect(radio(page, "Pesquisado Sete")).toBeVisible();
-
-    await expectNoHorizontalScroll(page);
-    await expectAccessible(page);
-
-    // Develop's review workspace: the document on the left, or above on a
-    // narrow screen, and the proposal panel beside or below it.
-    const proposalBox = (await page
-      .getByRole("region", { name: "Proposta de triagem" })
-      .boundingBox())!;
-    const documentBox = (await page
-      .getByRole("region", { name: "Documento original" })
-      .boundingBox())!;
-
-    if (width === 1040) {
-      expect(documentBox.x + documentBox.width).toBeLessThanOrEqual(
-        proposalBox.x,
-      );
-    } else {
-      expect(documentBox.y + documentBox.height).toBeLessThanOrEqual(
-        proposalBox.y,
-      );
-    }
-
-    // With errors.
-    await field(page, "Número do contrato").fill("");
-    await field(page, "Fim da vigência").fill("30/02/2027");
-    await save(page).click();
-    await expect(page.getByText("Esta data não existe.")).toBeVisible();
-    await expectNoHorizontalScroll(page);
-    await expectAccessible(page);
-
-    // The dialog. With a result on screen the send action reads "Reanalisar".
-    await page.getByRole("button", { name: "Reanalisar" }).click();
-    await expect(page.getByRole("dialog", { name: DIALOG })).toBeVisible();
-    await expectNoHorizontalScroll(page);
-    await expectAccessible(page);
-    await page.getByRole("button", { name: "Continuar editando" }).click();
-
-    // The confirmation.
-    await field(page, "Número do contrato").fill("CF-2025-019");
-    await field(page, "Fim da vigência").fill("10/12/2026");
-    await radio(page, "Fictícias Dois").check();
-    await save(page).click();
-    await expect(confirmation(page)).toBeVisible();
-    await expectNoHorizontalScroll(page);
-    await expectAccessible(page);
-  });
-
-  test(`shows the seller's proposal without violation or overflow at ${width} px`, async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width, height: 812 });
-    await mockApi(page, { role: "SELLER" });
-    await triage(page);
-
-    await expect(save(page)).toHaveCount(0);
-    await expectNoHorizontalScroll(page);
-    await expectAccessible(page);
-  });
+// The stored choice of the "Modo escuro" switch, read before the first paint.
+async function useTheme(page: Page, theme: "light" | "dark") {
+  if (theme === "dark") {
+    await page.addInitScript(() =>
+      localStorage.setItem("distrilux.theme", "dark"),
+    );
+  }
 }
+
+async function expectTheme(page: Page, theme: "light" | "dark") {
+  if (theme === "dark") {
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  } else {
+    await expect(page.locator("html")).not.toHaveAttribute(
+      "data-theme",
+      "dark",
+    );
+  }
+}
+
+for (const theme of ["light", "dark"] as const)
+  for (const width of [1040, 375]) {
+    test(`shows the manager's form without violation or overflow at ${width} px, ${theme}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 812 });
+      await useTheme(page, theme);
+      await mockApi(page);
+      await triage(page);
+      await expectTheme(page, theme);
+      await page.getByRole("searchbox", { name: SEARCH }).fill("Pesquisado");
+      await expect(radio(page, "Pesquisado Sete")).toBeVisible();
+
+      await expectNoHorizontalScroll(page);
+      await expectAccessible(page);
+
+      // Develop's review workspace: the document on the left, or above on a
+      // narrow screen, and the proposal panel beside or below it.
+      const proposalBox = (await page
+        .getByRole("region", { name: "Proposta de triagem" })
+        .boundingBox())!;
+      const documentBox = (await page
+        .getByRole("region", { name: "Documento original" })
+        .boundingBox())!;
+
+      if (width === 1040) {
+        expect(documentBox.x + documentBox.width).toBeLessThanOrEqual(
+          proposalBox.x,
+        );
+      } else {
+        expect(documentBox.y + documentBox.height).toBeLessThanOrEqual(
+          proposalBox.y,
+        );
+      }
+
+      // With errors.
+      await field(page, "Número do contrato").fill("");
+      await field(page, "Fim da vigência").fill("30/02/2027");
+      await save(page).click();
+      await expect(page.getByText("Esta data não existe.")).toBeVisible();
+      await expectNoHorizontalScroll(page);
+      await expectAccessible(page);
+
+      // The dialog. With a result on screen the send action reads "Reanalisar".
+      await page.getByRole("button", { name: "Reanalisar" }).click();
+      await expect(page.getByRole("dialog", { name: DIALOG })).toBeVisible();
+      await expectNoHorizontalScroll(page);
+      await expectAccessible(page);
+      await page.getByRole("button", { name: "Continuar editando" }).click();
+
+      // The confirmation.
+      await field(page, "Número do contrato").fill("CF-2025-019");
+      await field(page, "Fim da vigência").fill("10/12/2026");
+      await radio(page, "Fictícias Dois").check();
+      await save(page).click();
+      await expect(confirmation(page)).toBeVisible();
+      await expectNoHorizontalScroll(page);
+      await expectAccessible(page);
+    });
+
+    test(`shows the seller's proposal without violation or overflow at ${width} px, ${theme}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 812 });
+      await useTheme(page, theme);
+      await mockApi(page, { role: "SELLER" });
+      await triage(page);
+      await expectTheme(page, theme);
+
+      await expect(save(page)).toHaveCount(0);
+      await expectNoHorizontalScroll(page);
+      await expectAccessible(page);
+    });
+  }
 
 test("keeps a confirmed customer's search reachable by Tab", async ({
   page,
@@ -662,24 +687,6 @@ test("shows the proposal in one sans font", async ({ page }) => {
     ),
   ]);
   expect(fonts.filter((font) => /mono|consolas/i.test(font))).toEqual([]);
-});
-
-test("shows the manager's form in the dark theme without violation", async ({
-  page,
-}) => {
-  await page.addInitScript(() =>
-    localStorage.setItem("distrilux.theme", "dark"),
-  );
-  await mockApi(page);
-  await triage(page);
-  await page.getByRole("searchbox", { name: SEARCH }).fill("Pesquisado");
-  await expect(radio(page, "Pesquisado Sete")).toBeVisible();
-  await expectAccessible(page);
-
-  await field(page, "Número do contrato").fill("");
-  await save(page).click();
-  await expect(page.getByText("Informe o número do contrato.")).toBeVisible();
-  await expectAccessible(page);
 });
 
 test("marks the notice deadline with an amber tick", async ({ page }) => {

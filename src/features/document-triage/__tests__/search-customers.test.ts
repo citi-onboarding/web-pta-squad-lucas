@@ -56,6 +56,7 @@ describe("customerSearchSchema", () => {
     ["a status outside the list", { status: "DELETED" }],
     ["a customer without its name", { name: undefined }],
     ["an id that is not a text", { id: 1 }],
+    ["an id that is not a UUID", { id: "customer-1" }],
   ])("rejects %s", (_, overrides) => {
     expect(
       customerSearchSchema.safeParse({

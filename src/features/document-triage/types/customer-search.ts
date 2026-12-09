@@ -4,7 +4,8 @@ import { z } from "zod";
 export const customerSearchSchema = z.object({
   customers: z.array(
     z.object({
-      id: z.string(),
+      // Sent back as the customerId of the registration.
+      id: z.uuid(),
       erpId: z.string(),
       name: z.string(),
       cnpj: z.string(),

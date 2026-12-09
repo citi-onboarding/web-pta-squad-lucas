@@ -12,7 +12,11 @@ export function useUnsavedGuard(hasUnsavedChanges: boolean) {
       return;
     }
 
-    const ask = (event: BeforeUnloadEvent) => event.preventDefault();
+    // Some browsers ask only when returnValue is set.
+    const ask = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
     window.addEventListener("beforeunload", ask);
 
     return () => window.removeEventListener("beforeunload", ask);

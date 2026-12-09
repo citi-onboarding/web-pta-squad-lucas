@@ -24,13 +24,13 @@ const FAILURE = "Não foi possível concluir a triagem. Tente novamente.";
 
 const customers = [
   {
-    id: "customer-1",
+    id: "00000000-0000-4000-8000-000000000001",
     erpId: "C-001",
     name: "Comercial Exemplo de Materiais Elétricos e Hidráulicos do Agreste Ltda",
     cnpj: "12345678000195",
   },
   {
-    id: "customer-2",
+    id: "00000000-0000-4000-8000-000000000002",
     erpId: "C-002",
     name: "Cliente Fictício Dois",
     cnpj: "11222333000181",

@@ -123,6 +123,31 @@ describe("contract registration on /triagem", () => {
     expect(router.state.location.pathname).toBe("/contratos");
   });
 
+  it.each([
+    [
+      "a 409",
+      () => HttpResponse.json({ status: 409 }, { status: 409 }),
+      /Já existe um contrato com este número/,
+    ],
+    [
+      "no answer",
+      () => HttpResponse.error(),
+      /Não foi possível conectar ao servidor/,
+    ],
+  ])("requests the list again after %s", async (_, register, message) => {
+    handleSession("MANAGER");
+    const { listRequests } = handleServer(register);
+    const router = renderAt("/contratos");
+    await screen.findByRole("table");
+
+    await act(() => router.navigate("/triagem"));
+    await triageAndSave();
+    await screen.findByText(message);
+    await act(() => router.navigate("/contratos"));
+
+    await waitFor(() => expect(listRequests).toHaveLength(2));
+  });
+
   it("requests the list again after a 201 outside the contract", async () => {
     handleSession("MANAGER");
     const { listRequests } = handleServer(() =>

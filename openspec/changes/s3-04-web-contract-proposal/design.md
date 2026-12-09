@@ -238,3 +238,10 @@ Each has a proposed default that the spec already follows; the owner confirms or
 - **Q10. Does a `403` on save also check the session?** Default: yes, as `401` (the role may have changed), as in S2-09. Alternative: only the message.
 - **Q11. Where does the manager go after saving?** Default: stays on the triage page with the confirmation and the link "Ver em Contratos e avisos". Alternative: navigate to `/contratos` at once.
 - **Q12. Which payment-terms text fills the form?** Default: the proposal's `paymentTerms`, the clause as written ("boleto bancário em 28 dias, contados da emissão da nota fiscal"); the manager may shorten it (backend Q2). Alternative: empty field for the manager to type.
+
+## Review fixes (2026-12-09)
+
+- **The contracts list after a `409` or no answer.** A save that timed out may have been stored, and a `409` says that a contract with that number exists. Both now request the list again the next time it is shown, like a `201` outside the contract, so "Confira a lista de contratos" points to a list that holds the contract.
+- **Customer ids.** The customer `id` of the triage decision and of the customer search is validated as a UUID at the feature boundary, because it becomes the `customerId` of the registration.
+- **Leaving the page.** The `beforeunload` handler also sets `returnValue`, which some browsers and WebViews still require to ask before a reload or a close.
+- **Dark theme coverage.** The accessibility and overflow checks of the manager's form (with errors, the dialog and the confirmation) and of the seller's proposal run at 1040 and 375 px in both themes.

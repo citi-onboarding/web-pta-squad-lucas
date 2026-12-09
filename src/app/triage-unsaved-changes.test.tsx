@@ -92,10 +92,20 @@ const menuLink = (name: string) =>
 const heading = (name: string) =>
   screen.findByRole("heading", { level: 1, name });
 
-// Whether the browser would ask before reloading or closing the page.
+// Whether the browser would ask before reloading or closing the page. Some
+// browsers ask only when returnValue is set, others when the default is
+// prevented, so a page that asks does both.
 function asksOnReload() {
   const event = new Event("beforeunload", { cancelable: true });
+  // An own property, so the value the page sets can be read back as is.
+  Object.defineProperty(event, "returnValue", {
+    value: undefined,
+    writable: true,
+  });
   window.dispatchEvent(event);
+
+  const returnValue = (event as Event & { returnValue?: unknown }).returnValue;
+  expect(event.defaultPrevented ? returnValue : "").toBe("");
 
   return event.defaultPrevented;
 }

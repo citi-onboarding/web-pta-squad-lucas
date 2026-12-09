@@ -152,6 +152,8 @@ export function TriageScreen({
           reader,
           onUnauthorized,
           onContractRegistered,
+          // The same lists are out of date, without the contract being stored.
+          onContractsMayHaveChanged: onContractRegistered,
           onUnsavedChange: reportUnsaved,
         }
       : undefined;

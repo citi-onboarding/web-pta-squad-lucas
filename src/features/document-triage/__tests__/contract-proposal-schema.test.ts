@@ -301,3 +301,26 @@ describe("warnings", () => {
     ).toEqual(warnings);
   });
 });
+
+describe("customer ids of the proposal", () => {
+  it("rejects a customer option whose id is not a UUID", () => {
+    expect(
+      accepts(
+        withProposed({
+          customer: {
+            outcome: "needs_choice",
+            match: null,
+            options: [
+              {
+                id: "customer-1",
+                erpId: "C0001",
+                name: "Cliente",
+                cnpj: "11222333000181",
+              },
+            ],
+          },
+        }),
+      ),
+    ).toBe(false);
+  });
+});

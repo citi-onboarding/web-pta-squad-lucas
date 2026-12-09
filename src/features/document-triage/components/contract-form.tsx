@@ -62,6 +62,9 @@ export type ContractRegistration = {
   onUnauthorized: () => void;
   // The contract is, or may be, stored: lists that hold it are out of date.
   onContractRegistered: () => void;
+  // The contracts list may be out of date, but nothing says this contract is
+  // stored (a 409, or a save that got no answer).
+  onContractsMayHaveChanged: () => void;
   // Whether the form holds changes that would be lost.
   onUnsavedChange: (hasUnsavedChanges: boolean) => void;
 };
@@ -84,6 +87,7 @@ export function ContractForm({
   reader,
   onUnauthorized,
   onContractRegistered,
+  onContractsMayHaveChanged,
   onUnsavedChange,
   summary,
   warnings,
@@ -119,6 +123,8 @@ export function ContractForm({
 
       if (failure.mayBeSaved) {
         onContractRegistered();
+      } else if (failure.refreshesList) {
+        onContractsMayHaveChanged();
       }
     },
   });

@@ -11,6 +11,8 @@ export type RegistrationFailure = {
   checksSession: boolean;
   // A 201 outside the contract: the contract may be stored.
   mayBeSaved: boolean;
+  // The contracts list may be out of date and is asked for again.
+  refreshesList: boolean;
   // How a message above "Salvar contrato" is shown.
   tone: "error" | "attention";
 };
@@ -22,7 +24,10 @@ function failure(
   message: string,
   fields: ContractField[] = [],
   flags: Partial<
-    Pick<RegistrationFailure, "checksSession" | "mayBeSaved">
+    Pick<
+      RegistrationFailure,
+      "checksSession" | "mayBeSaved" | "refreshesList" | "tone"
+    >
   > = {},
 ): RegistrationFailure {
   return {
@@ -30,9 +35,9 @@ function failure(
     message,
     checksSession: false,
     mayBeSaved: false,
+    refreshesList: false,
+    tone: "error",
     ...flags,
-    // The contract may be stored, which is not an error to fix.
-    tone: flags.mayBeSaved ? "attention" : "error",
   };
 }
 
@@ -66,9 +71,12 @@ function refusal(error: ApiError): RegistrationFailure {
         ["customer"],
       );
     case 409:
+      // The number may belong to the contract of an earlier save that got no
+      // answer, so the list is asked for again.
       return failure(
         "Já existe um contrato com este número. Confira a lista de contratos.",
         ["number"],
+        { refreshesList: true },
       );
     default:
       return failure(SERVER_FAILURE);
@@ -86,12 +94,16 @@ export function registrationFailure(error: Error): RegistrationFailure {
       ? failure(
           "O contrato pode ter sido salvo, mas a resposta veio incompleta. Confira a lista de contratos antes de tentar de novo.",
           [],
-          { mayBeSaved: true },
+          // The contract may be stored, which is not an error to fix.
+          { mayBeSaved: true, refreshesList: true, tone: "attention" },
         )
       : failure(SERVER_FAILURE);
   }
 
+  // A save with no answer may have reached the server.
   return failure(
     "Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.",
+    [],
+    { refreshesList: true },
   );
 }

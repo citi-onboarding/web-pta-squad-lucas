@@ -172,3 +172,9 @@ Visual adjustments asked by the owner, with no new TDD cycle; the existing tests
 - [x] 11.2 Tests updated; tests of the removed helpers deleted; browser tests added for the single font and for the dark theme with axe
 - [x] 11.3 `pnpm typecheck`, `pnpm lint`, 755 of 755 feature tests, 23 of 23 `e2e/contract-proposal.spec.ts`; screenshots in `evidencias-s3-04/ajustes-visuais`
 - [x] 11.4 Specification, design D21, and change summary updated to match the screen
+
+## Review fixes
+
+- [x] R.1 Red: the contracts list is requested again after a `409` and after no answer; a customer id that is not a UUID is rejected; `beforeunload` sets `returnValue`; the accessibility checks run in both themes at 1040 and 375 px.
+- [x] R.2 Green: `mayBeSaved` for `409` and connection failures, `z.uuid()` for customer ids, `returnValue` in the guard.
+- [x] R.3 Refactor and gates.

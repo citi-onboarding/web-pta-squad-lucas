@@ -246,6 +246,18 @@ Run on 2026-12-07; the other gates above were not run again.
 | `pnpm exec playwright test e2e/contract-proposal.spec.ts`                           | 23 of 23   |
 | `pnpm exec openspec validate s3-04-web-contract-proposal --strict --no-interactive` | valid      |
 
+### Review fixes (2026-12-09)
+
+- **Merge of `develop`.** It brings S3-01 (#29) and the homologation panel (#33). The conflict in `docs/changes/README.md` kept both rows.
+- **The contracts list after a `409` or no answer.** The contracts list is now requested again after a `409` and after a save with no connection or no answer in time, because the contract may already be stored. A new `refreshesList` flag drives a new `onContractsMayHaveChanged` callback; `mayBeSaved`, which hides the nothing-saved notices, stays for a `201` outside the contract only, so a `409` or a connection failure keeps both notices.
+- **Customer ids.** The customer `id` of the triage decision and of the customer search is validated with `z.uuid()`. The synthetic triage fixtures (`customer-N`, and two ids in `e2e/document-triage.spec.ts`) became UUIDs, as the backend sends; no assertion changed.
+- **Leaving the page.** The `beforeunload` handler also sets `returnValue = ""`.
+- **Dark theme coverage.** The accessibility and overflow checks of the manager's form and of the seller's proposal run at 1040 and 375 px in both themes; the separate dark-theme test was folded into that matrix.
+- **Evidence.**
+  - Red: 9 unit tests failed. The theme matrix passed from the start, because it adds coverage.
+  - Green: `src/features/document-triage` plus the triage app tests 771 of 771; `e2e/contract-proposal.spec.ts` plus `e2e/document-triage.spec.ts` 47 of 47.
+  - `pnpm verify` on this machine had 58 failures under memory pressure, in seven files. Each file passes on its own: `triage-screen` 57 of 57, `customers-search` 58, `order-drafts` 46, `order-credit-check` 26, `internal-frame` 13, `triage-contract-registration` 7, `contracts-access` 6. CI is the confirmation.
+
 ## Related artifacts
 
 - [Proposal](../../openspec/changes/s3-04-web-contract-proposal/proposal.md)

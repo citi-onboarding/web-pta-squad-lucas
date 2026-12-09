@@ -339,7 +339,7 @@ On a registration failure the form SHALL keep every value, the system SHALL anno
 | Other status, or an answer that is not `201`, outside the contract | above "Salvar contrato" | O servidor não conseguiu responder corretamente. Tente novamente em instantes.  |
 | No connection or no answer in time                                 | above "Salvar contrato" | Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente. |
 
-The fields named by a `400` SHALL be read only from the paths of its problem body (`number`, `customerId`, `startDate`, `endDate`, `noticeDays`, `autoRenew`, `hasAmendment`, `paymentTerms`, `minVolumeCents`); a body that cannot be read SHALL count as naming no field. A `401` or `403` SHALL also make the application check the session again.
+The fields named by a `400` SHALL be read only from the paths of its problem body (`number`, `customerId`, `startDate`, `endDate`, `noticeDays`, `autoRenew`, `hasAmendment`, `paymentTerms`, `minVolumeCents`); a body that cannot be read SHALL count as naming no field. A `401` or `403` SHALL also make the application check the session again. After a `409`, or with no connection or no answer in time, the contract may already be stored, so the contracts list SHALL be requested again the next time it is shown.
 
 #### Scenario: Server refuses the end date
 
@@ -355,6 +355,16 @@ The fields named by a `400` SHALL be read only from the paths of its problem bod
 
 - **WHEN** the save answers `409`
 - **THEN** "Já existe um contrato com este número. Confira a lista de contratos." is shown at "Número do contrato", focus moves there, and the form keeps its values
+
+#### Scenario: Duplicate number requests the list again
+
+- **WHEN** the contracts list was already loaded, the save answers `409`, and the manager opens "Contratos e avisos"
+- **THEN** the list is requested again
+
+#### Scenario: No answer in time requests the list again
+
+- **WHEN** the contracts list was already loaded, the save gets no answer, and the manager opens "Contratos e avisos"
+- **THEN** the list is requested again
 
 #### Scenario: Session ended
 

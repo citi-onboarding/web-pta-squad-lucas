@@ -1,7 +1,7 @@
 // Synthetic data shaped as the triage `200` response in the backend openapi.json.
 export function customer(index: number) {
   return {
-    id: `customer-${index}`,
+    id: `00000000-0000-4000-8000-${String(index).padStart(12, "0")}`,
     erpId: `C-${String(index).padStart(3, "0")}`,
     name: `Example Customer ${index}`,
     cnpj: "12345678000195",
