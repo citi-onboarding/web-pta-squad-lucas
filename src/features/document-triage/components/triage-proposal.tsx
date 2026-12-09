@@ -1,8 +1,13 @@
-import { useId } from "react";
+import { useId, useState } from "react";
+import type { CSSProperties } from "react";
 
 import { classificationLabels } from "../lib/classification-labels";
 import { formatCnpj } from "../lib/format-cnpj";
+import { LONG_TEXTS_LENGTH } from "../lib/long-texts";
 import type { TriageResult } from "../types/triage";
+import type { ContractRegistration } from "./contract-form";
+import { ContractProposalView } from "./contract-proposal-view";
+import { entrance, focusRing, linkButton, smallTitle } from "./proposal-styles";
 
 const stepLabels = {
   read: "Leitura",
@@ -16,7 +21,7 @@ const sectionTitle =
 const chevron = (
   <svg
     aria-hidden="true"
-    className="size-4 transition-transform duration-200 group-open:rotate-90 motion-reduce:transition-none"
+    className="size-4 duration-200 group-open:rotate-90 motion-safe:transition-transform"
     fill="none"
     stroke="currentColor"
     strokeLinecap="round"
@@ -79,7 +84,7 @@ function CustomerChoice({
         </legend>
         {options.map((option) => (
           <label
-            className="border-border-default hover:bg-surface-hover has-checked:border-focus has-checked:bg-surface-selected text-text-primary bg-surface-card mt-2 flex cursor-pointer items-start gap-3 rounded-md border px-3 py-2.5 transition-colors motion-reduce:transition-none"
+            className="border-border-default hover:bg-surface-hover has-checked:border-focus has-checked:bg-surface-selected text-text-primary bg-surface-card mt-2 flex cursor-pointer items-start gap-3 rounded-md border px-3 py-2.5 motion-safe:transition-colors"
             key={option.id}
           >
             <input
@@ -163,15 +168,162 @@ function footerText(
   return "Cliente: sem correspondência.";
 }
 
+const PROPOSAL_NOTICE =
+  "Esta é uma proposta para você conferir. Nada foi salvo.";
+
+// ".tipo": the type of a contract document, right under its summary, with the
+// reason shortened to two lines when long.
+function ContractDocumentType({
+  result,
+  showsNotice,
+}: {
+  result: TriageResult;
+  showsNotice: boolean;
+}) {
+  const reasonId = useId();
+  const isLong = result.reason.length > LONG_TEXTS_LENGTH;
+  const [isExpanded, setExpanded] = useState(false);
+
+  return (
+    <section
+      className={`mt-3.5 ${entrance}`}
+      style={{ "--proposal-stagger-index": 1 } as CSSProperties}
+    >
+      <h2 className={smallTitle}>Tipo de documento</h2>
+      <p className="mt-1 text-[17px] leading-[1.3] font-bold">
+        {classificationLabels[result.classification]}
+      </p>
+      <p
+        className={`text-ink-soft mt-1 text-[13px] ${isLong && !isExpanded ? "line-clamp-2" : ""}`}
+        id={reasonId}
+      >
+        {result.reason}
+      </p>
+      {isLong ? (
+        <button
+          aria-controls={reasonId}
+          aria-expanded={isExpanded}
+          className={linkButton}
+          onClick={() => setExpanded((current) => !current)}
+          type="button"
+        >
+          {isExpanded ? "ver menos" : "ver completo"}
+        </button>
+      ) : null}
+      {showsNotice ? (
+        <p className="text-ink-soft mt-1 text-[13px]">{PROPOSAL_NOTICE}</p>
+      ) : null}
+    </section>
+  );
+}
+
+// The contract proposal of S3-04 in the review panel. The prototype's order:
+// summary, type, warnings, sections, notes, steps. Its own save bar replaces
+// the panel's footer, whose "nothing was saved" may stop being true.
+function ContractResult({
+  result,
+  registration,
+}: {
+  result: TriageResult & {
+    contractProposal: NonNullable<TriageResult["contractProposal"]>;
+  };
+  registration: ContractRegistration | undefined;
+}) {
+  // Once the contract of this result is stored, or may be, "nothing was saved"
+  // is no longer true, and stays so whatever a later save answers.
+  const [mayBeStored, setMayBeStored] = useState(false);
+
+  return (
+    <div className="min-w-0 px-4 pt-4 pb-6">
+      <ContractProposalView
+        documentType={
+          <ContractDocumentType result={result} showsNotice={!mayBeStored} />
+        }
+        mayBeStored={mayBeStored}
+        proposal={result.contractProposal}
+        registration={
+          registration && {
+            ...registration,
+            onContractRegistered: () => {
+              setMayBeStored(true);
+              registration.onContractRegistered();
+            },
+          }
+        }
+      />
+
+      {/* ".pts": the notes, on the card surface with amber markers. */}
+      <section
+        className={`border-line bg-surface-card rounded-proposal-card mt-3.5 border px-[18px] pt-4 pb-[18px] shadow-(--shadow-proposal-card) ${entrance}`}
+        style={{ "--proposal-stagger-index": 7 } as CSSProperties}
+      >
+        <h2 className={smallTitle}>Observações</h2>
+        {result.notes.length === 0 ? (
+          <p className="text-ink-soft mt-3 text-[13px]">Nenhuma observação.</p>
+        ) : (
+          <ul className="text-ink-soft marker:text-brand-amber mt-3 flex list-disc flex-col gap-2.5 pl-[18px] text-[13px] leading-[1.6]">
+            {result.notes.map((note, index) => (
+              <li key={index}>{note}</li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      {/* "details.steps": the steps, folded. */}
+      <details
+        className={`border-line bg-surface-card text-text-primary rounded-proposal-card mt-3.5 border ${entrance}`}
+        style={{ "--proposal-stagger-index": 8 } as CSSProperties}
+      >
+        <summary
+          className={`rounded-proposal-card cursor-pointer px-[18px] py-3.5 font-semibold ${focusRing}`}
+        >
+          <h2 className="inline">Passo a passo</h2>
+        </summary>
+        <ol className="text-ink-soft flex list-decimal flex-col gap-1.5 pr-[18px] pb-4 pl-9 text-[13px] leading-[1.6]">
+          {result.steps.map((step, index) => (
+            <li key={index}>
+              <strong>{stepLabels[step.kind]}</strong>:{" "}
+              <span>{step.description}</span>
+            </li>
+          ))}
+        </ol>
+      </details>
+    </div>
+  );
+}
+
 export function TriageProposal({
   result,
   className = "",
+  registration,
   ...choice
-}: ChoiceProps & { result: TriageResult; className?: string }) {
+}: ChoiceProps & {
+  result: TriageResult;
+  className?: string;
+  registration?: ContractRegistration | undefined;
+}) {
+  const { contractProposal } = result;
+
+  if (contractProposal) {
+    return (
+      // Scrolls on its own only beside the document: on a narrow screen the page
+      // scrolls, so that "Salvar contrato" stays at the bottom of the window.
+      <section
+        aria-label="Proposta de triagem"
+        className={`motion-safe:animate-results-in text-text-primary bg-surface-card flex min-h-0 min-w-0 flex-col text-sm break-words lg:overflow-y-auto ${className}`}
+      >
+        <ContractResult
+          registration={registration}
+          result={{ ...result, contractProposal }}
+        />
+      </section>
+    );
+  }
+
   return (
     <section
       aria-label="Proposta de triagem"
-      className={`animate-results-in text-text-primary bg-surface-card flex min-h-0 min-w-0 flex-col overflow-y-auto text-sm break-words motion-reduce:animate-none ${className}`}
+      className={`motion-safe:animate-results-in text-text-primary bg-surface-card flex min-h-0 min-w-0 flex-col overflow-y-auto text-sm break-words ${className}`}
     >
       <p className="border-b border-amber-200 bg-amber-50 px-5 py-2.5 text-amber-950">
         Esta é uma proposta para você conferir. Nada foi salvo.

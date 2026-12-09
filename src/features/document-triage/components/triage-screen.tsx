@@ -1,5 +1,5 @@
 import { useMutation } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { flushSync } from "react-dom";
 import type { FormEvent } from "react";
 
@@ -9,7 +9,10 @@ import { ApiError } from "@/shared/lib/api/errors";
 
 import { checkFile } from "../lib/check-file";
 import { getFailureMessage } from "../lib/failure-message";
+import { useUnsavedGuard } from "../lib/use-unsaved-guard";
 import { triageMutationOptions } from "../queries/triage-mutation";
+import type { CustomerReader } from "../types/customer-search";
+import { DiscardChangesDialog } from "./discard-changes-dialog";
 import { TriageDocument } from "./triage-document";
 import { TriageFilePicker } from "./triage-file-picker";
 import { TriageProcessing } from "./triage-processing";
@@ -25,9 +28,25 @@ type TriageScreenProps = {
   apiClient: ApiClient;
   // Lets the application check the session again when the triage is refused.
   onUnauthorized: () => void;
+  // Only a sales manager may register a contract; the backend enforces it.
+  canRegisterContracts?: boolean;
+  // Who searches customers for the contract form.
+  reader?: CustomerReader;
+  // The contract is, or may be, stored: the application refreshes its list.
+  onContractRegistered?: () => void;
+  // Lets the application ask before the person leaves with unsaved changes.
+  // Must keep its identity between renders.
+  onUnsavedChange?: (hasUnsavedChanges: boolean) => void;
 };
 
-export function TriageScreen({ apiClient, onUnauthorized }: TriageScreenProps) {
+export function TriageScreen({
+  apiClient,
+  onUnauthorized,
+  canRegisterContracts = false,
+  reader,
+  onContractRegistered = () => {},
+  onUnsavedChange,
+}: TriageScreenProps) {
   const [file, setFile] = useState<File>();
   // A refused file is explained only once the person asks to send it.
   const [isRefusalShown, setIsRefusalShown] = useState(false);
@@ -35,7 +54,7 @@ export function TriageScreen({ apiClient, onUnauthorized }: TriageScreenProps) {
   const [chosenId, setChosenId] = useState<string>();
   // The temporary address of the shown PDF, for opening it in another tab.
   const [viewUrl, setViewUrl] = useState<string>();
-  const { mutate, reset, data, error, isPending } = useMutation({
+  const { mutate, reset, data, error, isPending, submittedAt } = useMutation({
     ...triageMutationOptions(apiClient),
     onError: (failure) => {
       if (failure instanceof ApiError && failure.status === 401) {
@@ -75,17 +94,32 @@ export function TriageScreen({ apiClient, onUnauthorized }: TriageScreenProps) {
     };
   }, [data]);
 
+  const [hasUnsavedContract, setHasUnsavedContract] = useState(false);
+  const guard = useUnsavedGuard(hasUnsavedContract);
+
+  // Passed on in the same call: waiting for another render would let the person
+  // leave before the application knows about the change.
+  const reportUnsaved = useCallback(
+    (hasUnsavedChanges: boolean) => {
+      setHasUnsavedContract(hasUnsavedChanges);
+      onUnsavedChange?.(hasUnsavedChanges);
+    },
+    [onUnsavedChange],
+  );
+
   function chooseFile(chosen: File | undefined) {
-    setFile(chosen);
-    // Use the PDF MIME type regardless of what the selected file declares.
-    setViewUrl(
-      chosen && !checkFile(chosen)
-        ? URL.createObjectURL(chosen.slice(0, chosen.size, "application/pdf"))
-        : undefined,
-    );
-    setIsRefusalShown(false);
-    setChosenId(undefined);
-    reset();
+    return guard.runUnlessUnsaved(() => {
+      setFile(chosen);
+      // Use the PDF MIME type regardless of what the selected file declares.
+      setViewUrl(
+        chosen && !checkFile(chosen)
+          ? URL.createObjectURL(chosen.slice(0, chosen.size, "application/pdf"))
+          : undefined,
+      );
+      setIsRefusalShown(false);
+      setChosenId(undefined);
+      reset();
+    });
   }
 
   const fileProblem = file ? checkFile(file) : null;
@@ -104,10 +138,25 @@ export function TriageScreen({ apiClient, onUnauthorized }: TriageScreenProps) {
     if (fileProblem) {
       setIsRefusalShown(true);
     } else {
-      setChosenId(undefined);
-      mutate(file);
+      guard.runUnlessUnsaved(() => {
+        setChosenId(undefined);
+        mutate(file);
+      });
     }
   }
+
+  const registration =
+    canRegisterContracts && reader
+      ? {
+          apiClient,
+          reader,
+          onUnauthorized,
+          onContractRegistered,
+          // The same lists are out of date, without the contract being stored.
+          onContractsMayHaveChanged: onContractRegistered,
+          onUnsavedChange: reportUnsaved,
+        }
+      : undefined;
 
   const failure =
     (isRefusalShown && fileProblem) ||
@@ -161,11 +210,12 @@ export function TriageScreen({ apiClient, onUnauthorized }: TriageScreenProps) {
       </div>
 
       {/* The children keep their places in both layouts, so that neither the
-          file control nor the viewer is mounted again. */}
+          file control nor the viewer is mounted again. Clipped rather than
+          hidden, so that the contract's sticky save keeps to the window. */}
       <div
         className={
           isReviewing
-            ? "border-border-default bg-surface-card mt-4 grid grid-cols-[minmax(0,1fr)] overflow-hidden rounded-lg border lg:h-[calc(100dvh-9.5rem)] lg:min-h-[32rem] lg:grid-cols-[minmax(0,58fr)_minmax(0,42fr)] lg:grid-rows-[auto_minmax(0,1fr)]"
+            ? "border-border-default bg-surface-card mt-4 grid grid-cols-[minmax(0,1fr)] overflow-clip rounded-lg border lg:h-[calc(100dvh-9.5rem)] lg:min-h-[32rem] lg:grid-cols-[minmax(0,58fr)_minmax(0,42fr)] lg:grid-rows-[auto_minmax(0,1fr)]"
             : `mt-8 grid grow gap-6 ${shownFile && !isProcessing ? "lg:grid-cols-2" : ""}`
         }
       >
@@ -279,7 +329,10 @@ export function TriageScreen({ apiClient, onUnauthorized }: TriageScreenProps) {
           <TriageProposal
             chosenId={chosenId}
             className="triage-vt-info order-3 lg:order-none lg:col-start-2 lg:row-start-2"
+            // A new result starts a new contract form.
+            key={submittedAt}
             onChoose={setChosenId}
+            registration={registration}
             result={data}
           />
         ) : null}
@@ -291,6 +344,10 @@ export function TriageScreen({ apiClient, onUnauthorized }: TriageScreenProps) {
           />
         ) : null}
       </div>
+
+      {guard.isAsking ? (
+        <DiscardChangesDialog onDiscard={guard.discard} onKeep={guard.keep} />
+      ) : null}
     </main>
   );
 }

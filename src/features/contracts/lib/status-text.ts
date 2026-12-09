@@ -1,6 +1,6 @@
-import type { Contract } from "../types/contract";
+import { formatCalendarDay } from "@/shared/lib/calendar-day";
 
-import { formatDate } from "./format-date";
+import type { Contract } from "../types/contract";
 
 export function statusText({
   status,
@@ -12,7 +12,7 @@ export function statusText({
     case "NOTICE_OVERDUE":
       return "Prazo de aviso vencido";
     case "NOTIFY_BY":
-      return `Avisar até ${formatDate(noticeDeadline)}`;
+      return `Avisar até ${formatCalendarDay(noticeDeadline)}`;
     case "ON_TRACK":
       return "Em dia";
   }
