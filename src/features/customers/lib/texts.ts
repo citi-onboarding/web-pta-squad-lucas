@@ -16,7 +16,6 @@ export const searchTexts = {
   placeholder: "Buscar por nome, código ou CNPJ",
   clear: "Limpar busca",
   fieldLabel: "Buscar cliente por nome, código ou CNPJ",
-  hint: `Digite pelo menos ${SEARCH_RULES.minLength} caracteres.`,
   pending: "Buscando clientes…",
   accentHint: "Digite os acentos como no cadastro.",
   limitReached: `Mostrando ${SEARCH_RULES.resultLimit} clientes. Refine a busca para ver outros.`,

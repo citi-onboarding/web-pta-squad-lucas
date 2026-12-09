@@ -15,7 +15,7 @@ The search and the card SHALL be offered to `SELLER`, `MANAGER` and `FINANCE`. A
 
 ### Requirement: Search as the person types
 
-The page SHALL offer a search field named "Buscar cliente por nome, código ou CNPJ", limited to 100 characters. It SHALL search the trimmed text 300 milliseconds after the person stops typing, or at once on Enter. With an empty text it SHALL request `q=` and list the reader's customers, in the order received, with their count. With exactly 1 character it SHALL make no request and SHALL show, at once and without waiting for the pause, "Digite pelo menos 2 caracteres." while keeping on screen the last results, or the list.
+The page SHALL offer a search field named "Buscar cliente por nome, código ou CNPJ", limited to 100 characters. It SHALL search the trimmed text 300 milliseconds after the person stops typing, or at once on Enter. With an empty text it SHALL request `q=` and list the reader's customers, in the order received, with their count. There SHALL be no minimum length: a text of one or more characters, a single letter, digit or symbol included, SHALL be searched after the pause like any other, and no hint about its length SHALL be shown. A text that is empty after the trim, such as spaces only, SHALL be applied at once, without waiting for the pause, and SHALL list the reader's customers.
 
 #### Scenario: List on open
 
@@ -24,8 +24,18 @@ The page SHALL offer a search field named "Buscar cliente por nome, código ou C
 
 #### Scenario: A single character
 
-- **WHEN** the page opens or the list is shown and the person types one character
-- **THEN** the hint is added, the list stays and no request is made
+- **WHEN** the page opens or the list is shown and the person types one character, such as "a" or "5", and stops
+- **THEN** one request is made with that character as `q`, 300 milliseconds after the keystroke, and no hint about the length is shown
+
+#### Scenario: A single symbol
+
+- **WHEN** the person types "%", "_" or "\" alone and stops
+- **THEN** one request is made with that character as `q`
+
+#### Scenario: Only spaces
+
+- **WHEN** the person types spaces only
+- **THEN** the list of the reader's customers is requested, with an empty `q`, at once, and no hint is shown
 
 #### Scenario: Pause in typing
 
@@ -162,7 +172,7 @@ The trimmed search text SHALL be kept in `?q=`, replacing the current history en
 #### Scenario: Menu entry clears the search
 
 - **WHEN** the person chooses "Clientes" in the menu while a search is shown
-- **THEN** the field is empty and the hint is shown
+- **THEN** the field is empty and the list of customers is shown
 
 #### Scenario: Back from a card
 

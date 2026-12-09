@@ -2,7 +2,7 @@
 
 ### Requirement: Search as the person types
 
-The page SHALL show the title "Clientes", the subtitle "Consulte o cadastro e a situação comercial dos clientes." and a section "Consulta de clientes" with a search field named "Buscar cliente por nome, código ou CNPJ", with the placeholder "Buscar por nome, código ou CNPJ", limited to 100 characters. It SHALL search the trimmed text 120 milliseconds after the person stops typing, or at once on Enter. With an empty text it SHALL request `q=` and list the reader's customers, in the order received, with their count. With exactly 1 character it SHALL make no request and SHALL show, at once and without waiting for the pause, "Digite pelo menos 2 caracteres." while keeping on screen the last results, or the list. A field with text SHALL offer "Limpar busca", which empties it and returns the focus to it.
+The page SHALL show the title "Clientes", the subtitle "Consulte o cadastro e a situação comercial dos clientes." and a section "Consulta de clientes" with a search field named "Buscar cliente por nome, código ou CNPJ", with the placeholder "Buscar por nome, código ou CNPJ", limited to 100 characters. It SHALL search the trimmed text 120 milliseconds after the person stops typing, or at once on Enter. With an empty text it SHALL request `q=` and list the reader's customers, in the order received, with their count. There SHALL be no minimum length: a text of one or more characters, a single letter, digit or symbol included, SHALL be searched after the pause like any other, and no hint about its length SHALL be shown. A text that is empty after the trim, such as spaces only, SHALL be applied at once, without waiting for the pause, and SHALL list the reader's customers. A field with text SHALL offer "Limpar busca", which empties it and returns the focus to it.
 
 #### Scenario: List on open
 
@@ -11,8 +11,18 @@ The page SHALL show the title "Clientes", the subtitle "Consulte o cadastro e a 
 
 #### Scenario: A single character
 
-- **WHEN** the page opens or the list is shown and the person types one character
-- **THEN** the hint is added, the list stays and no request is made
+- **WHEN** the page opens or the list is shown and the person types one character, such as "a" or "5", and stops
+- **THEN** one request is made with that character as `q`, 120 milliseconds after the keystroke, and no hint about the length is shown
+
+#### Scenario: A single symbol
+
+- **WHEN** the person types "%", "_" or "\" alone and stops
+- **THEN** one request is made with that character as `q`
+
+#### Scenario: Only spaces
+
+- **WHEN** the person types spaces only
+- **THEN** the list of the reader's customers is requested, with an empty `q`, at once, and no hint is shown
 
 #### Scenario: Pause in typing
 
@@ -24,10 +34,15 @@ The page SHALL show the title "Clientes", the subtitle "Consulte o cadastro e a 
 - **WHEN** the person presses the Enter key in the field before the pause ends
 - **THEN** the request is made at once
 
-#### Scenario: Erasing below the minimum
+#### Scenario: Erasing down to one character
 
 - **WHEN** results are shown and the person erases the text down to one character
-- **THEN** the hint is shown at once and the last results stay, with no request
+- **THEN** that character is searched after the pause, with no hint, and the rows of the earlier text are not shown as its answer
+
+#### Scenario: Erasing the whole text
+
+- **WHEN** results are shown and the person erases the field
+- **THEN** the list of the reader's customers is requested at once
 
 #### Scenario: Clear the search
 
