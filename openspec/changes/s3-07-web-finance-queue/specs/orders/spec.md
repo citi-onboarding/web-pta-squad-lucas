@@ -2,12 +2,22 @@
 
 ### Requirement: Forward a credit-blocked order to finance
 
-When the current draft revision was refused for insufficient credit, the order builder SHALL offer "Encaminhar ao financeiro". It SHALL ask for a justification of 1 to 500 characters, keep the forward action disabled while the justification is blank, send the draft revision and the trimmed justification once, and then open the order detail. A refusal for an inactive customer MUST NOT offer the forward. A conflict SHALL say that the order changed or can no longer be forwarded.
+When the current draft revision was refused for insufficient credit, or no refusal applies and the synchronized credit of the saved draft is insufficient, the order builder SHALL offer "Encaminhar ao financeiro". It SHALL ask for a justification of 1 to 500 characters, keep the forward action disabled while the justification is blank, send the draft revision and the trimmed justification once, and then open the order detail. A refusal for an inactive customer MUST NOT offer the forward. A conflict SHALL say that the order changed or can no longer be forwarded, and an unavailable credit check SHALL ask to try again later.
 
 #### Scenario: Seller forwards the blocked order
 
 - **WHEN** the send of the current draft is refused for insufficient credit and the seller forwards it with "Cliente paga na sexta"
 - **THEN** the request carries the draft revision and that justification, and the seller lands on the order detail
+
+#### Scenario: Blocked by the synchronized credit
+
+- **WHEN** the saved draft has no send refusal and its synchronized credit decision is insufficient
+- **THEN** the builder offers "Encaminhar ao financeiro" while "Enviar ao ERP" stays disabled
+
+#### Scenario: Credit check unavailable
+
+- **WHEN** the API answers `503` to the forward
+- **THEN** the builder says that the current credit could not be checked and keeps the draft
 
 #### Scenario: Inactive customer
 

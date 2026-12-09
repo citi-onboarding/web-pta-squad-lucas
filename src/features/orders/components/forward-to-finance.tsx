@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 
 import { ModalDialog } from "@/shared/components/modal-dialog";
 import type { ApiClient } from "@/shared/lib/api/create-client";
+import { ApiError } from "@/shared/lib/api/errors";
 
 import { getRefusal } from "../lib/failures";
 import { useForwardToFinance } from "../queries/use-forward-to-finance";
@@ -10,6 +11,16 @@ import { Notice } from "./notice";
 import { navyButton, outlineButton } from "./styles";
 
 const MAX_JUSTIFICATION = 500;
+
+function forwardFailureText(error: Error) {
+  if (getRefusal(error)?.code === "order-draft-changed") {
+    return "O rascunho mudou. Revise os itens antes de encaminhar.";
+  }
+  if (error instanceof ApiError && error.status === 503) {
+    return "Não foi possível consultar o crédito atual no ERP. Tente de novo em instantes.";
+  }
+  return "Não foi possível encaminhar o pedido ao financeiro. Tente de novo.";
+}
 
 type ForwardToFinanceProps = {
   client: ApiClient;
@@ -43,11 +54,7 @@ export function ForwardToFinance({
     );
   }
 
-  const refused = forward.error
-    ? getRefusal(forward.error)?.code === "order-draft-changed"
-      ? "O rascunho mudou. Revise os itens antes de encaminhar."
-      : "Não foi possível encaminhar o pedido ao financeiro. Tente de novo."
-    : null;
+  const refused = forward.error ? forwardFailureText(forward.error) : null;
 
   return (
     <>

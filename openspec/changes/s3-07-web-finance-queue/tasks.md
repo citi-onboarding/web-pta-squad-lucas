@@ -25,3 +25,10 @@
 - [x] 5.1 Add a Playwright + axe check for the finance queue page
 - [x] 5.2 Run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm build` and `pnpm test:e2e`
 - [x] 5.3 Write `docs/changes/s3-07-web-finance-queue.md` and evaluate an ADR
+
+## 6. Forward with the synchronized block (found in the demonstration)
+
+- [x] 6.1 Update the spec and design (D1b)
+- [x] 6.2 Red: builder tests for the synchronized block and the 503 answer
+- [x] 6.3 Green: offer the forward for the synchronized block and explain the 503
+- [x] 6.4 Run the gates again and update the change document

@@ -22,7 +22,7 @@ Let the seller forward an order blocked for insufficient credit to finance, and 
 
 ## Resulting behavior
 
-- Builder: "Encaminhar ao financeiro" opens a dialog that requires a justification (up to 500 characters); success opens `/pedidos/{id}` with "Aguardando financeiro". Not offered for an inactive customer. A refusal keeps the draft and explains it.
+- Builder: when the order is above the limit (an ERP refusal of the current revision, or the synchronized credit that keeps the send disabled), "Encaminhar ao financeiro" opens a dialog that requires a justification (up to 500 characters); success opens `/pedidos/{id}` with "Aguardando financeiro". Not offered for an inactive customer. A refusal keeps the draft and explains it; an unavailable ERP credit check asks to try again.
 - Finance queue: each order shows customer and code, seller or "Sem vendedor", total, available credit and excess at the block, justification, and who forwarded it and when (Recife time). "Aprovar" asks for confirmation and reports the ERP number, or that the ERP has not received it yet. "Recusar" requires a reason. Every decision refreshes the queue; a conflict says the order was already decided.
 - My orders: the detail shows the justification and the rejection reason, and the history names the finance steps.
 
@@ -35,12 +35,13 @@ Let the seller forward an order blocked for insufficient credit to finance, and 
 
 - Red: `pnpm exec vitest run src/app/finance-queue.test.tsx src/app/order-finance-forward.test.tsx` 12 failed, 1 passed (inactive customer guard).
 - Green: the same command, 13 passed.
+- Synchronized block (design D1b, found while recording the demonstration): Red with 2 failures in `src/app/order-finance-forward.test.tsx`, Green with 8 passed there and 150 passed across the send and credit suites.
 - `pnpm format:check`: passed.
-- `pnpm verify` (typecheck, lint, 2168 tests, `openspec validate --all --strict`, `skills:check`): passed.
-- `pnpm test:coverage`: 2168 passed.
+- `pnpm verify` (typecheck, lint, 2170 tests, `openspec validate --all --strict`, `skills:check`): passed.
+- `pnpm test:coverage`: 2170 passed (a first run had one timing failure in `user-administration-review.test.tsx`, unrelated; the rerun passed).
 - `pnpm build`: passed.
 - `pnpm exec playwright test e2e/finance-queue.spec.ts`: 2 passed (1280 px and 390 px, axe WCAG 2.1 AA with no violations on the list and the rejection dialog).
-- `pnpm test:e2e`: 275 passed (13.7 min).
+- `pnpm test:e2e`: 275 passed (13.7 min), and 275 passed again after the synchronized-block fix (14.2 min).
 
 ## Related artifacts
 

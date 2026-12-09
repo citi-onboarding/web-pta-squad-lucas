@@ -181,6 +181,76 @@ describe("forwarding a credit-blocked draft to finance", () => {
   });
 });
 
+describe("forwarding a draft blocked by the synchronized credit", () => {
+  // No send refusal: only the synchronized credit blocks the send.
+  function handleSyncBlocked(forwardAnswer?: () => Response) {
+    const forwards = handleBlockedDraft(insufficient, forwardAnswer);
+    server.use(
+      http.get(draftUrl, () =>
+        HttpResponse.json({
+          ...sendDraft,
+          creditDecision: { kind: "insufficient-credit", excessCents: 600 },
+        }),
+      ),
+      http.get(`${draftUrl}/send`, () => HttpResponse.json(snapshot())),
+    );
+    return forwards;
+  }
+
+  it("offers the forward while the send stays disabled", async () => {
+    const forwards = handleSyncBlocked();
+    server.use(...trackedOrdersApi({ details: [waitingDetail] }).handlers);
+    const router = renderAt(editorPath);
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole("button", { name: forwardName }));
+    expect(
+      screen.getByRole("button", { name: /enviar ao erp/i }),
+    ).toHaveAttribute("aria-disabled", "true");
+    const dialog = await screen.findByRole("dialog", { name: forwardName });
+    await user.type(
+      within(dialog).getByLabelText(justificationLabel),
+      "Cliente paga na sexta",
+    );
+    await user.click(
+      within(dialog).getByRole("button", { name: "Encaminhar" }),
+    );
+
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe(`/pedidos/${firstDraft.id}`),
+    );
+    expect(forwards).toEqual([
+      { draftRevision: loadedRevision, justification: "Cliente paga na sexta" },
+    ]);
+  });
+
+  it("asks to try again later when the credit cannot be checked", async () => {
+    handleSyncBlocked(() =>
+      HttpResponse.json(
+        problemBody("order-credit-unavailable" as ProblemCode, {}, 503),
+        {
+          status: 503,
+          headers: { "Content-Type": "application/problem+json" },
+        },
+      ),
+    );
+    const router = renderAt(editorPath);
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole("button", { name: forwardName }));
+    const dialog = await screen.findByRole("dialog", { name: forwardName });
+    await user.type(within(dialog).getByLabelText(justificationLabel), "Ok");
+    await user.click(
+      within(dialog).getByRole("button", { name: "Encaminhar" }),
+    );
+
+    expect(
+      await screen.findByText(/não foi possível consultar o crédito atual/i),
+    ).toBeVisible();
+    expect(router.state.location.pathname).toBe(editorPath);
+  });
+});
+
 describe("finance decision in the order detail", () => {
   it("shows the justification, the rejection reason and who rejected", async () => {
     const rejected: TrackedDetail = {

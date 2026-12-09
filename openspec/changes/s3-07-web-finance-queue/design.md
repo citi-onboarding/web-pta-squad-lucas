@@ -5,6 +5,7 @@ See proposal.md. The builder already derives the refusal of the current revision
 ## Decisions
 
 - **D1 · Forward lives in the orders feature**, next to the credit block in the summary, because only the builder knows the reviewed revision. After success it opens `/pedidos/{id}`, whose detail shows "Aguardando financeiro"; the builder would only report that the order is no longer editable.
+- **D1b · Also offered for the synchronized block.** The builder disables the send while the synchronized credit is insufficient, so the ERP never refuses that draft; the backend forward then checks the current ERP credit itself (backend design D1b).
 - **D2 · New feature `finance-queue`** with its own endpoint module, schema and page. It does not import `orders`; money uses `src/shared/lib/format-cents.ts` and dates use the shared Recife formatting.
 - **D3 · Approval asks for confirmation** in a dialog, because it sends the order to the ERP and cannot be undone. Rejection uses the same dialog with the reason field.
 - **D4 · Tolerant contract.** `justification` and `rejectionReason` are read as null when absent, so the web can ship before or after the backend.
