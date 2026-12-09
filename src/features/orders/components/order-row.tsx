@@ -7,10 +7,13 @@ import type { TrackedOrderList } from "../types/tracked-order";
 import { OrderStatusChip } from "./order-status-chip";
 import { cell } from "./styles";
 
-type OrderRowProps = { order: TrackedOrderList["orders"][number] };
+type OrderRowProps = {
+  order: TrackedOrderList["orders"][number];
+  showSeller?: boolean;
+};
 
 // The whole row opens the order; the link in it is what the keyboard reaches.
-export function OrderRow({ order }: OrderRowProps) {
+export function OrderRow({ order, showSeller = false }: OrderRowProps) {
   const navigate = useNavigate();
   const to = `/pedidos/${order.id}`;
 
@@ -40,6 +43,18 @@ export function OrderRow({ order }: OrderRowProps) {
           {order.customer.erpId}
         </span>
       </td>
+      {showSeller ? (
+        <td className={cell}>
+          {order.seller === null ? (
+            <span className="text-text-muted">
+              <span aria-hidden="true">—</span>
+              <span className="sr-only">{listTexts.noSeller}</span>
+            </span>
+          ) : (
+            <span className="break-words">{order.seller.name}</span>
+          )}
+        </td>
+      ) : null}
       <td
         className={`${cell} text-text-secondary whitespace-nowrap tabular-nums`}
       >
