@@ -23,7 +23,10 @@ export function MyOrderRoute({ user }: { user: User }) {
       }
       user={user}
     >
-      <main className="mx-auto w-full max-w-5xl px-4 py-8">
+      <main
+        className="mx-auto w-full max-w-5xl min-w-0 px-4 py-8"
+        data-surface="tinted"
+      >
         {tracksOwnOrders(user.role) ? (
           <OrderDetailPage
             actor={{ id: user.id, role: user.role }}

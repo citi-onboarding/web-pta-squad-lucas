@@ -37,6 +37,7 @@ const roleMenus = [
       ["Pedidos", "/pedidos"],
       ["Clientes", "/clientes"],
       ["Painel do comercial", "/painel"],
+      ["Clientes em risco", "/clientes-em-risco"],
     ],
   },
   {

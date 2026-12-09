@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import type { ComponentProps } from "react";
 
 import { MetricGroupSkeleton } from "@/shared/components/metric-group-skeleton";
 import type { ApiClient } from "@/shared/lib/api/create-client";
@@ -25,6 +26,7 @@ type Props = {
   onUnauthorized: () => void;
   contractItem: PendingItem;
   overdueItem: PendingItem;
+  risk: ComponentProps<typeof ChurnRiskCard>;
 };
 
 const arrowButton =
@@ -54,6 +56,7 @@ export function WeeklyRevenueView({
   onUnauthorized,
   contractItem,
   overdueItem,
+  risk,
 }: Props) {
   const { data, error, isError, isFetching, isPending, refetch } =
     useWeeklyRevenue(client, weekStart, onUnauthorized);
@@ -202,7 +205,7 @@ export function WeeklyRevenueView({
         <div aria-busy={false}>
           <div className="mt-5 grid items-stretch gap-6 lg:grid-cols-[64fr_36fr]">
             <WeeklyComparison revenue={data} />
-            <ChurnRiskCard />
+            <ChurnRiskCard {...risk} />
           </div>
 
           <div className="mt-6">

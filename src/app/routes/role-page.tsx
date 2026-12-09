@@ -5,6 +5,7 @@ import { getApiClient } from "../api-client";
 import { AppShell } from "../layout/app-shell";
 import { rolePages, syncPage, tracksOwnOrders } from "../role-access";
 import { AgentRunsRoute } from "./agent-runs-route";
+import { ChurnRiskRoute } from "./churn-risk-route";
 import { ContractsRoute } from "./contracts-route";
 import { CustomersRoute } from "./customers-route";
 import { DashboardPage } from "./dashboard-page";
@@ -19,6 +20,7 @@ const featurePages: Partial<
   Record<string, (props: { user: User }) => React.JSX.Element>
 > = {
   "/clientes": CustomersRoute,
+  "/clientes-em-risco": ChurnRiskRoute,
   "/contratos": ContractsRoute,
   "/usuarios": UsersRoute,
   "/sincronizacao": SyncRunsRoute,
@@ -52,7 +54,7 @@ export function RolePage({ path, user }: { path: string; user: User }) {
           </h1>
         </main>
       ) : isDashboard ? (
-        <DashboardPage userName={user.name} />
+        <DashboardPage userName={user.name} viewerId={user.id} />
       ) : Feature ? (
         <Feature user={user} />
       ) : (
