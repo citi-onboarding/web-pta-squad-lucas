@@ -1,0 +1,39 @@
+## ADDED Requirements
+
+### Requirement: Forward a credit-blocked order to finance
+
+When the current draft revision was refused for insufficient credit, the order builder SHALL offer "Encaminhar ao financeiro". It SHALL ask for a justification of 1 to 500 characters, keep the forward action disabled while the justification is blank, send the draft revision and the trimmed justification once, and then open the order detail. A refusal for an inactive customer MUST NOT offer the forward. A conflict SHALL say that the order changed or can no longer be forwarded.
+
+#### Scenario: Seller forwards the blocked order
+
+- **WHEN** the send of the current draft is refused for insufficient credit and the seller forwards it with "Cliente paga na sexta"
+- **THEN** the request carries the draft revision and that justification, and the seller lands on the order detail
+
+#### Scenario: Inactive customer
+
+- **WHEN** the send is refused because the customer is not active
+- **THEN** the builder does not offer "Encaminhar ao financeiro"
+
+#### Scenario: Blank justification
+
+- **WHEN** the justification is blank
+- **THEN** the forward action is disabled and no request is sent
+
+#### Scenario: Forward refused
+
+- **WHEN** the API answers `409`
+- **THEN** the builder says that the order could not be forwarded and keeps the draft
+
+### Requirement: Show the finance decision in the order detail
+
+The order detail SHALL show the justification sent to finance and, for a rejected order, the rejection reason. The history SHALL name the steps "Encaminhado ao financeiro", "Aprovado pelo financeiro" and "Recusado pelo financeiro" with who and when.
+
+#### Scenario: Rejected order
+
+- **WHEN** the seller opens a rejected order
+- **THEN** the detail shows the status "Recusado", the justification, the rejection reason and the history step "Recusado pelo financeiro" with the finance user's name
+
+#### Scenario: Approved order
+
+- **WHEN** the seller opens an order approved and sent to the ERP
+- **THEN** the history shows "Aprovado pelo financeiro" followed by the send steps and the status "Enviado ao ERP"

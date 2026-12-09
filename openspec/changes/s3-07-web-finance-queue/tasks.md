@@ -1,0 +1,27 @@
+## 1. SDD
+
+- [x] 1.1 Write proposal, specs and design
+- [x] 1.2 Validate with `openspec validate s3-07-web-finance-queue --strict`
+
+## 2. Red
+
+- [x] 2.1 Developer writes route tests for the finance queue page (list, empty, failure, approve, reject, conflict) with MSW
+- [x] 2.2 Developer writes builder tests for the forward (offered, not offered for inactive, blank justification, success navigation, conflict)
+- [x] 2.3 Developer writes My orders tests for the finance history steps, justification and rejection reason
+- [x] 2.4 Run the tests and confirm they fail
+
+## 3. Green
+
+- [x] 3.1 Add the finance-queue feature (types, endpoints, queries, page) and its route
+- [x] 3.2 Add the forward action to the builder
+- [x] 3.3 Add the finance fields and history texts to My orders
+
+## 4. Refactor
+
+- [x] 4.1 Simplify without changing behavior (dispensed: the new code is already small)
+
+## 5. Consolidation
+
+- [x] 5.1 Add a Playwright + axe check for the finance queue page
+- [x] 5.2 Run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm build` and `pnpm test:e2e`
+- [x] 5.3 Write `docs/changes/s3-07-web-finance-queue.md` and evaluate an ADR
