@@ -107,6 +107,7 @@ describe("browser with no inline PDF support and a working viewer", () => {
     render(
       <TestProviders>
         <TriageScreen
+          onDraftOpened={() => undefined}
           apiClient={createTestApiClient({ fetch })}
           onUnauthorized={vi.fn()}
         />

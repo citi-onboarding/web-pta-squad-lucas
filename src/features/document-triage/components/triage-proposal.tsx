@@ -4,9 +4,11 @@ import type { CSSProperties } from "react";
 import { classificationLabels } from "../lib/classification-labels";
 import { formatCnpj } from "../lib/format-cnpj";
 import { LONG_TEXTS_LENGTH } from "../lib/long-texts";
-import type { TriageResult } from "../types/triage";
+import type { ReviewState } from "../lib/order-review";
+import type { OpenRequest, TriageResult } from "../types/triage";
 import type { ContractRegistration } from "./contract-form";
 import { ContractProposalView } from "./contract-proposal-view";
+import { OrderReview } from "./order-review";
 import { entrance, focusRing, linkButton, smallTitle } from "./proposal-styles";
 
 const stepLabels = {
@@ -292,16 +294,28 @@ function ContractResult({
   );
 }
 
+type ProposalProps = ChoiceProps & {
+  result: TriageResult;
+  className?: string;
+  reviewState: ReviewState;
+  onReviewStateChange: (state: ReviewState) => void;
+  onOpenDraft: (request: OpenRequest) => void;
+  isOpeningDraft: boolean;
+  openDraftFailure: string | null;
+  registration?: ContractRegistration | undefined;
+};
+
 export function TriageProposal({
   result,
   className = "",
+  reviewState,
+  onReviewStateChange,
+  onOpenDraft,
+  isOpeningDraft,
+  openDraftFailure,
   registration,
   ...choice
-}: ChoiceProps & {
-  result: TriageResult;
-  className?: string;
-  registration?: ContractRegistration | undefined;
-}) {
+}: ProposalProps) {
   const { contractProposal } = result;
 
   if (contractProposal) {
@@ -347,6 +361,19 @@ export function TriageProposal({
         <h3 className={sectionTitle}>Cliente</h3>
         <CustomerOutcome decision={result.customer} {...choice} />
       </div>
+
+      {result.classification === "order" && result.orderProposal ? (
+        <OrderReview
+          chosenCustomerId={choice.chosenId ?? null}
+          customer={result.customer}
+          isOpening={isOpeningDraft}
+          onOpen={onOpenDraft}
+          onStateChange={onReviewStateChange}
+          openFailure={openDraftFailure}
+          proposal={result.orderProposal}
+          state={reviewState}
+        />
+      ) : null}
 
       <div className={section}>
         <h3 className={sectionTitle}>Pontos de atenção</h3>

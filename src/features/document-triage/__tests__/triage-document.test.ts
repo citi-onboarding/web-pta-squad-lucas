@@ -35,7 +35,7 @@ describe("triageDocument", () => {
 
     await expect(
       triageDocument(createTestApiClient({ fetch }), pdf),
-    ).resolves.toEqual(triageResult);
+    ).resolves.toEqual({ ...triageResult, orderProposal: null });
 
     expect(fetch).toHaveBeenCalledTimes(1);
     const [url, init] = fetch.mock.calls[0]!;

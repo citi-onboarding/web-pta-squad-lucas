@@ -72,6 +72,7 @@ async function showProposal(
   const view = render(
     <TestProviders>
       <TriageScreen
+        onDraftOpened={vi.fn()}
         apiClient={createTestApiClient()}
         canRegisterContracts={role === "MANAGER"}
         onUnauthorized={vi.fn()}
@@ -597,6 +598,7 @@ describe("results that are not contracts", () => {
       render(
         <TestProviders>
           <TriageScreen
+            onDraftOpened={vi.fn()}
             apiClient={createTestApiClient()}
             canRegisterContracts
             onUnauthorized={vi.fn()}

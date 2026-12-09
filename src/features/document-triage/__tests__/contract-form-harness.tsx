@@ -87,6 +87,7 @@ export async function showContractForm(
     <TestProviders>
       <MemoryRouter>
         <TriageScreen
+          onDraftOpened={vi.fn()}
           apiClient={createTestApiClient()}
           canRegisterContracts
           onContractRegistered={onContractRegistered}
