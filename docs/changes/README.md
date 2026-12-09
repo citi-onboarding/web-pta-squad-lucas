@@ -30,6 +30,7 @@ to date as the change evolves.
 
 | Change ID                                                               | Title                                                                     | Status      | Related ADRs                 |
 | ----------------------------------------------------------------------- | ------------------------------------------------------------------------- | ----------- | ---------------------------- |
+| [redesign-my-orders](redesign-my-orders.md)                             | "Meus pedidos" list and detail in the redesigned look                     | in-progress | —                            |
 | [s3-02-web-triage-order-draft](s3-02-web-triage-order-draft.md)         | Order draft review from the document triage                               | in-progress | —                            |
 | [s3-04-web-contract-proposal](s3-04-web-contract-proposal.md)           | Contract proposal and registration on the triage screen                   | in-progress | —                            |
 | [s3-01-churn-risk-list](s3-01-churn-risk-list.md)                       | Churn risk list page, outreach contact actions, and customer card risk    | in-progress | ADR-0001, ADR-0007           |

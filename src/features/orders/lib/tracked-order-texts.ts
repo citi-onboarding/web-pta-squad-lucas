@@ -41,6 +41,15 @@ export const detailTexts = {
   noHistory: "Este pedido ainda não tem histórico de status.",
 } as const;
 
+export const orderColumnTitles = [
+  "Pedido",
+  "Cliente",
+  "Criado em",
+  "Status",
+  "Nº no ERP",
+  "Total",
+] as const;
+
 export const itemColumnTitles = [
   "Código",
   "Produto",

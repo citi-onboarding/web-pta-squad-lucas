@@ -104,6 +104,27 @@ const listedIds = () =>
     (row.getAttribute("href") ?? "").replace("/pedidos/", ""),
   );
 
+// The table row that holds each order link, in screen order.
+const tableRows = () =>
+  orderRows().map((link) => link.closest("tr") as HTMLElement | null);
+
+// Each cell of a row holds every fragment listed for it, in column order.
+function expectCells(
+  row: HTMLElement | null | undefined,
+  cells: (string | RegExp)[][],
+) {
+  expect(row).toBeInstanceOf(HTMLTableRowElement);
+  const found = [...row!.children];
+  expect(found).toHaveLength(cells.length);
+  cells.forEach((fragments, index) => {
+    for (const fragment of fragments) {
+      expect(found[index]).toHaveTextContent(fragment);
+    }
+  });
+}
+
+const main = () => screen.getByRole("main");
+
 const ids = (orders: TrackedSummary[]) => orders.map((order) => order.id);
 
 async function expectListed(orders: TrackedSummary[]) {
@@ -260,34 +281,83 @@ describe("order list content", () => {
     }
   });
 
-  it("shows each order with its fields, in the server order", async () => {
+  it("shows each order as a table row, in the server order", async () => {
     process.env.TZ = "UTC";
     simulateOrders([draftOrder, sentOrder]);
 
     openAt();
 
     await expectListed([draftOrder, sentOrder]);
-    const [draft, sent] = orderRows();
-    for (const text of [
-      "Mercado Sol",
-      "Cliente C0102",
-      "Rascunho",
-      "05/12/2026 10:30",
-      "Sem número no ERP",
-      /R\$\s*123,45/,
-    ]) {
-      expect(draft).toHaveTextContent(text);
-    }
-    for (const text of [
-      "Atacado Bom Preço",
-      "Cliente C0205",
-      "Enviado ao ERP",
-      "04/12/2026 15:00",
-      "Nº no ERP 4321",
-      /R\$\s*105,00/,
-    ]) {
-      expect(sent).toHaveTextContent(text);
-    }
+    const [draftLink, sentLink] = orderRows();
+    expect(draftLink).toHaveAccessibleName("Pedido 70000000");
+    const [draft, sent] = tableRows();
+    expectCells(draft, [
+      ["Pedido 70000000"],
+      ["Mercado Sol", "C0102"],
+      ["05/12/2026 10:30"],
+      ["Rascunho"],
+      ["—", "Sem número no ERP"],
+      [/^R\$\s*123,45$/],
+    ]);
+    expect(sentLink).toHaveAccessibleName("Pedido 70000000");
+    expectCells(sent, [
+      ["Pedido 70000000"],
+      ["Atacado Bom Preço", "C0205"],
+      ["04/12/2026 15:00"],
+      ["Enviado ao ERP"],
+      ["4321"],
+      [/^R\$\s*105,00$/],
+    ]);
+    // The dash of the missing number is not read; its words are.
+    const missing = within(draft!).getByText("—");
+    expect(missing).toHaveAttribute("aria-hidden", "true");
+    expect(within(main()).queryByText("Cliente C0102")).not.toBeInTheDocument();
+    expect(within(main()).queryByText(/Nº no ERP \d/)).not.toBeInTheDocument();
+  });
+
+  it("names the table columns in order", async () => {
+    simulateOrders([draftOrder]);
+
+    openAt();
+
+    await expectListed([draftOrder]);
+    expect(
+      within(screen.getByRole("table"))
+        .getAllByRole("columnheader")
+        .map((header) => header.textContent),
+    ).toEqual([
+      "Pedido",
+      "Cliente",
+      "Criado em",
+      "Status",
+      "Nº no ERP",
+      "Total",
+    ]);
+  });
+
+  it("titles the block with the count once the last page is loaded", async () => {
+    simulateOrders(manyOrders(3));
+
+    openAt();
+
+    await expectListed(manyOrders(3));
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Pedidos" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("3 pedidos")).toBeInTheDocument();
+  });
+
+  it("titles the block without a count while more pages exist", async () => {
+    const orders = manyOrders(25);
+    simulateOrders(orders);
+
+    openAt();
+
+    await expectListed(orders.slice(0, 20));
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Pedidos" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/^\d+ pedidos?$/)).not.toBeInTheDocument();
   });
 
   it("shows no other amount for an order", async () => {
@@ -296,23 +366,25 @@ describe("order list content", () => {
     openAt();
 
     await expectListed([sentOrder]);
-    expect(orderRows()[0]?.textContent?.match(/R\$/g)).toHaveLength(1);
+    expect(tableRows()[0]?.textContent?.match(/R\$/g)).toHaveLength(1);
   });
 
-  it.each(["mouse", "keyboard"])("opens an order by %s", async (input) => {
+  it.each(["row", "keyboard"])("opens an order by %s", async (input) => {
     simulateOrders([sentOrder]);
     server.use(
       ...trackedOrdersApi({ details: [sentDetail] }).handlers.slice(1),
     );
     const { router } = openAt();
     await expectListed([sentOrder]);
-    const [row] = orderRows();
     const user = userEvent.setup();
 
-    if (input === "mouse") {
-      await user.click(row!);
+    if (input === "row") {
+      // A click anywhere on the row, away from the link.
+      const [row] = tableRows();
+      expect(row).toBeInstanceOf(HTMLTableRowElement);
+      await user.click(within(row!).getByText("Atacado Bom Preço"));
     } else {
-      act(() => row!.focus());
+      act(() => orderRows()[0]!.focus());
       await user.keyboard("{Enter}");
     }
 
@@ -334,7 +406,7 @@ describe("order status labels", () => {
     openAt();
 
     await expectListed(orders);
-    orderRows().forEach((row, index) =>
+    tableRows().forEach((row, index) =>
       expect(row).toHaveTextContent(statusLabels[index]![1]),
     );
     expect(optionTexts("Status")).toEqual([
@@ -408,6 +480,27 @@ describe("order list filters in the address", () => {
     expect(router.state.location.search).toBe("");
     expect(select("Cliente")).toHaveDisplayValue("Todos os clientes");
     expect(select("Status")).toHaveDisplayValue("Todos os status");
+    expect(queryButton("Limpar filtros")).not.toBeInTheDocument();
+  });
+
+  it("offers no clear action without a filter", async () => {
+    simulateOrders([draftOrder, sentOrder]);
+
+    openAt();
+
+    await expectListed([draftOrder, sentOrder]);
+    expect(queryButton("Limpar filtros")).not.toBeInTheDocument();
+  });
+
+  it("offers the clear action as soon as a filter is chosen", async () => {
+    simulateOrders([draftOrder, sentOrder]);
+    openAt();
+    await expectListed([draftOrder, sentOrder]);
+
+    await choose("Status", "Rascunho");
+
+    await expectListed([draftOrder]);
+    expect(button("Limpar filtros")).toBeInTheDocument();
   });
 
   it("ignores filter values that are not valid", async () => {
@@ -419,6 +512,7 @@ describe("order list filters in the address", () => {
     expect(requests[0]?.search).toBe("");
     expect(select("Cliente")).toHaveDisplayValue("Todos os clientes");
     expect(select("Status")).toHaveDisplayValue("Todos os status");
+    expect(queryButton("Limpar filtros")).not.toBeInTheDocument();
   });
 
   it("asks the next page with the same filters and the cursor", async () => {
@@ -627,6 +721,11 @@ describe("order list states", () => {
     openAt();
 
     expect(await screen.findByText(noOrders)).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Os pedidos montados na ficha do cliente aparecem aqui.",
+      ),
+    ).toBeInTheDocument();
     expect(queryButton("Carregar mais")).not.toBeInTheDocument();
   });
 
@@ -746,6 +845,21 @@ describe("order list states", () => {
     await expectAlert(loadFailure);
     expect(button("Tentar novamente")).toBeInTheDocument();
     expect(orderRows()).toHaveLength(0);
+  });
+});
+
+describe("order list accessibility", () => {
+  it("names the selects and the scrolling table region", async () => {
+    simulateOrders([draftOrder]);
+
+    openAt();
+
+    await expectListed([draftOrder]);
+    expect(select("Cliente")).toBeInTheDocument();
+    expect(select("Status")).toBeInTheDocument();
+    const region = screen.getByRole("region", { name: "Tabela de pedidos" });
+    expect(region).toHaveAttribute("tabindex", "0");
+    expect(within(region).getByRole("table")).toBeInTheDocument();
   });
 });
 
