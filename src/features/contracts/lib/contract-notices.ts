@@ -1,5 +1,6 @@
+import { formatCalendarDay } from "@/shared/lib/calendar-day";
+
 import type { Contract } from "../types/contract";
-import { formatDate } from "./format-date";
 
 export type ContractNotices = {
   // Contracts whose notice the company still has to send.
@@ -38,7 +39,7 @@ export function describeContractNotices({
 }: ContractNotices) {
   const parts = [
     upcoming > 0 && nextDeadline
-      ? `${upcoming} até ${formatDate(nextDeadline).slice(0, 5)}`
+      ? `${upcoming} até ${formatCalendarDay(nextDeadline).slice(0, 5)}`
       : null,
     overdue > 0 ? `${overdue} com prazo vencido` : null,
   ].filter(Boolean);

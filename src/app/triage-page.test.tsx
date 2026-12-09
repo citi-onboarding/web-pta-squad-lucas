@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 
+import { contractResult } from "@/features/document-triage/__tests__/contract-fixtures";
 import { triageResult } from "@/features/document-triage/__tests__/fixtures";
 import { server } from "@/shared/testing/msw/server";
 import { apiUrl } from "@/shared/testing/test-api-client";
@@ -130,5 +131,26 @@ describe("/triagem route", () => {
     expect(screen.queryByText(triageResult.reason)).toBeNull();
     expect(fileInput()?.files).toHaveLength(0);
     expect(requests).toHaveLength(1);
+  });
+});
+
+describe("contract proposal on /triagem", () => {
+  const sellerNotice =
+    "Somente o gerente comercial pode cadastrar este contrato.";
+
+  it.each([
+    ["SELLER", true],
+    ["MANAGER", false],
+  ])("shows the seller's notice to %s: %s", async (role, isShown) => {
+    handleSession(role);
+    handleTriage(() => HttpResponse.json(contractResult()));
+    renderAt("/triagem");
+
+    await sendPdf();
+
+    await screen.findByRole("heading", {
+      name: "Proposta de cadastro do contrato",
+    });
+    expect(screen.queryByText(sellerNotice) !== null).toBe(isShown);
   });
 });
