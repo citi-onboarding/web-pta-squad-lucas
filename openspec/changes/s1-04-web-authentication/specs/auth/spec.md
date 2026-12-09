@@ -122,7 +122,7 @@ The system SHALL show each role only its menu entries in the listed order, follo
 - SELLER: Clientes, Clientes em risco, Triagem de documentos, Meus pedidos.
 - MANAGER: Painel do comercial, Clientes em risco, Contratos e avisos, Clientes, Triagem de documentos, Pedidos.
 - FINANCE: Fila do financeiro, Pedidos, Clientes, Painel do comercial.
-- ADMIN: Usuários, Carga do histórico, Sincronização com o ERP.
+- ADMIN: Usuários, Carga do histórico, Sincronização com o ERP, Execuções do agente.
 
 "Meus pedidos" and "Pedidos" are the same page, titled as in the user's menu.
 
