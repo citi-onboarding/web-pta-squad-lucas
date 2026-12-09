@@ -44,7 +44,12 @@ const roles = [
   {
     role: "ADMIN",
     path: "/usuarios",
-    entries: ["Usuários", "Carga do histórico", "Sincronização com o ERP"],
+    entries: [
+      "Usuários",
+      "Carga do histórico",
+      "Sincronização com o ERP",
+      "Execuções do agente",
+    ],
   },
 ];
 

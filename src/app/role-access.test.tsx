@@ -46,6 +46,7 @@ const roleMenus = [
       ["Usuários", "/usuarios"],
       ["Carga do histórico", "/carga"],
       ["Sincronização com o ERP", "/sincronizacao"],
+      ["Execuções do agente", "/execucoes-do-agente"],
     ],
   },
 ];
