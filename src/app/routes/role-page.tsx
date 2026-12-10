@@ -9,6 +9,7 @@ import { ChurnRiskRoute } from "./churn-risk-route";
 import { ContractsRoute } from "./contracts-route";
 import { CustomersRoute } from "./customers-route";
 import { DashboardPage } from "./dashboard-page";
+import { HistoricalLoadRoute } from "./historical-load-route";
 import { MyOrdersRoute } from "./my-orders-route";
 import { PlaceholderPage } from "./placeholder-page";
 import { SyncRunsRoute } from "./sync-runs-route";
@@ -23,6 +24,7 @@ const featurePages: Partial<
   "/clientes-em-risco": ChurnRiskRoute,
   "/contratos": ContractsRoute,
   "/usuarios": UsersRoute,
+  "/carga": HistoricalLoadRoute,
   "/sincronizacao": SyncRunsRoute,
   "/execucoes-do-agente": AgentRunsRoute,
   "/triagem": TriageRoute,

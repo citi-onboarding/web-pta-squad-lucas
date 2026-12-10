@@ -1,6 +1,10 @@
 import { screen, within } from "@testing-library/react";
-import { HttpResponse } from "msw";
+import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it } from "vitest";
+
+import { emptyReport } from "@/features/historical-load/__tests__/fixtures";
+import { server } from "@/shared/testing/msw/server";
+import { apiUrl } from "@/shared/testing/test-api-client";
 
 import {
   buildUser,
@@ -89,6 +93,11 @@ const refusedPages = roleMenus.flatMap(({ role, entries }) =>
 describe("role access", () => {
   beforeEach(() => {
     handleIdentity(unauthorized);
+    server.use(
+      http.get(apiUrl("api/v1/historical-load/report"), () =>
+        HttpResponse.json(emptyReport),
+      ),
+    );
   });
 
   it.each(roleMenus)(

@@ -2,6 +2,7 @@ import { screen, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 
+import { emptyReport } from "@/features/historical-load/__tests__/fixtures";
 import { server } from "@/shared/testing/msw/server";
 import { apiUrl } from "@/shared/testing/test-api-client";
 
@@ -74,6 +75,11 @@ describe("internal page frame", () => {
     "frames a $role page with the brand, current entry, name and role",
     async ({ role, path, current, title }) => {
       signInAs(role);
+      server.use(
+        http.get(apiUrl("api/v1/historical-load/report"), () =>
+          HttpResponse.json(emptyReport),
+        ),
+      );
       renderAt(path);
 
       const nav = await menu();
@@ -123,7 +129,7 @@ describe("internal page frame", () => {
 
   it.each([
     { role: "FINANCE", path: "/pedidos", title: "Pedidos" },
-    { role: "ADMIN", path: "/carga", title: "Carga do histórico" },
+    { role: "FINANCE", path: "/financeiro/fila", title: "Fila do financeiro" },
   ])(
     "shows $path under construction, under the ERP status",
     async ({ role, path, title }) => {

@@ -14,3 +14,10 @@ export const twoItemCells = [
 export const twoItemCell =
   "border-border-default -mt-px -ml-px min-w-0 border-t border-l px-7 py-[22px]";
 export const twoItemLabel = "text-text-secondary text-[13.5px] font-medium";
+
+// The grid of the three- and four-indicator layouts, shared by `MetricGroup` and
+// its skeleton.
+export const gridLayouts = {
+  3: "sm:grid-cols-3 sm:divide-x",
+  4: "sm:grid-cols-2 lg:grid-cols-4 lg:divide-x",
+} as const;

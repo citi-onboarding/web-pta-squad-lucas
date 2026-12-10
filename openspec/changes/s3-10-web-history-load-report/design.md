@@ -32,7 +32,7 @@ Alternative rejected: placing the screen inside `agent-run-log` or `erp-sync`. D
 
 ### D2. Requests and cache
 
-Report: query key `["historical-load", "report"]`, `staleTime: Infinity`, no refetch on focus, interval or reconnect; one retry is left to the explicit "Tentar de novo". Issue: key `["historical-load", "issue", id]`, fetched only while its dialog is open (`enabled`), same no-refetch rule, `retry: false` so `404` and the retry button stay deterministic. Both paths are relative (`api/v1/historical-load/...`) and use the session cookie only.
+Report: query key `["historical-load", "report"]`, `staleTime: Infinity`, no refetch on focus, interval or reconnect; one retry is left to the explicit "Tentar novamente". Issue: key `["historical-load", "issue", id]`, fetched only while its dialog is open (`enabled`), same no-refetch rule, `retry: false` so `404` and the retry button stay deterministic. Both paths are relative (`api/v1/historical-load/...`) and use the session cookie only.
 
 ### D3. Contract schemas
 

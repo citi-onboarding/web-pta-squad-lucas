@@ -145,7 +145,7 @@ Each card SHALL list "Correções por tipo", one line per correction type with i
 
 ### Requirement: Problem detail with the original row and reason
 
-Choosing a problem SHALL request `GET api/v1/historical-load/issues/{id}` and show, in a dialog titled with the problem's label, the file, "Linha N", the reason (the label and the outcome tag) and "Linha original" as a list of every column name with its value, in the order received, an empty value shown as "—". When the problem has no original row, the dialog SHALL say "Linha original não registrada nesta carga." A `404` SHALL say "Esta pendência não existe mais. Atualize a página." Any other failure SHALL say "Não foi possível abrir a pendência." with a "Tentar de novo" button. Closing the dialog SHALL return the focus to the chosen problem.
+Choosing a problem SHALL request `GET api/v1/historical-load/issues/{id}` and show, in a dialog titled with the problem's label, the file, "Linha N", the reason (the label and the outcome tag) and "Linha original" as a list of every column name with its value, in the order received, an empty value shown as "—". When the problem has no original row, the dialog SHALL say "Linha original não registrada nesta carga." A `404` SHALL say "Esta pendência não existe mais. Atualize a página." Any other failure SHALL say "Não foi possível abrir a pendência." with a "Tentar novamente" button. Closing the dialog SHALL return the focus to the chosen problem.
 
 #### Scenario: Detail shows the row and the reason
 
@@ -168,7 +168,7 @@ Choosing a problem SHALL request `GET api/v1/historical-load/issues/{id}` and sh
 #### Scenario: Detail fails and is retried
 
 - **GIVEN** the detail answers `500` once and then `200`
-- **WHEN** the administrator chooses the problem and then "Tentar de novo"
+- **WHEN** the administrator chooses the problem and then "Tentar novamente"
 - **THEN** the dialog shows the original row
 
 #### Scenario: Focus returns
@@ -178,7 +178,7 @@ Choosing a problem SHALL request `GET api/v1/historical-load/issues/{id}` and sh
 
 ### Requirement: Report states
 
-While the report loads, the screen SHALL show "Carregando a carga do histórico…" as a status. When no run was recorded (empty run), it SHALL show "Nenhuma carga registrada." and "Os números aparecem aqui depois que a carga do histórico rodar." On a failure or a response outside the contract it SHALL show "Não foi possível carregar a carga do histórico." with a "Tentar de novo" button that requests the report again, and SHALL NOT show a partial report. On `401` the app SHALL check the session again; on `403` the screen SHALL show "Você não tem acesso a esta página" and no report.
+While the report loads, the screen SHALL show "Carregando a carga do histórico…" as a status. When no run was recorded (empty run), it SHALL show "Nenhuma carga registrada." and "Os números aparecem aqui depois que a carga do histórico rodar." On a failure or a response outside the contract it SHALL show "Não foi possível carregar a carga do histórico." with a "Tentar novamente" button that requests the report again, and SHALL NOT show a partial report. On `401` the app SHALL check the session again; on `403` the screen SHALL show "Você não tem acesso a esta página" and no report.
 
 #### Scenario: Loading
 
@@ -194,7 +194,7 @@ While the report loads, the screen SHALL show "Carregando a carga do histórico�
 #### Scenario: Failure and retry
 
 - **GIVEN** the report answers `500` and then `200`
-- **WHEN** the administrator chooses "Tentar de novo"
+- **WHEN** the administrator chooses "Tentar novamente"
 - **THEN** the cards are shown
 
 #### Scenario: Response outside the contract
