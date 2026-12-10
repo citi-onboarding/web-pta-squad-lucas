@@ -1,8 +1,10 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useState } from "react";
 import type { ComponentProps } from "react";
+import { useSearchParams } from "react-router-dom";
 
 import { identityQueryOptions } from "@/features/auth/queries/identity-query";
+import { MonthlyRevenueView } from "@/features/dashboard/components/monthly-revenue-view";
 import { WeeklyRevenueView } from "@/features/dashboard/components/weekly-revenue-view";
 import { TabBar } from "@/shared/components/tab-bar";
 import { OverdueCustomersPage } from "@/features/overdue-customers/components/overdue-customers-page";
@@ -30,6 +32,12 @@ const sections = [
     id: "overdue",
     label: "Clientes em atraso",
     intro: "Acompanhe os clientes com títulos vencidos e priorize a cobrança.",
+  },
+  {
+    id: "monthly",
+    label: "Evolução mensal",
+    intro:
+      "Selecione um mês para consultar os valores por vendedor e categoria.",
   },
 ] as const;
 
@@ -98,7 +106,22 @@ export function DashboardPage({
   userName: string;
   viewerId: string;
 }) {
-  const [section, setSection] = useState<Section>("weekly");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialSection: Section =
+    searchParams.get("aba") === "evolucao"
+      ? "monthly"
+      : searchParams.get("aba") === "atraso"
+        ? "overdue"
+        : "weekly";
+  const [section, setSection] = useState<Section>(initialSection);
+  const handleSectionChange = (next: Section) => {
+    setSection(next);
+    if (searchParams.has("aba")) {
+      const updated = new URLSearchParams(searchParams);
+      updated.delete("aba");
+      setSearchParams(updated, { replace: true });
+    }
+  };
   const [weekStart, setWeekStart] = useState<string>();
   const apiClient = getApiClient();
   const queryClient = useQueryClient();
@@ -158,19 +181,8 @@ export function DashboardPage({
         className="mt-5"
         idPrefix="dashboard"
         label="Seções do painel"
-        onChange={(id) => setSection(id as Section)}
-        tabs={[
-          ...sections.map(({ id, label }) => ({ id, label })),
-          {
-            id: "monthly",
-            label: (
-              <>
-                Evolução mensal <span className="text-xs">· Em breve</span>
-              </>
-            ),
-            disabled: true,
-          },
-        ]}
+        onChange={(id) => handleSectionChange(id as Section)}
+        tabs={sections.map(({ id, label }) => ({ id, label }))}
         value={section}
       />
 
@@ -194,8 +206,13 @@ export function DashboardPage({
                 contractItem={contractItem}
                 onOpenOverdue={() => setSection("overdue")}
               />
-            ) : (
+            ) : id === "overdue" ? (
               <OverdueCustomersPage
+                client={apiClient}
+                onUnauthorized={checkIdentity}
+              />
+            ) : (
+              <MonthlyRevenueView
                 client={apiClient}
                 onUnauthorized={checkIdentity}
               />
