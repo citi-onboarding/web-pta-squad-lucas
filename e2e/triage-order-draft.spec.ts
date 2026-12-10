@@ -3,11 +3,18 @@ import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
 import {
+  customerCheck,
   openableProposal,
   openableRequestItems,
 } from "../src/features/document-triage/__tests__/order-fixtures";
 import { buildDraft } from "../src/features/orders/__tests__/fixtures";
 import { snapshot } from "../src/features/orders/__tests__/send-fixtures";
+import {
+  appearances,
+  chooseAppearance,
+  expectAppearance,
+} from "./support/appearance";
+import { waitForSettledAnimations } from "./support/settled-animations";
 
 // Simulated API and a fake document: this proves nothing about cookies, CORS,
 // the real multipart handling, or the backend.
@@ -60,7 +67,7 @@ function fakePdf() {
   };
 }
 
-async function mockApi(page: Page) {
+async function mockApi(page: Page, triageAnswer: unknown = result) {
   const api = {
     creations: [] as unknown[],
     replacements: [] as unknown[],
@@ -108,7 +115,7 @@ async function mockApi(page: Page) {
       return answer(snapshot({ orderId: ORDER_ID }));
     }
 
-    if (pathname.endsWith("/triage")) return answer(result);
+    if (pathname.endsWith("/triage")) return answer(triageAnswer);
 
     if (pathname.endsWith("/products")) return answer({ products: [] });
 
@@ -134,7 +141,9 @@ async function mockApi(page: Page) {
   return api;
 }
 
+// Reads the page at rest: the order draft enters like the contract proposal.
 async function expectAccessible(page: Page) {
+  await waitForSettledAnimations(page);
   const { violations } = await new AxeBuilder({ page })
     // Leaves out what is inside the viewer; the frame itself is still checked.
     .exclude(["iframe", "*"])
@@ -189,4 +198,89 @@ test("goes from the PDF to the review and to the builder, and the PDF lines are 
     page.getByRole("region", { name: "Itens do PDF para incluir" }),
   ).toHaveCount(0);
   expect(api.sends).toEqual([]);
+});
+
+// Spec: "Order draft layout" (redesign-triage-order-proposal).
+const second = {
+  id: "00000000-0000-4000-8000-000000000002",
+  erpId: "C-002",
+  name: "Cliente Fictício Dois",
+  cnpj: "11222333000181",
+};
+
+const choosingResult = {
+  ...result,
+  customer: {
+    outcome: "needs_choice",
+    match: null,
+    options: [customer, second],
+  },
+  orderProposal: {
+    ...openableProposal,
+    customerChecks: [customerCheck(customer.id), customerCheck(second.id)],
+  },
+};
+
+for (const appearance of appearances) {
+  test(`shows the order draft in the proposal layout, accessible in the ${appearance} appearance`, async ({
+    page,
+  }) => {
+    await chooseAppearance(page, appearance);
+    await mockApi(page, choosingResult);
+    await page.goto("/triagem");
+
+    await page.getByLabel("Arquivo PDF").setInputFiles(fakePdf());
+    await page.getByRole("button", { name: "Enviar para triagem" }).click();
+
+    const review = page.getByRole("region", { name: "Rascunho do pedido" });
+    await expect(review).toBeVisible();
+    await expect(
+      review.getByRole("heading", { level: 2, name: "Rascunho do pedido" }),
+    ).toBeVisible();
+    await expect(review.getByText("Cliente a escolher")).toBeVisible();
+    await expect(review.getByText("Escolha o cliente.")).toBeVisible();
+    await expect(
+      review.getByRole("button", { name: "Abrir na montagem" }),
+    ).toBeDisabled();
+    await expect(page.getByText("Justificativa", { exact: true })).toHaveCount(
+      0,
+    );
+
+    await expectAppearance(page, appearance);
+    await expectAccessible(page);
+
+    await review
+      .getByRole("group", { name: "Escolha o cliente" })
+      .getByRole("radio")
+      .first()
+      .check();
+
+    await expect(
+      review.getByText("1 de 2 linhas ligadas ao catálogo"),
+    ).toBeVisible();
+    await expect(
+      review.getByRole("button", { name: "Abrir na montagem" }),
+    ).toBeEnabled();
+    await expectAccessible(page);
+  });
+}
+
+test("keeps the order draft within a phone screen", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await mockApi(page);
+  await page.goto("/triagem");
+
+  await page.getByLabel("Arquivo PDF").setInputFiles(fakePdf());
+  await page.getByRole("button", { name: "Enviar para triagem" }).click();
+  await expect(
+    page.getByRole("region", { name: "Rascunho do pedido" }),
+  ).toBeVisible();
+
+  expect(
+    await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth <=
+        document.documentElement.clientWidth,
+    ),
+  ).toBe(true);
 });
