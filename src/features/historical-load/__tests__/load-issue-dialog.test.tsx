@@ -9,7 +9,12 @@ import { server } from "@/shared/testing/msw/server";
 import { apiUrl } from "@/shared/testing/test-api-client";
 
 import { issueId, makeIssueDetail, makeReport } from "./fixtures";
-import { card, groupNamed, renderLoaded, summaryOf } from "./screen-harness";
+import {
+  analysis,
+  chooseFile,
+  openGroup as openGroupBody,
+  renderLoaded,
+} from "./screen-harness";
 
 const ISSUE_URL = apiUrl("api/v1/historical-load/issues/:id");
 
@@ -58,13 +63,14 @@ function stubIssues(
   return requested;
 }
 
-// Opens the group "Título sem cliente" of titulos.csv.
+// Chooses the file "Títulos" and opens its group "Título sem cliente"; the
+// group is the body that lists the records.
 async function openGroup() {
   await renderLoaded(makeReport());
   const user = userEvent.setup();
-  const group = groupNamed(card("titulos.csv"), problemLabel);
 
-  await user.click(summaryOf(group));
+  await chooseFile(user, "Títulos");
+  const group = await openGroupBody(user, analysis("Títulos"), problemLabel);
 
   return { user, group };
 }
@@ -164,8 +170,8 @@ describe("Problem detail with the original row and reason", () => {
     stubIssues(() => HttpResponse.json({ status: 401 }, { status: 401 }));
     const { onUnauthorized } = await renderLoaded(makeReport());
     const user = userEvent.setup();
-    const group = groupNamed(card("titulos.csv"), problemLabel);
-    await user.click(summaryOf(group));
+    await chooseFile(user, "Títulos");
+    const group = await openGroupBody(user, analysis("Títulos"), problemLabel);
     await user.click(problemButton(group, chosenName));
 
     await waitFor(() => expect(onUnauthorized).toHaveBeenCalledTimes(1));
@@ -175,8 +181,8 @@ describe("Problem detail with the original row and reason", () => {
     stubIssues(() => HttpResponse.json({ status: 403 }, { status: 403 }));
     const { onUnauthorized } = await renderLoaded(makeReport());
     const user = userEvent.setup();
-    const group = groupNamed(card("titulos.csv"), problemLabel);
-    await user.click(summaryOf(group));
+    await chooseFile(user, "Títulos");
+    const group = await openGroupBody(user, analysis("Títulos"), problemLabel);
     await user.click(problemButton(group, chosenName));
     const dialog = await screen.findByRole("dialog", { name: problemLabel });
 

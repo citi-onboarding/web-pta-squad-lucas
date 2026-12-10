@@ -5,9 +5,13 @@ export function formatCount(count: number) {
   return countFormat.format(count);
 }
 
-// The detail under "Carregadas".
-export function formatCorrected(correctedCount: number) {
-  return correctedCount === 0
-    ? "Nenhuma com correção"
-    : `${formatCount(correctedCount)} com correção`;
+// A count with its noun: "1 linha com correção", "3 linhas com correção" or
+// the sentence for none.
+export function formatCountWithNoun(
+  count: number,
+  { one, many, none }: { one: string; many: string; none: string },
+) {
+  if (count === 0) return none;
+
+  return count === 1 ? `1 ${one}` : `${formatCount(count)} ${many}`;
 }

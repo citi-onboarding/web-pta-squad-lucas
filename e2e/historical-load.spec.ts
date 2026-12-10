@@ -2,7 +2,7 @@
 // in both themes", and the no-access page of a manager on /carga.
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 
 import {
   makeIssueDetail,
@@ -96,13 +96,28 @@ async function expectNoSidewaysScroll(page: Page) {
   ).toBeLessThanOrEqual(0);
 }
 
-const titlesCard = (page: Page) =>
-  page.getByRole("region", { name: "titulos.csv" });
+const filesTable = (page: Page) =>
+  page.getByRole("region", { name: "Arquivos de origem" });
+
+const titlesFile = (page: Page) =>
+  filesTable(page).getByRole("button", { name: /Títulos/ });
 
 const titlesGroup = (page: Page) =>
-  titlesCard(page)
-    .getByRole("group")
-    .filter({ has: page.locator("summary", { hasText: groupLabel }) });
+  page.getByRole("button", { name: new RegExp(groupLabel) });
+
+const problemButton = (page: Page) =>
+  page.getByRole("button", { name: problemName });
+
+// Tabs until the element has the focus, so the test does not depend on how
+// many controls come before it.
+async function tabTo(page: Page, target: Locator, key = "Tab") {
+  for (let step = 0; step < 80; step++) {
+    await page.keyboard.press(key);
+    if (await target.evaluate((element) => element === document.activeElement))
+      return;
+  }
+  await expect(target).toBeFocused();
+}
 
 for (const appearance of appearances) {
   for (const width of [1280, 390]) {
@@ -117,21 +132,32 @@ for (const appearance of appearances) {
       await expect(
         page.getByRole("heading", { level: 1, name: "Carga do histórico" }),
       ).toBeVisible();
-      await expect(titlesCard(page)).toBeVisible();
+      await expect(
+        page.getByRole("region", { name: "Visão geral da carga" }),
+      ).toBeVisible();
       await expectAppearance(page, appearance);
       await expectNoSidewaysScroll(page);
       await expectNoAccessibilityViolations(page);
 
-      await titlesGroup(page).locator("summary").click();
+      await titlesFile(page).click();
       await expect(
-        titlesGroup(page).getByRole("button", { name: problemName }),
-      ).toBeVisible();
+        filesTable(page).locator('[aria-current="true"]'),
+      ).toHaveCount(1);
+      await expect(titlesFile(page)).toHaveAttribute("aria-current", "true");
+
+      await titlesGroup(page).click();
+      await expect(titlesGroup(page)).toHaveAttribute("aria-expanded", "true");
+      await expect(problemButton(page)).toBeVisible();
       await expectNoSidewaysScroll(page);
       await expectNoAccessibilityViolations(page);
 
-      await titlesGroup(page)
-        .getByRole("button", { name: problemName })
+      await page
+        .getByRole("button", { name: "Ver todos os registros" })
         .click();
+      await expect(page.getByText("36 de 36 registros")).toBeVisible();
+      await expectNoSidewaysScroll(page);
+
+      await problemButton(page).click();
       const dialog = page.getByRole("dialog", { name: groupLabel });
       await expect(dialog.getByText("Linha original")).toBeVisible();
       await expect(dialog).toContainText("num_pedido");
@@ -141,26 +167,28 @@ for (const appearance of appearances) {
   }
 }
 
-test("Keyboard: open a group, choose a problem and close the dialog with Escape", async ({
+test("Keyboard: choose a file, open a group, choose a record and close the dialog with Escape", async ({
   page,
 }) => {
   await mockLoadApi(page);
   await page.goto(loadPath);
-  await expect(titlesCard(page)).toBeVisible();
+  await expect(titlesFile(page)).toBeVisible();
 
-  const summary = titlesGroup(page).locator("summary");
-  for (let step = 0; step < 60; step++) {
-    await page.keyboard.press("Tab");
-    if (await summary.evaluate((element) => element === document.activeElement))
-      break;
-  }
-  await expect(summary).toBeFocused();
+  await tabTo(page, titlesFile(page));
   await page.keyboard.press("Enter");
+  await expect(titlesFile(page)).toHaveAttribute("aria-current", "true");
 
-  const problem = titlesGroup(page).getByRole("button", { name: problemName });
-  await expect(problem).toBeVisible();
-  await page.keyboard.press("Tab");
-  await expect(problem).toBeFocused();
+  await tabTo(page, titlesGroup(page));
+  await page.keyboard.press("Enter");
+  await expect(titlesGroup(page)).toHaveAttribute("aria-expanded", "true");
+
+  const showAll = page.getByRole("button", { name: "Ver todos os registros" });
+  await tabTo(page, showAll);
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("36 de 36 registros")).toBeVisible();
+
+  // The footer comes after the records: go back to the record by keyboard.
+  await tabTo(page, problemButton(page), "Shift+Tab");
   await page.keyboard.press("Enter");
 
   const dialog = page.getByRole("dialog", { name: groupLabel });
@@ -182,7 +210,32 @@ test("Keyboard: open a group, choose a problem and close the dialog with Escape"
 
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
-  await expect(problem).toBeFocused();
+  await expect(problemButton(page)).toBeFocused();
+});
+
+test("Reduced motion: an opened group shows its records at once", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await mockLoadApi(page);
+  await page.goto(loadPath);
+  await titlesFile(page).click();
+  await expect(titlesGroup(page)).toBeVisible();
+
+  const body = page.locator(
+    `[id="${await titlesGroup(page).getAttribute("aria-controls")}"]`,
+  );
+  await titlesGroup(page).click();
+
+  await expect(problemButton(page)).toBeVisible();
+  expect(
+    await body.evaluate(
+      (element) => getComputedStyle(element).transitionDuration,
+    ),
+  ).toBe("0s");
+  expect(
+    await body.evaluate((element) => element.getBoundingClientRect().height),
+  ).toBeGreaterThan(0);
 });
 
 test("Manager opens the address: no access and no request", async ({

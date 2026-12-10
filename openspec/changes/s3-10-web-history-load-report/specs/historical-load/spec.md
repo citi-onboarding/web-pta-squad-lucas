@@ -46,21 +46,33 @@ When the screen opens, the web app SHALL request `GET api/v1/historical-load/rep
 - **WHEN** 60 seconds pass
 - **THEN** no new request to `api/v1/historical-load/report` is sent
 
-### Requirement: Latest run and one card per spreadsheet
+### Requirement: Latest run and load overview
 
-Below the heading, the screen SHALL say "Última carga: DD/MM/AAAA às HH:mm" from the run's recording time in the viewer's time zone, and "Rodar a carga de novo com os mesmos arquivos não duplica os números." Then it SHALL show one card per file, in the order received, headed by the file name, with four numbers labelled "Lidas", "Carregadas", "Descartadas" and "Pendentes", written with `.` between thousands. Under "Carregadas" it SHALL say "N com correção" with the corrected count ("Nenhuma com correção" for 0).
+Below the heading, the screen SHALL say "Última carga: DD/MM/AAAA às HH:mm" from the run's recording time in the viewer's time zone. It SHALL then show the panel "Visão geral da carga", stating how many files were processed ("1 arquivo processado", "N arquivos processados"), with four totals over every file of the run: "Linhas lidas", "Linhas carregadas", "Linhas descartadas" and "Linhas pendentes", written with `.` between thousands. Under the totals it SHALL show a bar split in loaded, discarded and pending rows, each part proportional to its real count, the share of loaded rows over read rows as "N,NN% das linhas carregadas" with two decimals, and the total of loaded rows with at least one correction as "N linhas carregadas com correção" ("1 linha carregada com correção", "Nenhuma linha carregada com correção"). That total SHALL be the sum of each file's corrected rows, never the sum of the corrections by type, since one row can carry several corrections. When no row was read, the share SHALL NOT be shown and the bar SHALL be empty. At the end of the page the screen SHALL say "Reprocessar os mesmos arquivos não duplica os registros."
 
-#### Scenario: Three files
+#### Scenario: Totals of the run
 
-- **GIVEN** the report has `Clientes - Comercial.xlsx`, `Pedidos 2025-2026 - Comercial.xlsx` and `titulos.csv`
+- **GIVEN** the report has Clientes (read 139, loaded 120, corrected 2, discarded 16, pending 3), Pedidos (15359, 15329, 777, 30, 0) and titulos.csv (8313, 8216, 364, 43, 54)
 - **WHEN** the screen is shown
-- **THEN** three cards appear in that order, each headed by its file name
+- **THEN** the overview says "3 arquivos processados", "Linhas lidas" 23.811, "Linhas carregadas" 23.665, "Linhas descartadas" 89, "Linhas pendentes" 57, "99,39% das linhas carregadas" and "1.143 linhas carregadas com correção"
 
-#### Scenario: Numbers of a card
+#### Scenario: Corrected rows are not the sum of the corrections
 
-- **GIVEN** `titulos.csv` read 8313, loaded 8216, corrected 364, discarded 43 and pending 54
-- **WHEN** its card is shown
-- **THEN** it shows "Lidas" 8.313, "Carregadas" 8.216 with "364 com correção", "Descartadas" 43 and "Pendentes" 54
+- **GIVEN** a file with 777 corrected rows and the corrections `customer_resolved_by_name` 428 and `product_resolved_by_description` 361
+- **WHEN** the overview is shown
+- **THEN** it counts 777 corrected rows for that file, not 789
+
+#### Scenario: The bar keeps the real proportions
+
+- **GIVEN** 23.811 rows read, 23.665 loaded, 89 discarded and 57 pending
+- **WHEN** the bar is shown
+- **THEN** its loaded, discarded and pending parts take 23665/23811, 89/23811 and 57/23811 of its width
+
+#### Scenario: No row read
+
+- **GIVEN** a run whose files read 0 rows
+- **WHEN** the overview is shown
+- **THEN** every total is 0, no share is shown and the bar is empty
 
 #### Scenario: Recording time
 
@@ -68,9 +80,41 @@ Below the heading, the screen SHALL say "Última carga: DD/MM/AAAA às HH:mm" fr
 - **WHEN** the screen is shown
 - **THEN** it says "Última carga: 09/12/2026 às 18:05"
 
-### Requirement: Corrections and problems by type
+#### Scenario: Idempotence note
 
-Each card SHALL list "Correções por tipo", one line per correction type with its Portuguese label and count, in the order received, or "Nenhuma correção" when there is none. Each card SHALL list "Problemas por tipo", one group per problem type and outcome, in the order received, each with its Portuguese label, an outcome tag ("Pendente", "Descartada" or "Vale o ERP") and its count, or "Nenhum problema registrado" when there is none. A group SHALL open to list its problems, each as "Linha N" followed by its key when the key is present. A code without a known label SHALL be shown as the code itself, and an empty outcome SHALL show no tag. The labels SHALL be:
+- **WHEN** the report is shown
+- **THEN** the end of the page says "Reprocessar os mesmos arquivos não duplica os registros."
+
+### Requirement: Source files and the selected file
+
+The screen SHALL list the files of the run under "Arquivos de origem", in the order received, one row per file, each with its source name and original file name, and its loaded, discarded and pending counts. The source name SHALL be "Clientes" for `Clientes - Comercial.xlsx`, "Pedidos" for `Pedidos 2025-2026 - Comercial.xlsx` and "Títulos" for `titulos.csv`; any other file SHALL be named by its file name, shown once. Exactly one file SHALL be selected at a time: the first one when the screen opens. Choosing another row SHALL select it, mark it as the current one, and show its analysis; the selection SHALL NOT change the address.
+
+#### Scenario: Three files
+
+- **GIVEN** the report has `Clientes - Comercial.xlsx`, `Pedidos 2025-2026 - Comercial.xlsx` and `titulos.csv`
+- **WHEN** the screen is shown
+- **THEN** "Arquivos de origem" lists "Clientes", "Pedidos" and "Títulos" in that order, each with its file name, and "Clientes" is the current file
+
+#### Scenario: Counts of a file row
+
+- **GIVEN** `titulos.csv` loaded 8216, discarded 43 and pending 54
+- **WHEN** its row is shown
+- **THEN** it shows 8.216, 43 and 54
+
+#### Scenario: Choosing a file
+
+- **WHEN** the administrator chooses the row "Títulos"
+- **THEN** "Títulos" becomes the only current file, the analysis shows titulos.csv, and the address stays `/carga`
+
+#### Scenario: Unknown file name
+
+- **GIVEN** a file `novos-clientes.csv`
+- **WHEN** its row is shown
+- **THEN** it is named `novos-clientes.csv`, once
+
+### Requirement: Analysis of the selected file
+
+Below the files, the screen SHALL show the panel "Análise do arquivo · <source name>" with the original file name, the four numbers of the selected file ("Lidas", "Carregadas", "Descartadas", "Pendentes"), then "Correções por tipo" and, below it, "Problemas por tipo". "Correções por tipo" SHALL say how many loaded rows carry a correction ("N linhas com correção", "1 linha com correção", "Nenhuma linha com correção") and list one line per correction type with its Portuguese label and count, in the order received, or "Nenhuma correção" when there is none. "Problemas por tipo" SHALL list one group per problem type and outcome, in the order received, each with its Portuguese label, an outcome tag ("Pendente", "Descartada" or "Vale o ERP") and its count, or "Nenhum problema registrado" when there is none. A group SHALL open and close on demand and list its records as a table of "Linha de origem" and "Identificador" (the key, "—" when there is none), in the order received, showing at most the first five, with "N de M registros"; when there are more than five, "Ver todos os registros" SHALL show every record and "Mostrar menos" SHALL go back to five. Each record SHALL be chosen as "Linha N" followed by its key when present. Choosing another file SHALL close the groups of the previous one. A code without a known label SHALL be shown as the code itself, and an empty outcome SHALL show no tag. The labels SHALL be:
 
 | Code                                  | Label                                   |
 | ------------------------------------- | --------------------------------------- |
@@ -108,40 +152,69 @@ Each card SHALL list "Correções por tipo", one line per correction type with i
 | `no_match`                            | Não encontrado no ERP                   |
 | `ambiguous_match`                     | Mais de um candidato no ERP             |
 
+#### Scenario: Analysis of a file
+
+- **WHEN** the administrator chooses "Títulos"
+- **THEN** the panel is titled "Análise do arquivo · Títulos", shows `titulos.csv` and "Lidas" 8.313, "Carregadas" 8.216, "Descartadas" 43 and "Pendentes" 54
+
+#### Scenario: Corrections by type
+
+- **GIVEN** `titulos.csv` has 364 corrected rows, `customer_resolved_by_name` 300 and `status_reconciled_from_payment_date` 64
+- **WHEN** its analysis is shown
+- **THEN** "Correções por tipo" says "364 linhas com correção" and lists "Cliente identificado pelo nome" 300 and "Status corrigido pela data de pagamento" 64
+
 #### Scenario: Problems grouped by type
 
 - **GIVEN** `titulos.csv` has a group `missing_customer_id` `PENDING` with 36 problems and a group `discarded_duplicate_after_cleaning` `DISCARDED` with 37
-- **WHEN** its card is shown
+- **WHEN** its analysis is shown
 - **THEN** "Problemas por tipo" lists "Título sem cliente" with "Pendente" and 36, and "Linha repetida" with "Descartada" and 37
 
 #### Scenario: ERP divergence
 
 - **GIVEN** `Clientes - Comercial.xlsx` has a group `erp_override_credit_limit` `ERP_PREVAILED` with 2 problems
-- **WHEN** its card is shown
+- **WHEN** its analysis is shown
 - **THEN** the group shows "Limite diferente do ERP (vale o ERP)" with "Vale o ERP" and 2
 
-#### Scenario: Group opens to its problems
+#### Scenario: Group opens to its first five records
 
-- **WHEN** the administrator opens the group "Título sem cliente"
-- **THEN** it lists "Linha 415 · 894362" and the other problems of the group in the order received
+- **GIVEN** the group "Título sem cliente" has 36 records, the first being row 415 with key 894362
+- **WHEN** the administrator opens it
+- **THEN** it shows a table of "Linha de origem" and "Identificador" with the first five records in the order received, starting with 415 and 894362, and "5 de 36 registros"
 
-#### Scenario: Corrections by type
+#### Scenario: Every record on demand
 
-- **GIVEN** `titulos.csv` has `customer_resolved_by_name` 300 and `status_reconciled_from_payment_date` 64
-- **WHEN** its card is shown
-- **THEN** "Correções por tipo" lists "Cliente identificado pelo nome" 300 and "Status corrigido pela data de pagamento" 64
+- **WHEN** the administrator chooses "Ver todos os registros" in that group
+- **THEN** the 36 records are shown with "36 de 36 registros", and "Mostrar menos" goes back to the first five
+
+#### Scenario: Small group
+
+- **GIVEN** a group with 3 records
+- **WHEN** it is opened
+- **THEN** the 3 records are shown with "3 de 3 registros" and no "Ver todos os registros"
+
+#### Scenario: Record without key
+
+- **GIVEN** a record of row 15360 with no key
+- **WHEN** its group is opened
+- **THEN** its identifier is "—" and it is chosen as "Linha 15360"
+
+#### Scenario: Changing file closes the groups
+
+- **GIVEN** a group of "Títulos" is open
+- **WHEN** the administrator chooses "Pedidos" and then "Títulos" again
+- **THEN** every group of "Títulos" is closed
 
 #### Scenario: Unknown code
 
 - **GIVEN** a group with the problem type `new_reason_code`
-- **WHEN** its card is shown
+- **WHEN** its file is analysed
 - **THEN** the group label is `new_reason_code`
 
 #### Scenario: File without problems or corrections
 
 - **GIVEN** a file with no correction and no problem
-- **WHEN** its card is shown
-- **THEN** it says "Nenhuma correção" and "Nenhum problema registrado"
+- **WHEN** it is analysed
+- **THEN** it says "Nenhuma linha com correção", "Nenhuma correção" and "Nenhum problema registrado"
 
 ### Requirement: Problem detail with the original row and reason
 
@@ -195,36 +268,36 @@ While the report loads, the screen SHALL show "Carregando a carga do histórico�
 
 - **GIVEN** the report answers `{ "run": null, "files": [] }`
 - **WHEN** the screen is shown
-- **THEN** it says "Nenhuma carga registrada." and shows no card
+- **THEN** it says "Nenhuma carga registrada." and shows no file
 
 #### Scenario: Failure and retry
 
 - **GIVEN** the report answers `500` and then `200`
 - **WHEN** the administrator chooses "Tentar novamente"
-- **THEN** the cards are shown
+- **THEN** the overview and the files are shown
 
 #### Scenario: Response outside the contract
 
 - **GIVEN** the report answers with a negative count
 - **WHEN** the screen is shown
-- **THEN** it shows the failure message and no card
+- **THEN** it shows the failure message and no file
 
 #### Scenario: Role changed during the session
 
 - **GIVEN** the report answers `403`
 - **WHEN** the screen is shown
-- **THEN** it says "Você não tem acesso a esta página" and shows no card
+- **THEN** it says "Você não tem acesso a esta página" and shows no file
 
 ### Requirement: The report is accessible in both themes
 
-The screen, a card with an open group, and the open dialog SHALL have no automated accessibility violations in the light and dark themes, every control SHALL be reachable and usable by keyboard, and the dialog SHALL keep the focus inside while open and close with Escape.
+The screen, the analysis with an open group, and the open dialog SHALL have no automated accessibility violations in the light and dark themes, at desktop and phone widths, without sideways scrolling. Every control SHALL be reachable and usable by keyboard, the current file SHALL be announced as current, an open group SHALL be announced as expanded, and the dialog SHALL keep the focus inside while open and close with Escape. Motion SHALL be removed when the viewer asks for reduced motion.
 
 #### Scenario: No violations
 
-- **WHEN** an automated accessibility check runs on the report, an open group and the open dialog, in the light and in the dark theme
-- **THEN** no violation is reported
+- **WHEN** an automated accessibility check runs on the report, an open group and the open dialog, in the light and in the dark theme, at 1280 and 390 px
+- **THEN** no violation is reported and nothing scrolls sideways
 
 #### Scenario: Keyboard
 
-- **WHEN** the administrator uses only the keyboard to open a group, choose a problem and close the dialog with Escape
+- **WHEN** the administrator uses only the keyboard to choose the file "Títulos", open a group, show every record, choose a problem and close the dialog with Escape
 - **THEN** each step works and the focus returns to the problem

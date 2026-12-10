@@ -48,7 +48,7 @@ function OriginalRow({ row }: { row: LoadIssue["row"] }) {
             className="grid gap-0.5 px-3 py-2 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] sm:items-baseline sm:gap-3"
             key={column}
           >
-            <dt className="text-text-secondary font-mono text-xs break-words">
+            <dt className="text-text-secondary text-xs break-words">
               {column}
             </dt>
             <dd className="text-text-primary break-words">
@@ -99,7 +99,7 @@ export function LoadIssueDialog({
       title={labelFor(issue.problemType)}
     >
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-        <span className="text-brand-navy font-mono font-semibold break-all">
+        <span className="text-brand-navy font-semibold break-words">
           {issue.sourceFile}
         </span>
         <span aria-hidden="true" className="text-text-secondary">

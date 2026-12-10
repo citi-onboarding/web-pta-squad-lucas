@@ -64,7 +64,7 @@ describe("Administrator access to the load report", () => {
     ).toBeInTheDocument();
     expect(router.state.location.pathname).toBe(PATH);
     expect(
-      await screen.findByRole("region", { name: "titulos.csv" }),
+      await screen.findByRole("region", { name: "Visão geral da carga" }),
     ).toBeInTheDocument();
     expect(screen.queryByText("Em construção")).toBeNull();
     expect(requests).toHaveLength(1);

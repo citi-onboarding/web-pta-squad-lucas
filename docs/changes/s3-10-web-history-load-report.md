@@ -19,8 +19,12 @@ Let an administrator check what the latest run of the historical load did with e
 The new feature `src/features/historical-load` replaces the placeholder of `/carga` (`ADMIN` only; the menu entry, its position and the no-access page are unchanged). The route `src/app/routes/historical-load-route.tsx` is added to `featurePages`.
 
 - `GET api/v1/historical-load/report` is requested once with the session cookie (query key `["historical-load", "report"]`, `staleTime: Infinity`, no automatic refetch, `retry: false`) and validated with Zod; `run: null` with files is rejected as outside the contract.
-- One card per spreadsheet, in the order received: four numbers with `.` between thousands ("Carregadas" with "N com correção"), "Correções por tipo" and "Problemas por tipo". Each problem group is a native `details` with its Portuguese label, outcome tag ("Pendente", "Descartada", "Vale o ERP") and count, and opens to one button per problem ("Linha N · chave").
-- Choosing a problem mounts a `ModalDialog` keyed by the problem, so `GET api/v1/historical-load/issues/{id}` is requested only while the dialog is open (`retry: false`) and the focus returns to the chosen problem. The dialog shows the file, "Linha N", the tag and "Linha original" as a `dl` in the column order received, "—" for an empty value; side by side from the `sm` breakpoint, stacked below it.
+- The page is an audit view in four parts (design D11, cycle 3, requested by the user after cycle 2):
+  - "Visão geral da carga": the totals of the run ("Linhas lidas", "carregadas", "descartadas", "pendentes"), a bar of loaded, discarded and pending rows in their real proportions, the loaded share ("99,39% das linhas carregadas") and the rows loaded with a correction. That total is the sum of each file's corrected rows, never of the corrections by type, because one row can carry several corrections (design D13).
+  - "Arquivos de origem": a table with one row per file (source name "Clientes", "Pedidos" or "Títulos" over the file name; loaded, discarded and pending counts). One file is current at a time, the first when the page opens, marked with `aria-current`, a soft blue background and an amber edge. Choosing a row changes the analysis only; the address stays `/carga`.
+  - "Análise do arquivo · <name>": the four numbers of the file, "Correções por tipo" (with the rows corrected) and, below it, "Problemas por tipo". Each group is a disclosure button (`aria-expanded`) that opens, in 220 ms, a table of "Linha de origem" and "Identificador" with the first five records, "N de M registros" and "Ver todos os registros" / "Mostrar menos". Choosing another file closes the groups.
+  - The note "Reprocessar os mesmos arquivos não duplica os registros." at the end of the page.
+- Choosing a record mounts a `ModalDialog` keyed by the problem, so `GET api/v1/historical-load/issues/{id}` is requested only while the dialog is open (`retry: false`) and the focus returns to the chosen problem. The dialog shows the file, "Linha N", the tag and "Linha original" as a `dl` in the column order received, "—" for an empty value; side by side from the `sm` breakpoint, stacked below it.
 - The labels of the 33 correction and problem codes of the spec live in one record in `lib/load-labels.ts`; an unknown code is shown as itself.
 
 Shared code, each change additive:
@@ -30,13 +34,13 @@ Shared code, each change additive:
 
 Existing tests that used `/carga` as a placeholder were adjusted without changing an assertion (design D8): `offline`, `sign-out`, `role-access` and `internal-frame` answer the report through MSW or the Playwright mock, and the `ADMIN` `/carga` placeholder case of `internal-frame` became `FINANCE` `/financeiro/fila`.
 
-The work followed two TDD cycles: the report screen (`b8d03f3`) and the problem detail (`32f8ec6`), then the consolidation and the final reviews (design and code review, design D6 and spec updated first).
+The work followed three TDD cycles: the report screen (`b8d03f3`), the problem detail (`32f8ec6`), the consolidation and reviews (`fbc3feb`), and the audit layout (cycle 3, spec and design D11 to D17 first, then Red, Green and Refactor by a Sonnet workflow with QA, and a design and code review).
 
 ## Resulting behavior
 
-- `ADMIN` opens "Carga do histórico" and sees "Última carga: DD/MM/AAAA às HH:mm" in their time zone, the idempotence note and one card per spreadsheet. `MANAGER`, `SELLER` and `FINANCE` see "Você não tem acesso a esta página" with no request; a visitor without a session goes to sign-in.
-- Each card shows the four numbers, the corrections by type ("Nenhuma correção" when none) and the problem groups ("Nenhum problema registrado" when none).
-- Opening a group lists its problems in the order received. Choosing one opens the dialog with the original row; without a recorded row it says "Linha original não registrada nesta carga."; a `404` says "Esta pendência não existe mais. Atualize a página."; a `401` or `403` makes the portal check the session again (with the no-access text on `403`); other failures offer "Tentar novamente". Escape or "Fechar" return the focus to the problem.
+- `ADMIN` opens "Carga do histórico" and sees "Última carga: DD/MM/AAAA às HH:mm" in their time zone, the overview of the run, the source files with the first one current, its analysis, and the idempotence note at the end. `MANAGER`, `SELLER` and `FINANCE` see "Você não tem acesso a esta página" with no request; a visitor without a session goes to sign-in.
+- Choosing another file shows its four numbers, its corrections by type ("Nenhuma correção" when none) and its problem groups ("Nenhum problema registrado" when none), with every group closed.
+- Opening a group lists its first five records in the order received, all of them on demand. Choosing one opens the dialog with the original row; without a recorded row it says "Linha original não registrada nesta carga."; a `404` says "Esta pendência não existe mais. Atualize a página."; a `401` or `403` makes the portal check the session again (with the no-access text on `403`); other failures offer "Tentar novamente". Escape or "Fechar" return the focus to the problem.
 - While loading, the screen announces "Carregando a carga do histórico…"; with no run recorded it says "Nenhuma carga registrada."; a failure or a response outside the contract shows "Não foi possível carregar a carga do histórico." with "Tentar novamente" and no partial report.
 
 ## Impact
@@ -74,6 +78,18 @@ Run on 2026-12-10, Linux, Node 22.22.1, pnpm 12.5.1, branch `S3-10-history-load-
 
 Test counts through the change: cycle 1 Red 142 of 148 failing as expected, Green and Refactor 148 of 148; cycle 2 Red 17 of 18 failing as expected, Green 160 of 160 in the feature, Refactor 166 of 166 with the page tests; after the final reviews 177 of 177. In the run before the final reviews, `pnpm test:e2e` gave 311 passed and 1 failed (`document-triage.spec.ts:600`, axe at 390 px in the dark theme, a screen this change does not touch); it passed in this run, so it is intermittent, as the change document of `s3-05-web-agent-run-history` already reported for the same test.
 
+After cycle 3 (audit layout), same environment:
+
+| Command              | Result                                                                                                                                                                                                                                                                           |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm format:check`  | passed                                                                                                                                                                                                                                                                           |
+| `pnpm verify`        | passed: typecheck and lint with no errors, 2558 of 2558 tests in 161 files, OpenSpec 29 of 29 items, skills check                                                                                                                                                                |
+| `pnpm test:coverage` | passed: 2558 of 2558; all files 85.48% statements, 92.89% branches, 91.47% functions, 85.9% lines                                                                                                                                                                                |
+| `pnpm build`         | passed, with the Vite chunk-size warning                                                                                                                                                                                                                                         |
+| `pnpm test:e2e`      | 312 passed, 1 failed: `internal-frame.spec.ts:413` (pointer highlight on `/clientes` and the dashboard, not touched here); it is intermittent on the base `5d11ec8` too (2 of 8 runs failed with `--repeat-each=4`, same assertion). `e2e/historical-load.spec.ts` passed 7 of 7 |
+
+Cycle 3 test counts: Red 76 of 216 failing as expected, Green 216 of 216, after the refactor and review 217 of 217.
+
 End to end against the back end branch: the demo API on a disposable PostgreSQL, with the load run twice on the real spreadsheets, showed the same numbers as the terminal (Clientes 139, 120, 2 corrected, 16, 3; Pedidos 15.359, 15.329, 777, 30, 0; titulos.csv 8.313, 8.216, 364, 43, 54), row 415 of `titulos.csv` with its columns in the CSV order, and the no-access page for `MANAGER`.
 
 ## Related artifacts
@@ -93,4 +109,7 @@ Sign in as `ADMIN` and choose "Carga do histórico" in the menu. The numbers app
 
 - The dialog is mounted only while open instead of using `enabled` on the query: the same "request only when open" rule, and `ModalDialog` reads its opener on mount, so the focus returns to the problem chosen this time.
 - A native modal dialog hands the focus to the browser itself past its last control; the keyboard e2e test accepts the body there and checks that the focus never lands on the page behind the dialog.
+- The hover and selection of the files table use the soft blue `highlight` token, as the request asked, while the other clickable tables of the portal use the warm `surface-hover` (design D16). On the selected row the pending count is navy semibold, because `warning` on `highlight` gives 4.24:1.
+- The bar keeps the real proportions, so the discarded and pending parts are a few pixels wide in the current data (0.37% and 0.24%); the numbers carry the meaning in text.
+- A group opens with a 220 ms transition and closes at once, because its records are unmounted while closed so they are never reachable.
 - Follow-ups not done here: the failure-state classes and the time formatting are copies of `agent-run-log` (promoting them touches two other features); showing pending groups before discarded ones needs the back end order and both specs to change.

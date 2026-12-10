@@ -1,4 +1,5 @@
 import { render, screen, within } from "@testing-library/react";
+import type { UserEvent } from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import type { JsonBodyType } from "msw";
 import { expect, vi } from "vitest";
@@ -13,7 +14,11 @@ export const REPORT_URL = apiUrl("api/v1/historical-load/report");
 
 export const heading = "Carga do histórico";
 export const idempotenceNote =
+  "Reprocessar os mesmos arquivos não duplica os registros.";
+export const oldIdempotenceNote =
   "Rodar a carga de novo com os mesmos arquivos não duplica os números.";
+export const overviewName = "Visão geral da carga";
+export const filesName = "Arquivos de origem";
 export const failureTitle = "Não foi possível carregar a carga do histórico.";
 export const noAccess = "Você não tem acesso a esta página";
 export const noRun = "Nenhuma carga registrada.";
@@ -48,47 +53,155 @@ export function renderScreen() {
   return { ...view, onUnauthorized };
 }
 
-// One card per file: a region named by the heading with the file name.
-export const card = (sourceFile: string) =>
-  screen.getByRole("region", { name: sourceFile });
+const escapeRegExp = (text: string) =>
+  text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-export const findCard = (sourceFile: string) =>
-  screen.findByRole("region", { name: sourceFile });
+// The parts of a line, in order, with any spacing between them.
+export const line = (...parts: string[]) =>
+  new RegExp(`^${parts.map(escapeRegExp).join("\\s*")}$`);
 
-export async function renderLoaded(
-  body: JsonBodyType,
-  firstFile = "titulos.csv",
+// The overview band: a region named by its heading.
+export const overview = () =>
+  screen.getByRole("region", { name: overviewName });
+
+export const findOverview = () =>
+  screen.findByRole("region", { name: overviewName });
+
+// The three parts of the bar, by the agreed test hook `data-segment`.
+export const segments = (container: HTMLElement) =>
+  Array.from(container.querySelectorAll<HTMLElement>("[data-segment]"));
+
+export const segment = (
+  container: HTMLElement,
+  name: "loaded" | "discarded" | "pending",
+) => container.querySelector<HTMLElement>(`[data-segment="${name}"]`);
+
+// The table of files: named by the heading of its band.
+export const filesTable = () => screen.getByRole("table", { name: filesName });
+
+export const queryFilesTable = () =>
+  screen.queryByRole("table", { name: filesName });
+
+// The file rows, in the order of the table (the header row is left out).
+export const fileRows = () => within(filesTable()).getAllByRole("row").slice(1);
+
+export const fileButtons = () => within(filesTable()).getAllByRole("button");
+
+// The button of a file, by the source name (or the file name when it has none).
+export const fileButton = (name: string) =>
+  within(filesTable()).getByRole("button", {
+    name: new RegExp(escapeRegExp(name)),
+  });
+
+export const currentFileButtons = () =>
+  fileButtons().filter(
+    (button) => button.getAttribute("aria-current") === "true",
+  );
+
+export const chooseFile = (user: UserEvent, name: string) =>
+  user.click(fileButton(name));
+
+// The analysis panel of a file: a region named "Análise do arquivo · name".
+export const analysis = (name: string) =>
+  screen.getByRole("region", { name: `Análise do arquivo · ${name}` });
+
+export const queryAnalysis = (name: string) =>
+  screen.queryByRole("region", { name: `Análise do arquivo · ${name}` });
+
+// One number of the strip of the analysis: the label and its value share a
+// parent, so that the value is read next to its label.
+export function stripValue(container: HTMLElement, label: string) {
+  const term = within(container).getByText(label, { exact: true });
+
+  return term.parentElement?.textContent ?? null;
+}
+
+// A block of the analysis ("Correções por tipo" or "Problemas por tipo").
+export const block = (container: HTMLElement, title: string) =>
+  within(container).getByRole("region", { name: title });
+
+// The lines of "Correções por tipo": label and count, from the table rows.
+export function correctionRows(container: HTMLElement) {
+  return within(block(container, "Correções por tipo"))
+    .getAllByRole("row")
+    .slice(1)
+    .map((row) => Array.from(row.children).map((cell) => cell.textContent));
+}
+
+// The disclosure buttons of "Problemas por tipo", one per group, in order.
+export const groupToggles = (container: HTMLElement) =>
+  within(block(container, "Problemas por tipo"))
+    .queryAllByRole("button")
+    .filter((button) => button.hasAttribute("aria-expanded"));
+
+export function groupToggle(container: HTMLElement, label: string) {
+  const toggle = groupToggles(container).find((button) =>
+    button.textContent?.startsWith(label),
+  );
+
+  if (!toggle) throw new Error(`No group labelled "${label}"`);
+
+  return toggle;
+}
+
+// The body a group toggle controls: it holds the records table and footer.
+export function groupBody(toggle: HTMLElement) {
+  const id = toggle.getAttribute("aria-controls");
+  const body = id ? document.getElementById(id) : null;
+
+  if (!body) throw new Error("The group toggle controls no body");
+
+  return body;
+}
+
+// Opens a group and returns its body.
+export async function openGroup(
+  user: UserEvent,
+  container: HTMLElement,
+  label: string,
 ) {
-  const requests = stubReport(body);
-  const view = renderScreen();
-  await findCard(firstFile);
+  const toggle = groupToggle(container, label);
+  await user.click(toggle);
 
-  return { ...view, requests };
+  return groupBody(toggle);
 }
 
-const blockTitles = ["Correções por tipo", "Problemas por tipo"];
+// The records of an open group, in order, from its table (header left out).
+export function recordRows(body: HTMLElement) {
+  return within(within(body).getByRole("table"))
+    .getAllByRole("row")
+    .slice(1)
+    .map((row) => {
+      const cells = Array.from(row.children);
 
-// The file cards in the order of the page, by the names of their regions.
-export function cardNames() {
-  return screen
-    .queryAllByRole("region")
-    .map((region) => region.getAttribute("aria-labelledby"))
-    .map((id) => (id ? document.getElementById(id)?.textContent : undefined))
-    .filter(
-      (name): name is string =>
-        typeof name === "string" && !blockTitles.includes(name),
-    );
+      return {
+        row,
+        number: cells[0]?.textContent ?? null,
+        identifier: cells[1]?.textContent ?? null,
+        button: within(row).getByRole("button"),
+      };
+    });
 }
 
-export function expectNoCard() {
-  expect(cardNames()).toEqual([]);
+// Neither the overview nor the files table: the report is not shown.
+export function expectNoReport() {
+  expect(screen.queryByRole("region", { name: overviewName })).toBeNull();
+  expect(queryFilesTable()).toBeNull();
   expect(screen.queryByText("Lidas")).toBeNull();
   expect(screen.queryByText("Problemas por tipo")).toBeNull();
 }
 
-// The texts of one number of a card: its value and then its detail line.
-export function metric(cardElement: HTMLElement, label: string) {
-  const term = within(cardElement)
+export async function renderLoaded(body: JsonBodyType) {
+  const requests = stubReport(body);
+  const view = renderScreen();
+  await findOverview();
+
+  return { ...view, requests };
+}
+
+// The texts of one number of a container: its value and then its detail.
+export function metric(container: HTMLElement, label: string) {
+  const term = within(container)
     .getAllByRole("term")
     .find((element) => element.textContent === label);
 
@@ -99,37 +212,8 @@ export function metric(cardElement: HTMLElement, label: string) {
     .map((definition) => definition.textContent);
 }
 
-// A block of a card ("Correções por tipo" or "Problemas por tipo"): a region
-// named by its heading.
-export const block = (cardElement: HTMLElement, title: string) =>
-  within(cardElement).getByRole("region", { name: title });
-
-// The problem groups of a card, each a native `details`.
-export const groups = (cardElement: HTMLElement) =>
-  within(block(cardElement, "Problemas por tipo")).queryAllByRole("group");
-
-// The summary line of a group: label, outcome tag, and count.
-export function summaryOf(group: HTMLElement) {
-  const summary = group.querySelector("summary");
-
-  if (!summary) throw new Error("The group has no summary");
-
-  return summary;
-}
-
-export function groupNamed(cardElement: HTMLElement, label: string) {
-  const group = groups(cardElement).find((element) =>
-    summaryOf(element).textContent?.startsWith(label),
+// Whether `first` comes before `second` in the document.
+export const isBefore = (first: Element, second: Element) =>
+  Boolean(
+    first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING,
   );
-
-  if (!group) throw new Error(`No group labelled "${label}"`);
-
-  return group;
-}
-
-const escapeRegExp = (text: string) =>
-  text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
-// The parts of a line, in order, with any spacing between them.
-export const line = (...parts: string[]) =>
-  new RegExp(`^${parts.map(escapeRegExp).join("\\s*")}$`);

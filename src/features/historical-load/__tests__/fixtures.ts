@@ -160,6 +160,39 @@ export function makeOrdersFile(overrides: Record<string, unknown> = {}) {
   };
 }
 
+// A file the load does not know by name: it has no source name.
+export function makeUnknownFile(overrides: Record<string, unknown> = {}) {
+  return {
+    sourceFile: "novos-clientes.csv",
+    readCount: 10,
+    loadedCount: 9,
+    correctedCount: 0,
+    discardedCount: 1,
+    pendingCount: 0,
+    correctionsByType: [],
+    issueGroups: [],
+    ...overrides,
+  };
+}
+
+// A file that read no row at all.
+export function makeEmptyFile(
+  sourceFile = "titulos.csv",
+  overrides: Record<string, unknown> = {},
+) {
+  return {
+    sourceFile,
+    readCount: 0,
+    loadedCount: 0,
+    correctedCount: 0,
+    discardedCount: 0,
+    pendingCount: 0,
+    correctionsByType: [],
+    issueGroups: [],
+    ...overrides,
+  };
+}
+
 export function makeReport(
   files: Record<string, unknown>[] = [
     makeCustomersFile(),

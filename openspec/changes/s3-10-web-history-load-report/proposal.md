@@ -6,8 +6,8 @@ The historical load (S1-07) cleans the old spreadsheets and records every pendin
 
 - Replace the placeholder of `/carga` ("Carga do histórico", `ADMIN` only) with the report screen. The menu entry, its position and the no-access page for other roles do not change.
 - Request `GET api/v1/historical-load/report` once when the screen opens, with the session cookie only.
-- Show the latest run's recording time, then one card per spreadsheet with four numbers: "Lidas", "Carregadas" (with "N com correção" under it), "Descartadas" and "Pendentes".
-- In each card, list the corrections by type and the problems by type (pending rows, discards and ERP divergences), each with its count and a Portuguese label; an unknown code is shown as the code itself.
+- Show the latest run's recording time, an overview of the whole run (totals, a distribution bar of loaded, discarded and pending rows, the loaded share and the rows loaded with a correction), a table of the source files where one file is selected at a time, and the analysis of the selected file (its four numbers, corrections by type and, below them, problems by type).
+- List the problems by type (pending rows, discards and ERP divergences), each with its count and a Portuguese label, opening to a table of their records, five at first and all on demand; an unknown code is shown as the code itself. (The first two cycles showed one card per spreadsheet; the user asked on 2026-12-10 for the audit layout of cycle 3.)
 - Open a problem to see its row number, its reason and the original spreadsheet row (column and value), fetched from `GET api/v1/historical-load/issues/{id}`.
 - Handle loading, failure with retry, no run recorded yet, `401`, `403`, `404` of a problem, and a response outside the contract.
 
