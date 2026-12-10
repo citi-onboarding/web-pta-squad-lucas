@@ -218,6 +218,7 @@ export function LoadReportScreen({
           issue={chosenIssue}
           key={chosenIssue.id}
           onClose={() => setChosenIssue(null)}
+          onUnauthorized={onUnauthorized}
         />
       ) : null}
     </main>

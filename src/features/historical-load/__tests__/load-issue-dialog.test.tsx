@@ -127,12 +127,67 @@ describe("Problem detail with the original row and reason", () => {
     expect(requested).toEqual([issueId(415)]);
   });
 
-  it("Problem without original row", async () => {
-    stubIssues(() => HttpResponse.json(makeIssueDetail({ row: null })));
+  it.each([
+    ["no row", null],
+    ["an empty row", {}],
+  ])("Problem without original row: %s", async (_, emptyRow) => {
+    stubIssues(() => HttpResponse.json(makeIssueDetail({ row: emptyRow })));
     const { dialog } = await choose();
 
     expect(await within(dialog).findByText(noRowText)).toBeInTheDocument();
     expect(rowPairs(dialog)).toEqual([]);
+  });
+
+  it("announces the loading of the detail as a status, with the title, file and line already shown", async () => {
+    let answer: (response: Response) => void = () => undefined;
+    stubIssues(
+      () =>
+        new Promise<Response>((resolve) => {
+          answer = resolve;
+        }) as unknown as Response,
+    );
+    const { dialog } = await choose();
+
+    expect(within(dialog).getByRole("status")).toHaveTextContent(
+      "Carregando a pendência…",
+    );
+    expect(dialog).toHaveTextContent("titulos.csv");
+    expect(dialog).toHaveTextContent(/\bLinha 415\b/);
+
+    answer(HttpResponse.json(makeIssueDetail({ row })));
+
+    expect(await within(dialog).findByText("Linha original")).toBeVisible();
+    expect(within(dialog).queryByRole("status")).toBeNull();
+  });
+
+  it("Session ended while the dialog opens: a 401 asks the application to check the session again", async () => {
+    stubIssues(() => HttpResponse.json({ status: 401 }, { status: 401 }));
+    const { onUnauthorized } = await renderLoaded(makeReport());
+    const user = userEvent.setup();
+    const group = groupNamed(card("titulos.csv"), problemLabel);
+    await user.click(summaryOf(group));
+    await user.click(problemButton(group, chosenName));
+
+    await waitFor(() => expect(onUnauthorized).toHaveBeenCalledTimes(1));
+  });
+
+  it("Role changed during the session: a 403 says Você não tem acesso a esta página, with no retry", async () => {
+    stubIssues(() => HttpResponse.json({ status: 403 }, { status: 403 }));
+    const { onUnauthorized } = await renderLoaded(makeReport());
+    const user = userEvent.setup();
+    const group = groupNamed(card("titulos.csv"), problemLabel);
+    await user.click(summaryOf(group));
+    await user.click(problemButton(group, chosenName));
+    const dialog = await screen.findByRole("dialog", { name: problemLabel });
+
+    expect(
+      await within(dialog).findByText("Você não tem acesso a esta página"),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).queryByRole("button", { name: "Tentar novamente" }),
+    ).toBeNull();
+    expect(within(dialog).queryByText(failureText)).toBeNull();
+    await waitFor(() => expect(onUnauthorized).toHaveBeenCalledTimes(1));
   });
 
   it("Problem no longer exists: a 404 says so, with no retry", async () => {

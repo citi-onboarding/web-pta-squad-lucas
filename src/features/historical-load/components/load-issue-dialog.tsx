@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { useEffect } from "react";
 
 import { ModalDialog } from "@/shared/components/modal-dialog";
 import { RequestFailure } from "@/shared/components/request-failure";
@@ -14,6 +15,8 @@ type LoadIssueDialogProps = {
   apiClient: ApiClient;
   issue: ChosenIssue;
   onClose: () => void;
+  // Lets the application check the session again when the detail is refused.
+  onUnauthorized: () => void;
 };
 
 // The secondary action of the portal's dialogs, at least 44 px high: the
@@ -42,10 +45,10 @@ function OriginalRow({ row }: { row: LoadIssue["row"] }) {
       <dl className="border-border-default divide-border-default mt-2 divide-y rounded-lg border text-sm">
         {Object.entries(row).map(([column, value]) => (
           <div
-            className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-3 px-3 py-2"
+            className="grid gap-0.5 px-3 py-2 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] sm:items-baseline sm:gap-3"
             key={column}
           >
-            <dt className="text-text-secondary font-mono text-xs break-all">
+            <dt className="text-text-secondary font-mono text-xs break-words">
               {column}
             </dt>
             <dd className="text-text-primary break-words">
@@ -63,11 +66,22 @@ export function LoadIssueDialog({
   apiClient,
   issue,
   onClose,
+  onUnauthorized,
 }: LoadIssueDialogProps) {
   const { data, error, isFetching, refetch } = useQuery(
     loadIssueQueryOptions(apiClient, issue.id),
   );
   const status = error instanceof ApiError ? error.status : undefined;
+  const refused = status === 401 || status === 403;
+
+  // As on the report: an ended session or a changed role updates the app.
+  useEffect(() => {
+    if (refused) {
+      onUnauthorized();
+    }
+    // Reported once per failure, whatever the identity of the callback.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [refused]);
 
   return (
     <ModalDialog

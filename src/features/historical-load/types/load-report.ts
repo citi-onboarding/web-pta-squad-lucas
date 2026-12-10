@@ -70,10 +70,7 @@ export type LoadIssue = z.output<typeof loadIssueSchema>;
 
 // A problem chosen in the report, with what its dialog shows before the
 // detail answers.
-export type ChosenIssue = {
-  id: string;
-  sourceFile: string;
-  rowNumber: number;
-  problemType: string;
-  outcome: LoadOutcome | null;
-};
+export type ChosenIssue = Pick<
+  LoadIssue,
+  "id" | "sourceFile" | "rowNumber" | "problemType" | "outcome"
+>;

@@ -145,7 +145,7 @@ Each card SHALL list "Correções por tipo", one line per correction type with i
 
 ### Requirement: Problem detail with the original row and reason
 
-Choosing a problem SHALL request `GET api/v1/historical-load/issues/{id}` and show, in a dialog titled with the problem's label, the file, "Linha N", the reason (the label and the outcome tag) and "Linha original" as a list of every column name with its value, in the order received, an empty value shown as "—". When the problem has no original row, the dialog SHALL say "Linha original não registrada nesta carga." A `404` SHALL say "Esta pendência não existe mais. Atualize a página." Any other failure SHALL say "Não foi possível abrir a pendência." with a "Tentar novamente" button. Closing the dialog SHALL return the focus to the chosen problem.
+Choosing a problem SHALL request `GET api/v1/historical-load/issues/{id}` and show, in a dialog titled with the problem's label, the file, "Linha N", the reason (the label and the outcome tag) and "Linha original" as a list of every column name with its value, in the order received, an empty value shown as "—". When the problem has no original row, the dialog SHALL say "Linha original não registrada nesta carga." A `404` SHALL say "Esta pendência não existe mais. Atualize a página." A `401` SHALL make the app check the session again, and a `403` SHALL say "Você não tem acesso a esta página" with no retry and also make the app check the session again. Any other failure SHALL say "Não foi possível abrir a pendência." with a "Tentar novamente" button. Closing the dialog SHALL return the focus to the chosen problem.
 
 #### Scenario: Detail shows the row and the reason
 
@@ -164,6 +164,12 @@ Choosing a problem SHALL request `GET api/v1/historical-load/issues/{id}` and sh
 - **GIVEN** the detail answers `404`
 - **WHEN** the administrator chooses the problem
 - **THEN** the dialog says "Esta pendência não existe mais. Atualize a página."
+
+#### Scenario: Session or role changed before the detail
+
+- **GIVEN** the detail answers `401` or `403`
+- **WHEN** the administrator chooses the problem
+- **THEN** the app checks the session again, and on `403` the dialog says "Você não tem acesso a esta página" with no "Tentar novamente"
 
 #### Scenario: Detail fails and is retried
 

@@ -32,7 +32,7 @@ Alternative rejected: placing the screen inside `agent-run-log` or `erp-sync`. D
 
 ### D2. Requests and cache
 
-Report: query key `["historical-load", "report"]`, `staleTime: Infinity`, no refetch on focus, interval or reconnect; one retry is left to the explicit "Tentar novamente". Issue: key `["historical-load", "issue", id]`, fetched only while its dialog is open (`enabled`), same no-refetch rule, `retry: false` so `404` and the retry button stay deterministic. Both paths are relative (`api/v1/historical-load/...`) and use the session cookie only.
+Report: query key `["historical-load", "report"]`, `staleTime: Infinity`, no refetch on focus, interval or reconnect; one retry is left to the explicit "Tentar novamente". Issue: key `["historical-load", "issue", id]`, fetched only while its dialog is open (the dialog is mounted only then, keyed by the problem, which also gives `ModalDialog` the right opener to return the focus to), same no-refetch rule, `retry: false` so `404` and the retry button stay deterministic. Both paths are relative (`api/v1/historical-load/...`) and use the session cookie only.
 
 ### D3. Contract schemas
 
@@ -49,11 +49,11 @@ Native `details` is chosen over a custom accordion: keyboard and screen reader b
 
 ### D5. Labels
 
-The table of the spec lives in `lib/load-labels.ts` as two plain records (corrections and problems share one map since their codes never collide); `labelFor(code)` returns the code when unknown. The back end keeps sending codes (back end design D5).
+The table of the spec lives in `lib/load-labels.ts` as one plain record (corrections and problems share one map since their codes never collide); `labelFor(code)` returns the code when unknown. The back end keeps sending codes (back end design D5).
 
 ### D6. Issue dialog
 
-`ModalDialog` with the problem label as title. Body: file and "Linha N", the outcome tag, then "Linha original" as a `dl` of column and value ("—" for empty). States inside the dialog: loading status, `404` text, other failures with `RequestFailure` and its retry. `ModalDialog` already returns the focus to the opener.
+`ModalDialog` with the problem label as title. Body: file and "Linha N", the outcome tag, then "Linha original" as a `dl` of column and value ("—" for empty). States inside the dialog: loading status, `404` text, other failures with `RequestFailure` and its retry. `401` and `403` call `onUnauthorized`, as the report does (decided in the final review of 2026-12-10, under the user's authorization to decide by recommendation). `ModalDialog` already returns the focus to the opener. The column names and values sit side by side from the `sm` breakpoint and stacked below it, so a long column name never breaks inside a word.
 
 ### D7. States
 
@@ -63,7 +63,11 @@ Loading: heading, `MetricGroupSkeleton` with four cells and the status "Carregan
 
 Tests that used `/carga` as "a page without feature" switch to another placeholder path of the `ADMIN` or other menus when one exists, or mock the report with MSW when they only need the page to open. No assertion about other pages changes.
 
-### D9. No ADR
+### D9. Shared timestamp schema
+
+The schema that reads an API timestamp as an instant was identical in `erp-sync`, `agent-run-log` and this feature, so the cycle 1 Refactor promoted it to `src/shared/lib/absolute-timestamp.ts` with its own test (AGENTS.md: promote genuinely shared code). The two other features only change their import; their behavior and tests are unchanged.
+
+### D10. No ADR
 
 A local, reversible screen inside one feature, following the existing pattern. Reevaluated in `citi-close-change`.
 
