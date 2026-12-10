@@ -3,23 +3,25 @@ change_id: s3-12-web-csv-export
 date: 2026-12-09
 status: in-progress
 owners: []
-tags: [customers, orders, csv-export]
+tags: [customers, orders, excel-export]
 related_adrs: []
 openspec_change: openspec/changes/s3-12-web-csv-export/
 ---
 
-# CSV export link on the customer search and "Meus pedidos"
+# Excel export link on the customer search and "Meus pedidos"
 
 ## Objective
 
-Let the people who read the customer list and their own order list take it into a spreadsheet. The web only adds the "Exportar CSV" link; the two CSV routes belong to the back end (task S3-12, another repository and pull request).
+Let the people who read the customer list and their own order list take it into a spreadsheet. The web only adds the "Exportar Excel" link; the two export routes, which answer an Excel workbook (`.xlsx`), belong to the back end (task S3-12, another repository and pull request).
+
+**History of the format.** The change started as a CSV export ("Exportar CSV", 2026-12-09). The same day the author of the idea asked for an Excel workbook (`.xlsx`) in place of the CSV, on the same routes, with the same parameters and visibility rules; only the text of the link changed in the web. **The scope change was requested by the author of the idea and is pending confirmation by the manager (Lucas).** The change id and this file name keep "csv" so the branch and the links stay valid.
 
 > **Merge order: this web change MUST NOT be merged before the back end pull request that creates `GET /api/v1/customers/export` and `GET /api/v1/orders/mine/export`.** Before it, both links lead to a `404`.
 
 ## Change made
 
 - `src/shared/lib/api/create-client.ts` exports `createApiUrl(baseUrl, path, params)`, built on the client's own path guard and parameter rules (relative paths only, no empty value). `src/shared/lib/api/client.ts` adds `browserApiUrl(path, params)`, which uses `env.VITE_API_URL`. `ApiClient` is unchanged.
-- `src/shared/components/export-csv-link.tsx` adds `ExportCsvLink` (an anchor with `href` and `download`, transparent with white text and border for the navy header, white focus ring). It is shared because two features need it and a feature must not import another.
+- `src/shared/components/export-link.tsx` adds `ExportLink` (first named `ExportCsvLink`, renamed with the change to Excel) (an anchor with `href` and `download`, transparent with white text and border for the navy header, white focus ring). It is shared because two features need it and a feature must not import another.
 - `src/shared/components/section-header.tsx` takes an optional `action`, rendered after the aside; without it the header renders as before.
 - `src/features/customers/api/search-customers.ts` adds `customersExportUrl(text)`: `api/v1/customers/export`, with `q` only for a non-empty text. `customer-search-page.tsx` places the link in the header of the block with the applied text of the list on screen.
 - `src/features/orders/api/tracked-order-endpoints.ts` extracts the list's parameters into one function used by `getTrackedOrders` and by the new `trackedOrdersExportUrl(filters)`, so the export cannot drift from the list; the export never carries a cursor. `my-orders-page.tsx` places the link in the header of the "Pedidos" block with the filters it already derived from the address.
@@ -31,15 +33,15 @@ Let the people who read the customer list and their own order list take it into 
 - **Orders (`/pedidos`):** the link is `<API>/api/v1/orders/mine/export`, with `customerId` and `status` only when applied, the same values the list request sends; loading more pages does not change it.
 - **States:** the link is shown only while at least one row is on screen. It is absent while loading, after a failure or a refused session, and on the empty states. Hiding was chosen over disabling: a link has no `disabled` state, and a visible link always points to what is on screen.
 - **Roles:** the pages stay the guard. `SELLER`, `MANAGER` and `FINANCE` get the link on `/clientes`; `SELLER` and `MANAGER` on `/pedidos`; `ADMIN` (customers) and `FINANCE` (orders placeholder) get none.
-- **Accessibility:** a link named "Exportar CSV", reached with Tab, activated with Enter, with a 2 px focus outline; axe finds no violation on the two screens with the link shown (light and dark scans of the existing specs included). The link comes before the search field and the filters in the keyboard order. White text on the header measures 15.97:1 in the light theme and 13.63:1 in the dark one.
+- **Accessibility:** a link named "Exportar Excel", reached with Tab, activated with Enter, with a 2 px focus outline; axe finds no violation on the two screens with the link shown (light and dark scans of the existing specs included). The link comes before the search field and the filters in the keyboard order. White text on the header measures 15.97:1 in the light theme and 13.63:1 in the dark one.
 - **Layout:** the link is in the navy header of the list, 16 px after the count, with no row of its own; on a narrow screen it goes under the count. In "Meus pedidos" the count is hidden while more pages exist, and the link sits alone on the right.
 
 ## Impact
 
-- **Back end:** consumes two routes it must create, with the parameter names the list routes already use. Because browsers ignore `download` when the API address differs from the page's, the back end must answer `Content-Disposition: attachment`. The cookie reaches the API on that navigation only if its `SameSite` setting allows a top-level `GET`; not verifiable from this repository.
+- **Back end:** consumes two routes it must create, with the parameter names the list routes already use. Because browsers ignore `download` when the API address differs from the page's, the back end must answer `Content-Disposition: attachment` with a `.xlsx` file name. The cookie reaches the API on that navigation only if its `SameSite` setting allows a top-level `GET`; not verifiable from this repository.
 - **Security:** no `VITE_*` variable, secret or header was added. The address is the base already in `VITE_API_URL` plus a relative path, so the cookie is only sent to the API's own address.
 - **Tests changed:** one existing end-to-end expectation (keyboard order of "Meus pedidos"), described above. No other test changed.
-- **Out of scope:** `.xlsx`, other screens, download error handling beyond the browser, the document triage, the one-character search rule.
+- **Out of scope:** any format other than Excel (CSV included), other screens, download error handling beyond the browser, the document triage, the one-character search rule.
 
 ## Validations executed
 
@@ -71,6 +73,20 @@ Second pass, the same day, when the project owner moved the link into the list h
 | Gates | `pnpm verify`                                                                                                                | exit 0: 154 files, 2379 of 2379 tests; OpenSpec 29 of 29 items; skills check passed.                                                                  |
 | Gates | the same `playwright test`; `openspec validate s3-12-web-csv-export --strict`; `prettier --check --end-of-line auto`         | 38 of 38 passed; valid; the changed files use Prettier code style.                                                                                    |
 
+Third pass, the same day, scope change from CSV to Excel (requested by the author of the idea; pending the manager's confirmation). The rows above keep the evidence of the CSV versions.
+
+| Phase    | Command                                                                                                                                                                        | Result                                                                                                                                                                                                                                                                                          |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Red      | `pnpm exec vitest run src/shared/components/__tests__/export-csv-link.test.tsx src/app/customers-export.test.tsx src/app/my-orders-export.test.tsx`                            | 3 files failed; 29 tests failed, 10 passed (39): "Unable to find role=link and name Exportar Excel", because the link still read CSV. The 10 passes are the "link not offered" guards.                                                                                                          |
+| Red      | `VITE_API_URL=http://127.0.0.1:1/ pnpm exec playwright test e2e/customers.spec.ts e2e/my-orders.spec.ts` (on the build of the CSV version)                                     | 8 failed, 30 passed (38): the link "Exportar Excel" not found in the two flows, light and dark header checks and narrow screen.                                                                                                                                                                 |
+| Green    | the same `vitest run`                                                                                                                                                          | 3 files passed; 39 of 39.                                                                                                                                                                                                                                                                       |
+| Green    | the same `playwright test`, with the full `pnpm build` starting the server                                                                                                     | 38 of 38 passed.                                                                                                                                                                                                                                                                                |
+| Refactor | `pnpm typecheck`, `pnpm lint`, and `vitest run` on `src/shared`, the two export screen files, `customers-search`, `my-orders`, `src/features/orders`, `src/features/customers` | typecheck and lint exit 0; 32 files, 408 of 408. `ExportCsvLink` became `ExportLink` (`export-link.tsx` and its test); no old name is left in the code.                                                                                                                                         |
+| Gates    | `pnpm verify`                                                                                                                                                                  | exit 0 on the second run: 154 files, 2380 of 2380; OpenSpec 29 of 29; skills check passed. The first run failed once in `order-credit-check.test.tsx` ("does not keep a result after leaving the draft"), a file this change does not touch; it passed 3 of 3 alone and in the second full run. |
+| Gates    | `VITE_API_URL=http://127.0.0.1:1/ pnpm exec playwright test e2e/customers.spec.ts e2e/my-orders.spec.ts` after the rename                                                      | 38 of 38 passed (1.1 min).                                                                                                                                                                                                                                                                      |
+
+In this pass `pnpm test:coverage` and `pnpm build` alone were not run again (the Playwright run builds the application, and typecheck is part of `verify`).
+
 An earlier Red run also failed once on an existing axe scan of "Meus pedidos" that ran while the rows were still fading in; the scan now waits for the animations. `pnpm test:coverage` was not run again in this pass.
 
 Tests corrected after being written, each found by running it: the Red run showed four "refuses the path" cases passing only because `createApiUrl` did not exist (now they require the client's error message); an orders test expected the wrong text for a refused session; an end-to-end locator matched two elements; a regular expression lost its `?` escape inside a template string; and the "too short text" test cleared the field first, which applies the empty text by an existing rule (it now replaces the text with one character, the scenario of the spec).
@@ -87,7 +103,7 @@ Not run: `pnpm test:e2e` for the whole suite (only the two specs of the two scre
 
 ## Usage
 
-Open "Clientes" or "Meus pedidos", search or filter, and use "Exportar CSV" in the header of the list. The browser saves the file the back end sends. Nothing to configure: the address comes from `VITE_API_URL`.
+Open "Clientes" or "Meus pedidos", search or filter, and use "Exportar Excel" in the header of the list. The browser saves the file the back end sends. Nothing to configure: the address comes from `VITE_API_URL`.
 
 ## Implementation notes
 

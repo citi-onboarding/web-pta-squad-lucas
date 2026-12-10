@@ -290,9 +290,9 @@ for (const appearance of appearances)
 
 // Change s3-12-web-csv-export: the export link follows the search on screen.
 // The file itself is not downloaded; the address of the link is checked.
-test.describe("customer list CSV export link", () => {
+test.describe("customer list Excel export link", () => {
   const exportLink = (page: Page) =>
-    page.getByRole("link", { name: "Exportar CSV" });
+    page.getByRole("link", { name: "Exportar Excel" });
 
   test("follows the search, takes the keyboard focus and has no axe violation", async ({
     page,
@@ -339,7 +339,7 @@ for (const appearance of appearances) {
     await chooseAppearance(page, appearance);
     await mockApi(page, { role: "MANAGER" });
     await page.goto("/clientes");
-    const link = page.getByRole("link", { name: "Exportar CSV" });
+    const link = page.getByRole("link", { name: "Exportar Excel" });
     const count = page
       .getByText("1 cliente encontrado", { exact: true })
       .first();
@@ -395,7 +395,7 @@ test("customers export link goes below the count on a narrow screen", async ({
   await page.setViewportSize({ width: 360, height: 800 });
   await mockApi(page, { role: "MANAGER" });
   await page.goto("/clientes");
-  const link = page.getByRole("link", { name: "Exportar CSV" });
+  const link = page.getByRole("link", { name: "Exportar Excel" });
   const count = page.getByText("1 cliente encontrado", { exact: true }).first();
   await expect(link).toBeVisible();
 

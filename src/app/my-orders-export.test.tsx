@@ -1,4 +1,4 @@
-// Change s3-12-web-csv-export: the "Exportar CSV" link of "Meus pedidos" on
+// Change s3-12-web-csv-export: the "Exportar Excel" link of "Meus pedidos" on
 // /pedidos. Real routes with a simulated API. Orders and customers are invented.
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -23,7 +23,7 @@ import { apiUrl } from "@/shared/testing/test-api-client";
 
 import { buildUser, handleIdentity, renderAt } from "./testing/router-harness";
 
-const linkName = "Exportar CSV";
+const linkName = "Exportar Excel";
 const exportUrl = apiUrl("api/v1/orders/mine/export");
 const orders = [draftOrder, sentOrder];
 
@@ -76,7 +76,7 @@ async function expectLinkAfter(order: TrackedSummary, href: string) {
   await waitFor(() => expect(link()).toHaveAttribute("href", href));
 }
 
-describe("order list CSV export link", () => {
+describe("order list Excel export link", () => {
   it("exports every order without filters", async () => {
     simulateOrders();
     openOrders();

@@ -30,7 +30,7 @@ to date as the change evolves.
 
 | Change ID                                                               | Title                                                                             | Status      | Related ADRs                 |
 | ----------------------------------------------------------------------- | --------------------------------------------------------------------------------- | ----------- | ---------------------------- |
-| [s3-12-web-csv-export](s3-12-web-csv-export.md)                         | CSV export link on customers and "Meus pedidos" (merge after the back end)        | in-progress | —                            |
+| [s3-12-web-csv-export](s3-12-web-csv-export.md)                         | Excel export link on customers and "Meus pedidos" (after the back end)            | in-progress | —                            |
 | [s3-05-web-agent-run-history](s3-05-web-agent-run-history.md)           | Administrator history of the triage agent runs with the average cost per document | in-progress | —                            |
 | [redesign-my-orders](redesign-my-orders.md)                             | "Meus pedidos" list and detail in the redesigned look                             | in-progress | —                            |
 | [s3-02-web-triage-order-draft](s3-02-web-triage-order-draft.md)         | Order draft review from the document triage                                       | in-progress | —                            |

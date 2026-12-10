@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
-import { ExportCsvLink } from "@/shared/components/export-csv-link";
+import { ExportLink } from "@/shared/components/export-link";
 import { RequestFailure } from "@/shared/components/request-failure";
 import { SectionHeader } from "@/shared/components/section-header";
 import type { ApiClient } from "@/shared/lib/api/create-client";
@@ -88,7 +88,7 @@ export function CustomerSearchPage({
         <SectionHeader
           action={
             customers?.length ? (
-              <ExportCsvLink href={customersExportUrl(text)} />
+              <ExportLink href={customersExportUrl(text)} />
             ) : undefined
           }
           aside={customers?.length ? countMessage(customers.length) : undefined}

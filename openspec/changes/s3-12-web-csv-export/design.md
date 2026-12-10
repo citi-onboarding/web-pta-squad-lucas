@@ -41,7 +41,7 @@ Current state that shapes the approach:
 
 ### D3: One shared link component
 
-- **Choice:** `src/shared/components/export-csv-link.tsx` renders an anchor with `href`, `download` and the text "Exportar CSV", drawn for the navy header of a block of data: transparent, white text and a faded white border, with the white focus ring of the other controls on navy. Each page places it in the header of its list (`SectionHeader`, through its `action` slot), after the count, only when it shows rows. On a narrow screen the header wraps and the link goes under the count.
+- **Choice:** `src/shared/components/export-link.tsx` renders an anchor with `href`, `download` and the text "Exportar Excel", drawn for the navy header of a block of data: transparent, white text and a faded white border, with the white focus ring of the other controls on navy. Each page places it in the header of its list (`SectionHeader`, through its `action` slot), after the count, only when it shows rows. On a narrow screen the header wraps and the link goes under the count.
 - **Rationale:** two features need the same control and a feature must not import another, so the control is promoted to `src/shared` (AGENTS.md). The header already tells what the list holds, so the link sits next to that count and the search field and filters keep their width and place.
 - **Alternatives rejected:** a right-aligned row of its own above the table (the first version; the project owner found the lone button in an empty band disconnected and chose the header); a `<button>` that fetches a blob (a request, memory use and error handling the task excludes, and the cookie already travels with a link); a link inside the table footer (far from the top of a list of up to 100 customers); duplicating the component in each feature.
 - **Trade-off:** `SectionHeader` is used by many screens, so its wrapping and grouping apply only when an `action` is given; the other headers render as before. In "Meus pedidos" the count is hidden while more pages exist, and the link then sits alone on the right of the header. The header comes before the search field and the filters, so the link now precedes them in the keyboard order.
@@ -52,6 +52,13 @@ Current state that shapes the approach:
 - **Orders:** the link uses the filters the page already derived from the address, and is rendered only in the branch that shows at least one order, so it is absent while loading, after a first page failure, after a session refusal and on the empty states.
 - **Choice of hiding over disabling:** a link has no `disabled` state; an `aria-disabled` link still navigates unless the click is cancelled. Hiding is consistent with the screens, which show a state message instead of a control that does nothing, and means a visible link is always a link to what is on screen.
 - **Rejected:** keeping the link visible while loading (it would point to a list that is not the one on screen yet); a disabled-looking link (needs script to cancel navigation).
+
+### D6: The format is a back end matter; the component has a neutral name
+
+- **Choice:** the link changed from CSV to Excel (`.xlsx`) by changing its text only (scope change requested by the author of the idea, pending the manager's confirmation). The addresses, the parameters, the visibility rules and the `download` attribute stay as they were. The shared component is `ExportLink` in `export-link.tsx`, with no format in its name, so a later change of format touches the text only.
+- **Rationale:** the browser saves whatever the route answers, so the format lives in the back end. A single constant text avoids a format option nobody asked for.
+- **Alternatives rejected:** a `format` prop on the component (no second format exists); keeping `ExportCsvLink` (a name that says CSV on an Excel link misleads the next reader); a different path such as `/export.xlsx` (the back end kept the routes).
+- **Risk:** the back end must answer with `Content-Disposition: attachment` and a `.xlsx` file name, or a cross-origin browser may try to display the workbook instead of saving it.
 
 ### D5: No ADR
 

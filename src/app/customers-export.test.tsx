@@ -1,4 +1,4 @@
-// Change s3-12-web-csv-export: the "Exportar CSV" link of the customer search
+// Change s3-12-web-csv-export: the "Exportar Excel" link of the customer search
 // on /clientes. Real routes with a simulated API. Customers are invented.
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -12,7 +12,7 @@ import { apiUrl } from "@/shared/testing/test-api-client";
 import { handleSession, problem, renderAt } from "./testing/router-harness";
 
 const fieldName = "Buscar cliente por nome, código ou CNPJ";
-const linkName = "Exportar CSV";
+const linkName = "Exportar Excel";
 const exportUrl = apiUrl("api/v1/customers/export");
 
 function customer(name: string, index: number) {
@@ -69,7 +69,7 @@ async function expectLinkAfter(row: string, href: string) {
   await waitFor(() => expect(link()).toHaveAttribute("href", href));
 }
 
-describe("customer list CSV export link", () => {
+describe("customer list Excel export link", () => {
   it("exports the list of customers without a text", async () => {
     handleCustomers();
     openCustomers();

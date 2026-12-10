@@ -7,7 +7,7 @@ The task owner asked for the three TDD phases in one run, with no pause between 
 
 ## 2. Red
 
-- [x] 2.1 The developer writes the tests before any production code: the address builder (`src/shared/lib/api/create-api-url.test.ts`), the link component (`src/shared/components/__tests__/export-csv-link.test.tsx`), the customers screen (`src/app/customers-export.test.tsx`), the orders screen (`src/app/my-orders-export.test.tsx`), and one Playwright case per screen in `e2e/customers.spec.ts` and `e2e/my-orders.spec.ts`, each with axe
+- [x] 2.1 The developer writes the tests before any production code: the address builder (`src/shared/lib/api/create-api-url.test.ts`), the link component (`src/shared/components/__tests__/export-link.test.tsx`), the customers screen (`src/app/customers-export.test.tsx`), the orders screen (`src/app/my-orders-export.test.tsx`), and one Playwright case per screen in `e2e/customers.spec.ts` and `e2e/my-orders.spec.ts`, each with axe
 - [x] 2.2 Run them and record that they fail for the right reason: a missing module or a missing link, not a typo or the test setup (28 of 38 failed on a missing link, a missing function or a missing module; 10 passed as guards; the three end-to-end cases failed on the missing link; evidence in `docs/changes/s3-12-web-csv-export.md`)
 
 ## 3. Green
@@ -30,3 +30,12 @@ The task owner asked for the three TDD phases in one run, with no pause between 
 - [x] 6.1 Red: tests for the link in the header, before the search field and the filters, with its look, white focus ring, contrast and narrow-screen wrapping (screen tests 4 failed, 34 passed; end-to-end 7 failed, 31 passed; the two narrow-screen cases passed as guards)
 - [x] 6.2 Green: `action` slot in the section header, link restyled for navy, both pages updated, the row component removed (164 of 164 in the shared and screen files; 38 of 38 end-to-end)
 - [x] 6.3 Verification: `pnpm verify`, the two Playwright files, prettier on the changed files and strict OpenSpec validation (2379 of 2379, 38 of 38, formatted, valid)
+
+## 7. Scope change: CSV to Excel (author of the idea; pending the manager's confirmation)
+
+- [x] 7.1 SDD: update the proposal (history of the format), the specs, this task list and the design (D6) to speak of Excel, keeping the change id; run `pnpm exec openspec validate s3-12-web-csv-export --strict --no-interactive`
+- [x] 7.2 Red: the unit, screen and end-to-end tests and the link component test ask for the link named "Exportar Excel" and for no link named CSV; run them and record that they fail because the link still reads CSV (29 failed, 10 passed in the three Vitest files; 8 failed, 30 passed in the two Playwright files)
+- [x] 7.3 Green: the text of the link becomes "Exportar Excel" (39 of 39 in the three Vitest files; 38 of 38 end-to-end)
+- [x] 7.4 Refactor without changing behavior: `ExportCsvLink` becomes `ExportLink` (`export-link.tsx` and its test), no CSV left in the code except the change id and the test that asserts its absence (typecheck and lint exit 0; 32 files, 408 of 408 related tests)
+- [x] 7.5 Consolidation: `pnpm verify`, the two Playwright files, prettier on the changed files and strict OpenSpec validation; update `docs/changes/s3-12-web-csv-export.md` and its row in `docs/changes/README.md`
+- [ ] 7.6 The manager confirms the format (Excel) before the web pull request is merged

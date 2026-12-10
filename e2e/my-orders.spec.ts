@@ -471,9 +471,9 @@ test.describe("my orders by role", () => {
 
 // Change s3-12-web-csv-export: the export link follows the filters on screen.
 // The file itself is not downloaded; the address of the link is checked.
-test.describe("my orders CSV export link", () => {
+test.describe("my orders Excel export link", () => {
   const exportLink = (page: Page) =>
-    page.getByRole("link", { name: "Exportar CSV" });
+    page.getByRole("link", { name: "Exportar Excel" });
 
   test("follows the filters, takes the keyboard focus and has no axe violation", async ({
     page,
@@ -533,7 +533,7 @@ for (const appearance of appearances) {
     await chooseAppearance(page, appearance);
     await mockApi(page, { orders: [draftOrder, sentOrder] });
     await page.goto("/pedidos");
-    const link = page.getByRole("link", { name: "Exportar CSV" });
+    const link = page.getByRole("link", { name: "Exportar Excel" });
     const count = page.getByText("2 pedidos", { exact: true }).first();
     const band = page.locator(".bg-surface-institutional").filter({
       has: page.getByRole("heading", { name: "Pedidos" }),
@@ -587,7 +587,7 @@ test("my orders export link goes below the count on a narrow screen", async ({
   await page.setViewportSize({ width: 360, height: 800 });
   await mockApi(page, { orders: [draftOrder, sentOrder] });
   await page.goto("/pedidos");
-  const link = page.getByRole("link", { name: "Exportar CSV" });
+  const link = page.getByRole("link", { name: "Exportar Excel" });
   const count = page.getByText("2 pedidos", { exact: true }).first();
   await expect(link).toBeVisible();
 

@@ -2,7 +2,7 @@ import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { useId } from "react";
 import { useSearchParams } from "react-router-dom";
 
-import { ExportCsvLink } from "@/shared/components/export-csv-link";
+import { ExportLink } from "@/shared/components/export-link";
 import { RequestFailure } from "@/shared/components/request-failure";
 import { SectionHeader } from "@/shared/components/section-header";
 import type { ApiClient } from "@/shared/lib/api/create-client";
@@ -85,7 +85,7 @@ export function MyOrdersPage({
         <SectionHeader
           action={
             showsRows ? (
-              <ExportCsvLink href={trackedOrdersExportUrl(filters)} />
+              <ExportLink href={trackedOrdersExportUrl(filters)} />
             ) : undefined
           }
           aside={
