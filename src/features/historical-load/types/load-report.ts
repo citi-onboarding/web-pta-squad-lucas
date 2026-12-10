@@ -67,3 +67,13 @@ export type LoadReport = z.output<typeof loadReportSchema>;
 export type LoadFile = LoadReport["files"][number];
 export type IssueGroup = LoadFile["issueGroups"][number];
 export type LoadIssue = z.output<typeof loadIssueSchema>;
+
+// A problem chosen in the report, with what its dialog shows before the
+// detail answers.
+export type ChosenIssue = {
+  id: string;
+  sourceFile: string;
+  rowNumber: number;
+  problemType: string;
+  outcome: LoadOutcome | null;
+};

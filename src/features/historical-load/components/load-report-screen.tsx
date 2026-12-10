@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Ref } from "react";
 
 import { LineIcon } from "@/shared/components/line-icon";
@@ -10,8 +10,9 @@ import type { ApiClient } from "@/shared/lib/api/create-client";
 
 import { formatRunTime } from "../lib/format-run-time";
 import { loadReportQueryOptions } from "../queries/load-report-query";
-import type { LoadReport } from "../types/load-report";
+import type { ChosenIssue, LoadReport } from "../types/load-report";
 import { LoadFileCard } from "./load-file-card";
+import { LoadIssueDialog } from "./load-issue-dialog";
 
 type LoadReportScreenProps = {
   apiClient: ApiClient;
@@ -122,10 +123,12 @@ function Report({
   run,
   files,
   focusRef,
+  onChooseIssue,
 }: {
   run: NonNullable<LoadReport["run"]>;
   files: LoadReport["files"];
   focusRef: FocusRef;
+  onChooseIssue: (issue: ChosenIssue) => void;
 }) {
   return (
     <div className="outline-none" ref={focusRef} tabIndex={-1}>
@@ -136,7 +139,11 @@ function Report({
         Rodar a carga de novo com os mesmos arquivos não duplica os números.
       </p>
       {files.map((file) => (
-        <LoadFileCard file={file} key={file.sourceFile} />
+        <LoadFileCard
+          file={file}
+          key={file.sourceFile}
+          onChooseIssue={onChooseIssue}
+        />
       ))}
     </div>
   );
@@ -153,6 +160,7 @@ export function LoadReportScreen({
   const refused = status === 401 || status === 403;
   const view = getView(status, isError, data);
   const focusTarget = useRef<HTMLDivElement>(null);
+  const [chosenIssue, setChosenIssue] = useState<ChosenIssue | null>(null);
 
   // The state that replaces the loading state takes the focus, without
   // scrolling past the menu.
@@ -194,7 +202,23 @@ export function LoadReportScreen({
       {view === "empty" ? <ReportEmpty focusRef={focusTarget} /> : null}
 
       {view === "report" && data?.run ? (
-        <Report files={data.files} focusRef={focusTarget} run={data.run} />
+        <Report
+          files={data.files}
+          focusRef={focusTarget}
+          onChooseIssue={setChosenIssue}
+          run={data.run}
+        />
+      ) : null}
+
+      {/* Mounted only while open, so its detail is requested only then and
+          the focus returns to the problem chosen this time. */}
+      {chosenIssue ? (
+        <LoadIssueDialog
+          apiClient={apiClient}
+          issue={chosenIssue}
+          key={chosenIssue.id}
+          onClose={() => setChosenIssue(null)}
+        />
       ) : null}
     </main>
   );

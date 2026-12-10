@@ -1,27 +1,7 @@
 import { formatCount } from "../lib/format-count";
-import { getOutcome, labelFor } from "../lib/load-labels";
-import type { OutcomeTone } from "../lib/load-labels";
-import type { IssueGroup, LoadOutcome } from "../types/load-report";
-
-// The word carries the meaning; the color only reinforces it. The amber,
-// slate and highlight tokens are remapped by the dark theme.
-const toneClasses: Record<OutcomeTone, string> = {
-  warning: "border-amber-200 bg-amber-50 text-amber-900",
-  neutral: "border-slate-300 bg-slate-100 text-slate-600",
-  info: "border-highlight-line bg-highlight text-ink-soft",
-};
-
-export function OutcomeTag({ outcome }: { outcome: LoadOutcome }) {
-  const { label, tone } = getOutcome(outcome);
-
-  return (
-    <span
-      className={`inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-xs font-semibold ${toneClasses[tone]}`}
-    >
-      {label}
-    </span>
-  );
-}
+import { labelFor } from "../lib/load-labels";
+import type { ChosenIssue, IssueGroup } from "../types/load-report";
+import { OutcomeTag } from "./outcome-tag";
 
 function Chevron() {
   return (
@@ -47,7 +27,17 @@ function issueName(rowNumber: number, key: string | null) {
 
 // One native `details` per problem type and outcome: it opens to the problems
 // of the group, in the order received.
-function ProblemGroup({ group }: { group: IssueGroup }) {
+type ProblemGroupsProps = {
+  sourceFile: string;
+  groups: IssueGroup[];
+  onChoose: (issue: ChosenIssue) => void;
+};
+
+function ProblemGroup({
+  sourceFile,
+  group,
+  onChoose,
+}: Omit<ProblemGroupsProps, "groups"> & { group: IssueGroup }) {
   return (
     <details className="group">
       <summary className="hover:bg-surface-hover flex min-h-11 cursor-pointer list-none items-center gap-3 px-4 py-2.5 text-sm focus-visible:-outline-offset-2 [&::-webkit-details-marker]:hidden">
@@ -65,6 +55,15 @@ function ProblemGroup({ group }: { group: IssueGroup }) {
           <li key={issue.id}>
             <button
               className="border-border-default text-text-primary hover:bg-surface-hover min-h-9 rounded-md border px-2.5 text-xs tabular-nums"
+              onClick={() =>
+                onChoose({
+                  id: issue.id,
+                  sourceFile,
+                  rowNumber: issue.rowNumber,
+                  problemType: group.problemType,
+                  outcome: group.outcome,
+                })
+              }
               type="button"
             >
               {issueName(issue.rowNumber, issue.key)}
@@ -76,7 +75,11 @@ function ProblemGroup({ group }: { group: IssueGroup }) {
   );
 }
 
-export function ProblemGroups({ groups }: { groups: IssueGroup[] }) {
+export function ProblemGroups({
+  sourceFile,
+  groups,
+  onChoose,
+}: ProblemGroupsProps) {
   if (groups.length === 0) {
     return (
       <p className="text-text-secondary px-4 py-3 text-sm">
@@ -89,7 +92,11 @@ export function ProblemGroups({ groups }: { groups: IssueGroup[] }) {
     <ul className="divide-border-default divide-y">
       {groups.map((group) => (
         <li key={`${group.problemType}:${group.outcome ?? ""}`}>
-          <ProblemGroup group={group} />
+          <ProblemGroup
+            group={group}
+            onChoose={onChoose}
+            sourceFile={sourceFile}
+          />
         </li>
       ))}
     </ul>

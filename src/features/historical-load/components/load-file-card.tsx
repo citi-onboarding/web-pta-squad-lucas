@@ -6,7 +6,7 @@ import { MetricGroup } from "@/shared/components/metric-group";
 
 import { formatCorrected, formatCount } from "../lib/format-count";
 import { labelFor } from "../lib/load-labels";
-import type { LoadFile } from "../types/load-report";
+import type { ChosenIssue, LoadFile } from "../types/load-report";
 import { ProblemGroups } from "./problem-groups";
 
 // A titled block of a card, named by its heading.
@@ -60,7 +60,13 @@ function Corrections({
 }
 
 // One card per spreadsheet of the run.
-export function LoadFileCard({ file }: { file: LoadFile }) {
+export function LoadFileCard({
+  file,
+  onChooseIssue,
+}: {
+  file: LoadFile;
+  onChooseIssue: (issue: ChosenIssue) => void;
+}) {
   const titleId = useId();
 
   return (
@@ -96,7 +102,11 @@ export function LoadFileCard({ file }: { file: LoadFile }) {
             <Corrections corrections={file.correctionsByType} />
           </Block>
           <Block title="Problemas por tipo">
-            <ProblemGroups groups={file.issueGroups} />
+            <ProblemGroups
+              groups={file.issueGroups}
+              onChoose={onChooseIssue}
+              sourceFile={file.sourceFile}
+            />
           </Block>
         </div>
       </div>
