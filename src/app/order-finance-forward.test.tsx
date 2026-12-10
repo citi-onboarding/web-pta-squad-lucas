@@ -359,7 +359,15 @@ describe("finance decision in the order detail", () => {
     expect(screen.getAllByText("Recusado").length).toBeGreaterThan(0);
     expect(screen.getByText("Encaminhado ao financeiro")).toBeVisible();
     expect(screen.getByText("Recusado pelo financeiro")).toBeVisible();
-    expect(screen.getAllByText(/Sérgio/).length).toBeGreaterThan(0);
+    const analysis = screen.getByRole("region", {
+      name: "Análise do financeiro",
+    });
+    expect(analysis).toHaveTextContent(
+      /Encaminhado por .+ em 09\/12\/2026 10:00/,
+    );
+    expect(analysis).toHaveTextContent(
+      /Recusado por Sérgio em 09\/12\/2026 12:00/,
+    );
   });
 
   it("names the approval step before the send steps", async () => {
@@ -384,5 +392,8 @@ describe("finance decision in the order detail", () => {
 
     expect(await screen.findByText("Aprovado pelo financeiro")).toBeVisible();
     expect(screen.queryByText(/Motivo da recusa/i)).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("region", { name: "Análise do financeiro" }),
+    ).toHaveTextContent(/Aprovado por Sérgio em 09\/12\/2026 11:00/);
   });
 });

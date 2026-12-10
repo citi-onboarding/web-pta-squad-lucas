@@ -41,12 +41,12 @@ When the current draft revision was refused for insufficient credit, or no refus
 
 ### Requirement: Show the finance decision in the order detail
 
-The order detail SHALL show the justification sent to finance and, for a rejected order, the rejection reason. The history SHALL name the steps "Encaminhado ao financeiro", "Aprovado pelo financeiro" and "Recusado pelo financeiro" with who and when.
+The order detail SHALL show the justification sent to finance and, for a rejected order, the rejection reason, with who forwarded and when and who approved or rejected and when, taken from the status history. The history SHALL name the steps "Encaminhado ao financeiro", "Aprovado pelo financeiro" and "Recusado pelo financeiro" with who and when.
 
 #### Scenario: Rejected order
 
 - **WHEN** the seller opens a rejected order
-- **THEN** the detail shows the status "Recusado", the justification, the rejection reason and the history step "Recusado pelo financeiro" with the finance user's name
+- **THEN** the detail shows the status "Recusado", the justification with who forwarded it, the rejection reason with who rejected it, and the history step "Recusado pelo financeiro" with the finance user's name
 
 #### Scenario: Approved order
 

@@ -1,8 +1,10 @@
 import { useId } from "react";
 
+import { LineIcon } from "@/shared/components/line-icon";
 import { SectionHeader } from "@/shared/components/section-header";
 
 import { shortId } from "../lib/format";
+import { formatDateTime } from "../lib/format-date-time";
 import type { TrackedOrder } from "../types/tracked-order";
 import { OrderHistory } from "./order-history";
 import { OrderItemsTable } from "./order-items-table";
@@ -30,18 +32,33 @@ function OrderHeader({ order }: { order: TrackedOrder }) {
   );
 }
 
-// What the seller asked of finance, and what finance answered.
-function FinanceDecision({ order }: { order: TrackedOrder }) {
-  const titleId = useId();
+// Who took a finance step and when, as the history registered it.
+function signature(order: TrackedOrder, reason: string, verb: string) {
+  const entry = order.history.findLast((step) => step.reason === reason);
 
-  if (order.justification === null && order.rejectionReason === null) {
+  if (!entry) {
     return null;
   }
 
-  const entries = [
-    ["Justificativa do vendedor", order.justification],
-    ["Motivo da recusa", order.rejectionReason],
-  ] as const;
+  const who = entry.actor.name ?? "usuário removido";
+  return `${verb} por ${who} em ${formatDateTime(entry.occurredAt)}`;
+}
+
+const quote =
+  "border-border-default bg-surface-table-head text-text-primary mt-2 rounded-md border border-l-4 px-4 py-3 text-sm leading-relaxed break-words whitespace-pre-line";
+
+// What the seller asked of finance, and what finance answered.
+function FinanceDecision({ order }: { order: TrackedOrder }) {
+  const titleId = useId();
+  const { justification, rejectionReason } = order;
+
+  if (justification === null && rejectionReason === null) {
+    return null;
+  }
+
+  const forwarded = signature(order, "finance-forwarded", "Encaminhado");
+  const approved = signature(order, "finance-approved", "Aprovado");
+  const rejected = signature(order, "finance-rejected", "Recusado");
 
   return (
     <section aria-labelledby={titleId} className={`${panel} mt-6 mb-6`}>
@@ -50,18 +67,36 @@ function FinanceDecision({ order }: { order: TrackedOrder }) {
         title="Análise do financeiro"
         titleId={titleId}
       />
-      <dl className="divide-border-default divide-y px-4">
-        {entries.map(([term, text]) =>
-          text === null ? null : (
-            <div className="py-3" key={term}>
-              <dt className="text-text-secondary text-xs">{term}</dt>
-              <dd className="text-text-primary mt-1 text-sm break-words whitespace-pre-line">
-                {text}
-              </dd>
-            </div>
-          ),
+      <div className="space-y-5 p-5">
+        {justification === null ? null : (
+          <div>
+            <h3 className="text-text-primary text-sm font-semibold">
+              Justificativa do vendedor
+            </h3>
+            <p className={`${quote} border-l-brand-amber`}>{justification}</p>
+            {forwarded ? (
+              <p className="text-text-secondary mt-1.5 text-xs">{forwarded}</p>
+            ) : null}
+          </div>
         )}
-      </dl>
+        {rejectionReason === null ? null : (
+          <div>
+            <h3 className="text-text-primary text-sm font-semibold">
+              Motivo da recusa
+            </h3>
+            <p className={`${quote} border-l-danger`}>{rejectionReason}</p>
+            {rejected ? (
+              <p className="text-text-secondary mt-1.5 text-xs">{rejected}</p>
+            ) : null}
+          </div>
+        )}
+        {approved ? (
+          <p className="border-border-default text-text-primary flex items-center gap-2 border-t pt-4 text-sm font-medium">
+            <LineIcon name="check" />
+            {approved}
+          </p>
+        ) : null}
+      </div>
     </section>
   );
 }
