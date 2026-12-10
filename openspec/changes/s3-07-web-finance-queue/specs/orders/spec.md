@@ -2,12 +2,17 @@
 
 ### Requirement: Forward a credit-blocked order to finance
 
-When the current draft revision was refused for insufficient credit, or no refusal applies and the synchronized credit of the saved draft is insufficient, the order builder SHALL offer "Encaminhar ao financeiro". It SHALL ask for a justification of 1 to 500 characters, keep the forward action disabled while the justification is blank, send the draft revision and the trimmed justification once, and then open the order detail. A refusal for an inactive customer MUST NOT offer the forward. A conflict SHALL say that the order changed or can no longer be forwarded, and an unavailable credit check SHALL ask to try again later.
+When the current draft revision was refused for insufficient credit, or no refusal applies and the synchronized credit of the saved draft is insufficient, the order builder SHALL offer "Encaminhar ao financeiro". The forward dialog, as wide as the decision dialogs of the finance queue, SHALL show the customer and code, the order total and the excess, taken from the refusal when there is one and from the saved draft otherwise, and warn that the order needs finance approval to reach the ERP. It SHALL ask for a justification of 1 to 500 characters, keep the forward action disabled while the justification is blank, send the draft revision and the trimmed justification once, even on a repeated confirmation, and then open the order detail. A refusal for an inactive customer MUST NOT offer the forward. A conflict SHALL say that the order changed or can no longer be forwarded, and an unavailable credit check SHALL ask to try again later.
 
 #### Scenario: Seller forwards the blocked order
 
 - **WHEN** the send of the current draft is refused for insufficient credit and the seller forwards it with "Cliente paga na sexta"
 - **THEN** the request carries the draft revision and that justification, and the seller lands on the order detail
+
+#### Scenario: The dialog shows what finance will judge
+
+- **WHEN** the seller opens the forward dialog of a draft refused for a total of R$ 15,00 against R$ 9,00 of available credit
+- **THEN** the dialog names the customer and shows the total R$ 15,00 and the excess R$ 6,00, and leaves the available credit to the order summary
 
 #### Scenario: Blocked by the synchronized credit
 

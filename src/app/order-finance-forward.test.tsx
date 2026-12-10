@@ -1,9 +1,10 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { firstDraft } from "@/features/orders/__tests__/fixtures";
+import { formatCents } from "@/features/orders/lib/format";
 import {
   loadedRevision,
   problemBody,
@@ -38,6 +39,25 @@ const insufficient: CreditBlock = {
 };
 
 const finance = { id: "30000000-0000-4000-8000-000000000009", name: "Sérgio" };
+
+// Each amount sits beside its own term in the dialog's summary.
+function expectJudgedAmounts(
+  dialog: HTMLElement,
+  amounts: { totalCents: number; excessCents: number },
+) {
+  const summary = within(dialog);
+  const valueOf = (term: string) =>
+    summary.getByText(term).nextElementSibling?.textContent;
+
+  expect(summary.getByText(sendDraft.customer.name)).toBeVisible();
+  expect(valueOf("Valor total do pedido")).toBe(
+    formatCents(amounts.totalCents),
+  );
+  expect(valueOf("Excedente de crédito")).toBe(
+    formatCents(amounts.excessCents),
+  );
+  expect(summary.queryByText("Crédito disponível")).not.toBeInTheDocument();
+}
 
 // The draft whose persisted send was refused, and the forward route.
 function handleBlockedDraft(
@@ -106,7 +126,7 @@ describe("forwarding a credit-blocked draft to finance", () => {
 
     await user.click(await screen.findByRole("button", { name: forwardName }));
     const dialog = await screen.findByRole("dialog", { name: forwardName });
-    const send = within(dialog).getByRole("button", { name: "Encaminhar" });
+    const send = within(dialog).getByRole("button", { name: forwardName });
     expect(send).toBeDisabled();
 
     await user.type(
@@ -124,6 +144,58 @@ describe("forwarding a credit-blocked draft to finance", () => {
     expect(
       (await screen.findAllByText("Aguardando financeiro")).length,
     ).toBeGreaterThan(0);
+  });
+
+  it("sends once on a repeated confirmation", async () => {
+    const forwards = handleBlockedDraft();
+    server.use(...trackedOrdersApi({ details: [waitingDetail] }).handlers);
+    const router = renderAt(editorPath);
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole("button", { name: forwardName }));
+    const dialog = await screen.findByRole("dialog", { name: forwardName });
+    await user.type(within(dialog).getByLabelText(justificationLabel), "Ok");
+    const confirm = within(dialog).getByRole("button", { name: forwardName });
+    fireEvent.click(confirm);
+    fireEvent.click(confirm);
+
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe(`/pedidos/${firstDraft.id}`),
+    );
+    expect(forwards).toHaveLength(1);
+  });
+
+  it("shows the customer and the amounts finance will judge", async () => {
+    handleBlockedDraft();
+    renderAt(editorPath);
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole("button", { name: forwardName }));
+    const dialog = await screen.findByRole("dialog", { name: forwardName });
+
+    expectJudgedAmounts(dialog, {
+      totalCents: 1500,
+      excessCents: 600,
+    });
+  });
+
+  it("closes on cancel without sending and returns to the forward button", async () => {
+    const forwards = handleBlockedDraft();
+    renderAt(editorPath);
+    const user = userEvent.setup();
+    const opener = await screen.findByRole("button", { name: forwardName });
+
+    await user.click(opener);
+    const dialog = await screen.findByRole("dialog", { name: forwardName });
+    await user.click(within(dialog).getByRole("button", { name: "Cancelar" }));
+
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("dialog", { name: forwardName }),
+      ).not.toBeInTheDocument(),
+    );
+    expect(opener).toHaveFocus();
+    expect(forwards).toEqual([]);
   });
 
   it("is not offered when the customer is not active", async () => {
@@ -149,7 +221,7 @@ describe("forwarding a credit-blocked draft to finance", () => {
     await user.type(within(dialog).getByLabelText(justificationLabel), "   ");
 
     expect(
-      within(dialog).getByRole("button", { name: "Encaminhar" }),
+      within(dialog).getByRole("button", { name: forwardName }),
     ).toBeDisabled();
     expect(forwards).toEqual([]);
   });
@@ -170,9 +242,7 @@ describe("forwarding a credit-blocked draft to finance", () => {
     await user.click(await screen.findByRole("button", { name: forwardName }));
     const dialog = await screen.findByRole("dialog", { name: forwardName });
     await user.type(within(dialog).getByLabelText(justificationLabel), "Ok");
-    await user.click(
-      within(dialog).getByRole("button", { name: "Encaminhar" }),
-    );
+    await user.click(within(dialog).getByRole("button", { name: forwardName }));
 
     expect(
       await screen.findByText(/não foi possível encaminhar/i),
@@ -189,6 +259,7 @@ describe("forwarding a draft blocked by the synchronized credit", () => {
       http.get(draftUrl, () =>
         HttpResponse.json({
           ...sendDraft,
+          availableCreditCents: sendDraft.totalCents - 600,
           creditDecision: { kind: "insufficient-credit", excessCents: 600 },
         }),
       ),
@@ -196,6 +267,20 @@ describe("forwarding a draft blocked by the synchronized credit", () => {
     );
     return forwards;
   }
+
+  it("shows the amounts of the saved draft", async () => {
+    handleSyncBlocked();
+    renderAt(editorPath);
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole("button", { name: forwardName }));
+    const dialog = await screen.findByRole("dialog", { name: forwardName });
+
+    expectJudgedAmounts(dialog, {
+      totalCents: sendDraft.totalCents,
+      excessCents: 600,
+    });
+  });
 
   it("offers the forward while the send stays disabled", async () => {
     const forwards = handleSyncBlocked();
@@ -212,9 +297,7 @@ describe("forwarding a draft blocked by the synchronized credit", () => {
       within(dialog).getByLabelText(justificationLabel),
       "Cliente paga na sexta",
     );
-    await user.click(
-      within(dialog).getByRole("button", { name: "Encaminhar" }),
-    );
+    await user.click(within(dialog).getByRole("button", { name: forwardName }));
 
     await waitFor(() =>
       expect(router.state.location.pathname).toBe(`/pedidos/${firstDraft.id}`),
@@ -240,9 +323,7 @@ describe("forwarding a draft blocked by the synchronized credit", () => {
     await user.click(await screen.findByRole("button", { name: forwardName }));
     const dialog = await screen.findByRole("dialog", { name: forwardName });
     await user.type(within(dialog).getByLabelText(justificationLabel), "Ok");
-    await user.click(
-      within(dialog).getByRole("button", { name: "Encaminhar" }),
-    );
+    await user.click(within(dialog).getByRole("button", { name: forwardName }));
 
     expect(
       await screen.findByText(/não foi possível consultar o crédito atual/i),

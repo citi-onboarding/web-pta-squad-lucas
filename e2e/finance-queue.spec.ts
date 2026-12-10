@@ -52,6 +52,18 @@ for (const width of [1280, 390]) {
         if (pathname.endsWith("/orders/finance-queue")) {
           return route.fulfill({ headers, json: { orders } });
         }
+        if (method === "POST" && pathname.endsWith("/approve")) {
+          const id = pathname.split("/").at(-2);
+          orders = orders.filter((order) => order.id !== id);
+          return route.fulfill({
+            headers,
+            json: {
+              orderId: id,
+              status: "SENT_TO_ERP",
+              erpOrderNumber: 70001,
+            },
+          });
+        }
         if (method === "POST" && pathname.endsWith("/reject")) {
           const id = pathname.split("/").at(-2);
           rejections.push(route.request().postDataJSON());
@@ -80,7 +92,7 @@ for (const width of [1280, 390]) {
       expect(listScan.violations).toEqual([]);
 
       await first.getByRole("button", { name: "Recusar" }).click();
-      const dialog = page.getByRole("dialog", { name: /Recusar o pedido/ });
+      const dialog = page.getByRole("dialog", { name: "Recusar pedido" });
       await expect(dialog).toBeVisible();
       await dialog
         .getByLabel("Motivo da recusa")
@@ -96,6 +108,26 @@ for (const width of [1280, 390]) {
       await expect(page.getByText(/Pedido recusado/)).toBeVisible();
       await expect(first).toHaveCount(0);
       expect(rejections).toEqual([{ reason: "Cliente com títulos vencidos" }]);
+
+      // The next waiting order is approved and follows the ERP send screen.
+      await page.getByRole("button", { name: "Aprovar" }).click();
+      const approval = page.getByRole("dialog", { name: "Aprovar pedido" });
+      await expect(approval).toContainText("Excedente de crédito");
+      await waitForSettledAnimations(page);
+      const approvalScan = await new AxeBuilder({ page })
+        .withTags(wcag)
+        .analyze();
+      expect(approvalScan.violations).toEqual([]);
+
+      await approval
+        .getByRole("button", { name: "Aprovar e enviar ao ERP" })
+        .click();
+      await expect(
+        page.getByText("Pedido registrado com sucesso"),
+      ).toBeVisible();
+      await waitForSettledAnimations(page);
+      const sendScan = await new AxeBuilder({ page }).withTags(wcag).analyze();
+      expect(sendScan.violations).toEqual([]);
       expect(
         await page.evaluate(
           () => document.documentElement.scrollWidth <= window.innerWidth,

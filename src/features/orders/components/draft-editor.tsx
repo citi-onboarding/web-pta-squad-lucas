@@ -18,6 +18,7 @@ import {
   notEditableReason,
 } from "../lib/failures";
 import { shortId } from "../lib/format";
+import { judgedAmounts } from "../lib/judged-amounts";
 import { useReportSessionRefusal } from "../lib/use-report-session-refusal";
 import { draftQueryOptions } from "../queries/order-queries";
 import { submissionQueryOptions } from "../queries/submission-queries";
@@ -215,9 +216,7 @@ function EditableDraft({
     result?.code === "order-credit-blocked" ? result.creditDecision : null;
   // Finance may release an amount block, whether the ERP refused this revision
   // or the synchronized credit keeps the send disabled (RN-03).
-  const overLimit = block
-    ? block.kind === "insufficient-credit"
-    : draft.creditDecision.kind === "insufficient-credit";
+  const judged = judgedAmounts(draft, block);
   const uncertain = unresolved || result?.code === "order-send-uncertain";
   const review = persisted?.priceChange ?? null;
   // New prices whose details could not be read cannot be confirmed yet. The
@@ -536,10 +535,12 @@ function EditableDraft({
               <p>Enviando ao ERP…</p>
             </Notice>
           ) : null}
-          {overLimit && saved && !sending ? (
+          {judged && saved && !sending ? (
             <ForwardToFinance
               client={client}
+              customer={draft.customer}
               draftRevision={draft.draftRevision}
+              judged={judged}
               orderId={draft.id}
             />
           ) : null}

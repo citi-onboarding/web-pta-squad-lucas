@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 
+import { ErpCircuit } from "@/shared/components/erp-circuit";
+import type { CircuitPhase } from "@/shared/components/erp-circuit";
 import { SectionHeader } from "@/shared/components/section-header";
 import { getFailureReason } from "@/shared/lib/get-failure-reason";
 
@@ -7,8 +9,6 @@ import { notEditableReason } from "../lib/failures";
 import { formatCents, formatSignedCents, shortId } from "../lib/format";
 import type { Submission } from "../types/submission";
 import { BackButton } from "./back-link";
-import { ErpCircuit } from "./erp-circuit";
-import type { CircuitPhase } from "./erp-circuit";
 import { Notice } from "./notice";
 import { retryNote, uncertainMessage, uncertainNote } from "./refusal-notice";
 import { outlineButton, panel, primaryButton, title } from "./styles";
@@ -197,7 +197,7 @@ export function SubmissionStatus({
   const scene = sceneOf(submission, pending);
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
       <BackButton fallback="/clientes">Voltar</BackButton>
       <h1 className={title}>
         Pedido{" "}
@@ -209,7 +209,7 @@ export function SubmissionStatus({
           title="Envio ao ERP"
           titleId="submission-title"
         />
-        <div className="space-y-5 p-6">
+        <div className="space-y-5 p-6 sm:p-10">
           <div aria-live="polite">
             {scene ? (
               <ErpCircuit

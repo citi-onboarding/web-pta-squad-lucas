@@ -6,12 +6,22 @@ Gives finance one page to review the orders that exceed the customer's credit an
 
 ### Requirement: List the orders waiting for finance
 
-The finance queue page SHALL list every order the API returns, in the returned order, showing the customer name and ERP code, the seller name (or "Sem vendedor"), the order total, the available credit, the excess, the justification, and who forwarded it and when (date and time in Recife). An empty queue SHALL show "Nenhum pedido aguardando o financeiro". A failure SHALL show a retry action, and a refused session SHALL follow the app's session handling.
+The finance queue page SHALL be an analysis workspace: the queue of waiting orders beside the detail of the selected one, stacked with the queue first on narrow screens. The queue SHALL list every order the API returns, in the returned order, each with the customer name and ERP code, the seller name (or "Sem vendedor"), the order total, the excess and when it was forwarded (date and time in Recife). The first order SHALL be selected at the start, and again whenever the selected one leaves the queue. The detail SHALL show the customer name and code, the seller, who forwarded it and when, the order total, the available limit, the excess, a bar with the part of the order within the limit and the part above it (only when both amounts are known), and the seller's justification. An empty queue SHALL show "Nenhum pedido aguardando o financeiro". A failure SHALL show a retry action, and a refused session SHALL follow the app's session handling.
 
 #### Scenario: Finance opens the queue
 
 - **WHEN** a finance user opens `/financeiro/fila` and two orders wait
-- **THEN** the page lists both orders with customer, seller, total, available credit, excess and justification formatted in reais
+- **THEN** both orders are listed with customer, seller, total and excess in reais, and the detail shows the first one with its justification and available limit
+
+#### Scenario: Finance selects another order
+
+- **WHEN** finance clicks the second order in the queue
+- **THEN** it is marked as current and the detail shows it
+
+#### Scenario: Next order after a decision
+
+- **WHEN** finance rejects the selected order
+- **THEN** the detail shows the next waiting order
 
 #### Scenario: Nothing waits
 
@@ -25,17 +35,22 @@ The finance queue page SHALL list every order the API returns, in the returned o
 
 ### Requirement: Approve an order
 
-Each queue entry SHALL offer "Aprovar". Approving SHALL ask for confirmation, send the approval once, show the result, and refresh the queue. A result in `SENT_TO_ERP` SHALL show the ERP order number; a result that did not reach the ERP SHALL say the order was approved and that the seller can follow up in My orders. A conflict SHALL say the order was already decided and refresh the queue.
+Each queue entry SHALL offer "Aprovar". Approving SHALL ask for confirmation in a compact "Aprovar pedido" dialog with the customer, code and seller, the order total, the excess and a warning that approving authorizes the order above the available credit. Confirming SHALL send the approval once and, like the seller's send, replace the queue with the ERP send screen: "Enviando ao ERP" while the request is open, then "Pedido registrado com sucesso" with the ERP order number for `SENT_TO_ERP`, "Envio recusado pelo ERP" saying the order went back to the seller as a draft for `DRAFT`, or "Resultado ainda não confirmado" saying the order was approved but the ERP did not receive it yet, so the seller follows up in My orders. "Voltar à fila" SHALL return to the refreshed queue. A conflict SHALL keep the queue, say the order was already decided and refresh it.
+
+#### Scenario: The send is open
+
+- **WHEN** finance confirms the approval and the API has not answered yet
+- **THEN** the page shows the ERP send screen with "Enviando ao ERP"
 
 #### Scenario: Approval sent to the ERP
 
 - **WHEN** finance confirms the approval and the API answers `SENT_TO_ERP` with number 70001
-- **THEN** the page says the order was approved and sent to the ERP with number 70001 and the order leaves the list
+- **THEN** the send screen shows "Pedido registrado com sucesso" with number 70001, and after "Voltar à fila" the order is no longer listed
 
 #### Scenario: Approval that did not reach the ERP
 
 - **WHEN** the API answers `SEND_ERROR`
-- **THEN** the page says the order was approved but the ERP did not receive it yet
+- **THEN** the send screen says the order was approved but the ERP did not receive it yet
 
 #### Scenario: Order already decided
 
@@ -44,7 +59,7 @@ Each queue entry SHALL offer "Aprovar". Approving SHALL ask for confirmation, se
 
 ### Requirement: Reject an order with a reason
 
-Each queue entry SHALL offer "Recusar", which asks for a reason of 1 to 500 characters. The reject action MUST stay disabled while the reason is blank. Rejecting SHALL send the trimmed reason once, confirm the rejection, and refresh the queue.
+Each queue entry SHALL offer "Recusar", which asks, in a "Recusar pedido" dialog of the same width with the same customer, total and excess, for a reason of 1 to 500 characters, telling that the seller can read it in My orders. The reject action MUST stay disabled while the reason is blank. Rejecting SHALL send the trimmed reason once, even on a repeated confirmation, confirm the rejection, and refresh the queue.
 
 #### Scenario: Finance rejects with a reason
 
@@ -55,3 +70,8 @@ Each queue entry SHALL offer "Recusar", which asks for a reason of 1 to 500 char
 
 - **WHEN** the reason is blank
 - **THEN** the reject action is disabled and no request is sent
+
+#### Scenario: The decision dialogs show what is decided
+
+- **WHEN** finance opens the approval or the rejection of Mercado Sol
+- **THEN** the dialog shows the code C0102, the seller, the total R$ 20.000,00 and the excess R$ 5.000,00, and leaves the available credit and the justification to the analysis panel

@@ -378,3 +378,32 @@ test("explains a rate-limited send by keyboard at 390 px", async ({ page }) => {
   expect(posts).toHaveLength(1);
   await expectUsableAtViewport(page);
 });
+
+test("shows what finance will judge in an accessible forward dialog at 390 px", async ({
+  page,
+}) => {
+  await mockApi(
+    page,
+    {
+      draft: {
+        ...sendDraft,
+        availableCreditCents: sendDraft.totalCents - 600,
+        creditDecision: { kind: "insufficient-credit", excessCents: 600 },
+      },
+      snapshot: snapshot(),
+    },
+    [],
+  );
+  await page.goto(`/pedidos/${firstDraft.id}/editar`);
+
+  await activateByKeyboard(
+    page,
+    page.getByRole("button", { name: "Encaminhar ao financeiro" }),
+  );
+
+  const dialog = page.getByRole("dialog", { name: "Encaminhar ao financeiro" });
+  await expect(dialog).toContainText(sendDraft.customer.name);
+  await expect(dialog).toContainText(/Excedente de crédito\s*R\$\s*6,00/);
+  await expect(dialog.getByLabel(/justificativa/i)).toBeFocused();
+  await expectUsableAtViewport(page);
+});
