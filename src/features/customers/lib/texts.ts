@@ -68,6 +68,19 @@ export const cardTexts = {
     count === 1 ? "1 título" : `${count} títulos`,
 } as const;
 
+// The refresh of a card from the ERP.
+export const refreshTexts = {
+  region: "Dados do ERP",
+  action: "Atualizar",
+  pending: "Atualizando…",
+  readAt: (time: string) => `Dados do ERP lidos em ${time}`,
+  noTime: "Horário da leitura do ERP não registrado.",
+  stale: "Não foi possível atualizar agora. Mostrando dados de",
+  staleNoTime: "Não foi possível atualizar agora.",
+  leftPortfolio: "Este cliente não está mais disponível para você",
+  generic: "Não foi possível atualizar o cliente.",
+} as const;
+
 export const overdueColumnTitles = [
   "Título",
   "Parcela",

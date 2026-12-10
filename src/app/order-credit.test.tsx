@@ -491,6 +491,7 @@ function handleCard(
             erpSellerName: null,
             credit,
             overdueReceivables: [],
+            erpRefreshedAt: "2026-12-10T15:30:00.000Z",
             newOrder: { allowed: true, reason: null },
             risk: null,
           })
