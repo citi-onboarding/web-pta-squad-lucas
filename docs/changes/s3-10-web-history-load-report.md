@@ -5,7 +5,7 @@ status: in-progress
 owners: [João]
 tags: [historical-load, admin, report]
 related_adrs: []
-openspec_change: openspec/changes/s3-10-web-history-load-report/
+openspec_change: openspec/changes/archive/2026-12-10-s3-10-web-history-load-report/
 ---
 
 # Administrator report of the historical load
@@ -109,10 +109,10 @@ End to end against the back end branch: the demo API on a disposable PostgreSQL,
 
 ## Related artifacts
 
-- [Proposal](../../openspec/changes/s3-10-web-history-load-report/proposal.md)
-- [Specification](../../openspec/changes/s3-10-web-history-load-report/specs/historical-load/spec.md)
-- [Design](../../openspec/changes/s3-10-web-history-load-report/design.md)
-- [Tasks](../../openspec/changes/s3-10-web-history-load-report/tasks.md)
+- [Proposal](../../openspec/changes/archive/2026-12-10-s3-10-web-history-load-report/proposal.md)
+- [Specification](../../openspec/changes/archive/2026-12-10-s3-10-web-history-load-report/specs/historical-load/spec.md)
+- [Design](../../openspec/changes/archive/2026-12-10-s3-10-web-history-load-report/design.md)
+- [Tasks](../../openspec/changes/archive/2026-12-10-s3-10-web-history-load-report/tasks.md)
 - Back end change `s3-10-history-load-report` and its ADR-0020 (in the back end repository)
 - ADR: Not applicable (see the evaluation above)
 
