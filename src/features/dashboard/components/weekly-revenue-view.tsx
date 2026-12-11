@@ -24,7 +24,8 @@ type Props = {
   weekStart?: string;
   onWeekChange: (day?: string) => void;
   onUnauthorized: () => void;
-  contractItem: PendingItem;
+  contractItem?: PendingItem;
+  financeItem: PendingItem;
   overdueItem: PendingItem;
   risk: ComponentProps<typeof ChurnRiskCard>;
 };
@@ -55,6 +56,7 @@ export function WeeklyRevenueView({
   onWeekChange,
   onUnauthorized,
   contractItem,
+  financeItem,
   overdueItem,
   risk,
 }: Props) {
@@ -67,14 +69,9 @@ export function WeeklyRevenueView({
     if (referenceDay) onWeekChange(stepWeek(referenceDay, direction));
   }
 
-  // Orders waiting for finance have no endpoint for the manager yet.
-  const financeItem: PendingItem = {
-    label: "Pedidos no financeiro",
-    icon: "wallet",
-    tone: "navy",
-    value: "—",
-    detail: "Indisponível no momento",
-  };
+  const pendingItems = contractItem
+    ? [overdueItem, contractItem, financeItem]
+    : [overdueItem, financeItem];
 
   return (
     <div className="min-w-0">
@@ -209,7 +206,7 @@ export function WeeklyRevenueView({
           </div>
 
           <div className="mt-6">
-            <PendingPanel items={[overdueItem, contractItem, financeItem]} />
+            <PendingPanel items={pendingItems} />
           </div>
 
           <div className="mt-6 grid items-start gap-6 lg:grid-cols-2">
