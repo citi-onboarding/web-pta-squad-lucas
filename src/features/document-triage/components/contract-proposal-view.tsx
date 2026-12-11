@@ -1,5 +1,5 @@
 import { useId } from "react";
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 
 import { formatCalendarDay } from "@/shared/lib/calendar-day";
 import { formatCents } from "@/shared/lib/format-cents";
@@ -26,21 +26,17 @@ import type { ContractRegistration } from "./contract-form";
 import { ContractTimelineView } from "./contract-timeline-view";
 import { CustomerDetails } from "./customer-details";
 import { ProposalFieldNotes } from "./proposal-field-notes";
-import { WarningIcon } from "./proposal-icons";
 import { ProposalSection } from "./proposal-section";
 import {
   capsLabel,
-  cardHeader,
-  cardTitle,
-  entrance,
   fieldLabel,
   keyDay,
   keyValue,
   plainValue,
-  proposalCard,
   valueCard,
 } from "./proposal-styles";
 import { ProposalSummary } from "./proposal-summary";
+import { ProposalWarningsCard, warningsList } from "./proposal-warnings-card";
 
 const NOT_STATED = "Não informado";
 
@@ -175,8 +171,7 @@ function ShownSections({ proposal }: { proposal: ContractProposal }) {
   ));
 }
 
-// ".wbox": the warnings of the proposal, on a card like the sections, under a
-// flat strip with an amber picture.
+// The warnings of the contract proposal, on the card of what to check.
 function WarningSummary({
   warnings,
 }: {
@@ -185,40 +180,26 @@ function WarningSummary({
   const titleId = useId();
 
   return (
-    <div
-      className={`${proposalCard} ${entrance}`}
-      style={{ "--proposal-stagger-index": 2 } as CSSProperties}
-    >
-      <div className={cardHeader}>
-        <WarningIcon className="text-brand-amber" size={20} />
-        <h3 className={cardTitle} id={titleId}>
-          Avisos para conferir
-        </h3>
-      </div>
-      <div className="text-ink-soft px-3.5 py-3 text-[13px] leading-normal">
-        {warnings.length === 0 ? (
-          <p>Nenhum aviso para conferir.</p>
-        ) : (
-          <ul
-            aria-labelledby={titleId}
-            className="flex list-disc flex-col gap-[3px] pl-[18px]"
-          >
-            {warnings.map(({ code, field }, index) => (
-              <li key={index}>
-                {field ? (
-                  <>
-                    <strong className="text-text-primary">
-                      {proposalFieldLabels[field]}:
-                    </strong>{" "}
-                  </>
-                ) : null}
-                {warningTexts[code]}
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-    </div>
+    <ProposalWarningsCard titleId={titleId}>
+      {warnings.length === 0 ? (
+        <p>Nenhum aviso para conferir.</p>
+      ) : (
+        <ul aria-labelledby={titleId} className={warningsList}>
+          {warnings.map(({ code, field }, index) => (
+            <li key={index}>
+              {field ? (
+                <>
+                  <strong className="text-text-primary">
+                    {proposalFieldLabels[field]}:
+                  </strong>{" "}
+                </>
+              ) : null}
+              {warningTexts[code]}
+            </li>
+          ))}
+        </ul>
+      )}
+    </ProposalWarningsCard>
   );
 }
 
