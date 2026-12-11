@@ -1,31 +1,54 @@
+import { useId } from "react";
+
 import type { ReviewItem } from "../lib/order-review";
+import { CardSection } from "./proposal-section";
+import {
+  capsLabel,
+  choiceControl,
+  choiceRow,
+  keyValue,
+  valueCard,
+} from "./proposal-styles";
 
 type Props = {
   items: ReviewItem[];
   onConfirmChange: (productId: string, confirmed: boolean) => void;
 };
 
-import { reviewCard, reviewMuted, reviewSubtitle } from "./review-styles";
-
+// "Itens do rascunho": each product once, as a key value on its card.
 export function DraftItems({ items, onConfirmChange }: Props) {
+  const titleId = useId();
+
   return (
-    <>
-      <h4 className={reviewSubtitle}>Itens do rascunho</h4>
-      <ul aria-label="Itens do rascunho" className="list-none pl-0">
-        {items.map((item) => (
-          <li className={reviewCard} key={item.productId}>
-            <span className="tabular-nums">
+    <CardSection
+      index={5}
+      picture="items"
+      title="Itens do rascunho"
+      titleId={titleId}
+    >
+      <ul
+        aria-labelledby={titleId}
+        className="flex list-none flex-col gap-2.5 pl-0"
+      >
+        {items.map((item, index) => (
+          <li
+            className={valueCard.default}
+            data-state="default"
+            key={item.productId}
+          >
+            <p className={capsLabel}>Item {index + 1}</p>
+            <p className={`${keyValue} mt-1.5`}>
               {item.erpId} · quantidade {item.quantity}
-            </span>
+            </p>
             {item.sumText ? (
               <>
-                <p className="text-text-secondary mt-1 tabular-nums">
+                <p className="text-ink-soft mt-1.5 text-[13px] tabular-nums">
                   {item.sumText}
                 </p>
-                <label className="mt-1 flex cursor-pointer items-center gap-2">
+                <label className={choiceRow}>
                   <input
                     checked={item.sumConfirmed}
-                    className="accent-brand-navy"
+                    className={choiceControl}
                     onChange={(event) =>
                       onConfirmChange(item.productId, event.target.checked)
                     }
@@ -39,8 +62,10 @@ export function DraftItems({ items, onConfirmChange }: Props) {
         ))}
       </ul>
       {items.length === 0 ? (
-        <p className={reviewMuted}>Nenhum item ligado ao catálogo.</p>
+        <p className="text-ink-soft text-[13px]">
+          Nenhum item ligado ao catálogo.
+        </p>
       ) : null}
-    </>
+    </CardSection>
   );
 }
