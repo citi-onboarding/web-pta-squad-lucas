@@ -113,6 +113,31 @@ export const valueCard: Record<ValueState, string> = {
   error: `${cardBase} border-proposal-error bg-proposal-error-soft shadow-(--shadow-proposal-card)`,
 };
 
+// A radio or checkbox row of the order draft: the customer, the product of a
+// line, and "Confirmo a soma". Navy edge and the selected surface once checked.
+export const choiceRow = `rounded-proposal-control border-proposal-border-input bg-surface-card text-text-primary hover:border-proposal-ink has-checked:border-brand-navy has-checked:bg-surface-selected has-disabled:cursor-not-allowed has-disabled:opacity-60 mt-2 flex min-w-0 cursor-pointer items-start gap-2.5 border px-[11px] py-[9px] text-sm ${quickColors}`;
+
+// The radio or checkbox in that row.
+export const choiceControl = `accent-brand-navy mt-[3px] size-4 shrink-0 ${focusRing}`;
+
+// The label at the left of a card of the order draft, and its state at the
+// right, in words and color, never with a dot.
+export const rowLabel =
+  "text-[13.5px] leading-[1.35] font-semibold [overflow-wrap:anywhere]";
+export const stateRow =
+  "flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5";
+export const stateWord =
+  "inline-block text-[11.5px] leading-[1.3] font-bold first-letter:uppercase";
+
+// A value set inside its card, such as the product linked to a line.
+export const insetBox =
+  "bg-proposal-surface-inset rounded-proposal-control mt-2.5 px-3 py-2";
+
+// The look of the open action while it cannot be used; while it works it
+// keeps the amber, dimmed, as "Salvar contrato" does.
+export const unavailableButton =
+  "disabled:cursor-not-allowed disabled:border disabled:border-line disabled:bg-surface-track disabled:text-text-muted disabled:shadow-none";
+
 // ".lab": a small capital title.
 export const smallTitle =
   "text-muted text-[11.5px] leading-[1.3] font-bold tracking-[0.08em] uppercase";

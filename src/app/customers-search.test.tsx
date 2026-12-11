@@ -29,6 +29,7 @@ import {
 } from "./testing/router-harness";
 
 const fieldName = "Buscar cliente por nome, código ou CNPJ";
+// The old length hint: there is no minimum any more, so it is never shown.
 const hint = "Digite pelo menos 2 caracteres.";
 const pending = "Buscando clientes…";
 const failed = "Não foi possível buscar os clientes.";
@@ -149,18 +150,54 @@ describe("search as the person types", () => {
     expect(screen.getByRole("search")).toContainElement(field);
   });
 
-  it("makes no request below 2 characters after trimming", async () => {
+  it("searches a single trimmed character 120 ms after typing stops, with no hint", async () => {
     const queries = handleSearch();
     const { field } = await openSearch();
     await findTable();
     freezeTime();
 
     change(field, " a ");
-    await advance(1_000);
+    await advance(119);
+    await settle();
+    expect(queries).toEqual([""]);
+
+    await advance(1);
+    await settle();
+    expect(queries).toEqual(["", "a"]);
+    expect(screen.queryByText(hint)).not.toBeInTheDocument();
+  });
+
+  it.each(["5", "%", "_", "\\"])(
+    "searches the single character %j as typed",
+    async (character) => {
+      const queries = handleSearch();
+      const { field } = await openSearch();
+      await findTable();
+      freezeTime();
+
+      change(field, character);
+      await advance(120);
+      await settle();
+
+      expect(queries).toEqual(["", character]);
+      expect(screen.queryByText(hint)).not.toBeInTheDocument();
+    },
+  );
+
+  // Characterization: spaces were already an empty text before this change.
+  it("lists the customers at once, with no hint, when the text is only spaces", async () => {
+    const queries = handleSearch();
+    const { field, router } = await openSearch("/clientes?q=maracatu");
+    await findTable();
+    freezeTime();
+
+    change(field, "   ");
+    await advance(10);
     await settle();
 
-    expect(screen.getByText(hint)).toBeInTheDocument();
-    expect(queries).toEqual([""]);
+    expect(router.state.location.search).toBe("");
+    expect(queries).toEqual(["maracatu", ""]);
+    expect(screen.queryByText(hint)).not.toBeInTheDocument();
   });
 
   it("searches the trimmed text once, 120 ms after typing stops", async () => {
@@ -321,6 +358,63 @@ describe("search results", () => {
 
     expect(await screen.findByText(pending)).toBeInTheDocument();
     expect(screen.queryByText("Maracatu 1")).not.toBeInTheDocument();
+  });
+});
+
+// Characterization, not Red: it passed when it was written. It pins what is on
+// screen while the answer to a new text is pending, so that removing the code
+// that kept earlier results cannot change it.
+describe("what is on screen while a new text is loading", () => {
+  const placeholder = () =>
+    document.querySelector('.animate-pulse[aria-hidden="true"]');
+
+  async function expectPlaceholderOnly(earlier: string) {
+    expect(await screen.findByText(pending)).toBeInTheDocument();
+    expect(screen.queryByText(earlier)).not.toBeInTheDocument();
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    expect(placeholder()).not.toBeNull();
+  }
+
+  it("replaces the list by placeholder rows while a single character loads", async () => {
+    const answer = Promise.withResolvers<Response>();
+    handleSearch((q) =>
+      q === "a" ? answer.promise : found(customer(9, { name: "Aroeira 9" })),
+    );
+    const { field } = await openSearch();
+    expect(await screen.findByText("Aroeira 9")).toBeInTheDocument();
+
+    change(field, "a");
+
+    await expectPlaceholderOnly("Aroeira 9");
+    answer.resolve(found(customer(2, { name: "Resposta a" })));
+    expect(await screen.findByText("Resposta a")).toBeInTheDocument();
+    expect(placeholder()).toBeNull();
+  });
+
+  it("replaces the results by placeholder rows while the character left loads", async () => {
+    const answer = Promise.withResolvers<Response>();
+    handleSearch((q) => (q === "m" ? answer.promise : found(customer(1))));
+    const { field } = await openSearch("/clientes?q=maracatu");
+    expect(await screen.findByText("Maracatu 1")).toBeInTheDocument();
+
+    change(field, "m");
+
+    await expectPlaceholderOnly("Maracatu 1");
+    answer.resolve(found(customer(2, { name: "Mirim 2" })));
+    expect(await screen.findByText("Mirim 2")).toBeInTheDocument();
+  });
+
+  it("replaces the results by placeholder rows while the list loads after the field is erased", async () => {
+    const answer = Promise.withResolvers<Response>();
+    handleSearch((q) => (q === "" ? answer.promise : found(customer(1))));
+    const { field } = await openSearch("/clientes?q=maracatu");
+    expect(await screen.findByText("Maracatu 1")).toBeInTheDocument();
+
+    change(field, "");
+
+    await expectPlaceholderOnly("Maracatu 1");
+    answer.resolve(found(customer(9, { name: "Aroeira 9" })));
+    expect(await screen.findByText("Aroeira 9")).toBeInTheDocument();
   });
 });
 
@@ -863,43 +957,43 @@ describe("page text and the list on open", () => {
     expect(typed(queries)).toEqual(["maracatu"]);
   });
 
-  it("keeps the list and adds the hint, without a request, for a single character", async () => {
-    const queries = handleSearch();
+  it("shows the answer to a single character, not the list, once it is searched", async () => {
+    const queries = handleTypedSearch((q) =>
+      found(customer(2, { name: `Resposta ${q}` })),
+    );
     const { field } = await openSearch();
-    await findTable();
-    freezeTime();
+    expect(await screen.findByText("Aroeira 9")).toBeInTheDocument();
 
-    change(field, "a");
-    // Far less than the 120 ms pause of a searchable text.
-    await advance(10);
-    await settle();
+    await typeText(field, "a");
 
-    expect(screen.getByRole("table")).toBeInTheDocument();
-    expect(screen.getByText(hint)).toBeInTheDocument();
-    expect(queries).toEqual([""]);
+    expect(await screen.findByText("Resposta a")).toBeInTheDocument();
+    expect(screen.queryByText("Aroeira 9")).not.toBeInTheDocument();
+    expect(screen.queryByText(hint)).not.toBeInTheDocument();
+    expect(typed(queries)).toEqual(["a"]);
   });
 
-  it("keeps the last results when the text is erased to one character", async () => {
-    const queries = handleSearch();
+  it("searches the character left when the text is erased to one character", async () => {
+    const queries = handleSearch((q) =>
+      q === "m" ? found(customer(2, { name: "Mirim 2" })) : found(customer(1)),
+    );
     const { field } = await openSearch("/clientes?q=maracatu");
     expect(await findTable()).toBeInTheDocument();
 
     change(field, "m");
 
-    expect(screen.getByText("Maracatu 1")).toBeInTheDocument();
-    expect(screen.getByText(hint)).toBeInTheDocument();
-    await act(() => new Promise((resolve) => setTimeout(resolve, 300)));
-    expect(screen.getByText("Maracatu 1")).toBeInTheDocument();
-    expect(queries).toEqual(["maracatu"]);
+    expect(await screen.findByText("Mirim 2")).toBeInTheDocument();
+    expect(screen.queryByText("Maracatu 1")).not.toBeInTheDocument();
+    expect(screen.queryByText(hint)).not.toBeInTheDocument();
+    expect(queries).toEqual(["maracatu", "m"]);
   });
 
-  it("shows the list below the hint when opened with a one-character ?q=", async () => {
+  it("searches a one-character ?q= when the page opens", async () => {
     const queries = handleSearch();
     await openSearch("/clientes?q=m");
 
     expect(await findTable()).toBeInTheDocument();
-    expect(screen.getByText(hint)).toBeInTheDocument();
-    expect(queries).toEqual([""]);
+    expect(screen.queryByText(hint)).not.toBeInTheDocument();
+    expect(queries).toEqual(["m"]);
   });
 
   it("empties and focuses the field with Limpar busca and shows the list", async () => {
@@ -1027,6 +1121,7 @@ describe("result rows", () => {
             availableCents: 1_000_000,
           },
           overdueReceivables: [],
+          erpRefreshedAt: "2026-12-10T15:30:00.000Z",
           newOrder: { allowed: true, reason: null },
           risk: null,
         }),

@@ -44,12 +44,9 @@ export function useSearchText() {
   }
 
   useEffect(() => {
-    // A text too short to search, empty included, is applied at once; only a
-    // text that will be searched waits out the pause between keystrokes.
-    const wait =
-      typed.trim().length < SEARCH_RULES.minLength
-        ? 0
-        : SEARCH_RULES.debounceMs;
+    // An empty text is applied at once; any other waits out the pause between
+    // keystrokes.
+    const wait = typed.trim() === "" ? 0 : SEARCH_RULES.debounceMs;
     const timer = setTimeout(searchNow, wait);
 
     return () => clearTimeout(timer);

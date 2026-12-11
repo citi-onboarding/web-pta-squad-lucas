@@ -31,6 +31,8 @@ to date as the change evolves.
 | Change ID                                                               | Title                                                                             | Status      | Related ADRs                 |
 | ----------------------------------------------------------------------- | --------------------------------------------------------------------------------- | ----------- | ---------------------------- |
 | [s3-11-monthly-revenue](s3-11-monthly-revenue.md)                       | Monthly commercial revenue evolution tab with seller and category breakdowns      | in-progress | —                            |
+| [s3-09-web-customer-refresh](s3-09-web-customer-refresh.md)             | Refresh a customer card from the ERP and show when it was last read               | in-progress | —                            |
+| [redesign-triage-order-proposal](redesign-triage-order-proposal.md)     | Order draft of the triage in the look of the contract proposal                    | in-progress | —                            |
 | [s3-05-web-agent-run-history](s3-05-web-agent-run-history.md)           | Administrator history of the triage agent runs with the average cost per document | in-progress | —                            |
 | [redesign-my-orders](redesign-my-orders.md)                             | "Meus pedidos" list and detail in the redesigned look                             | in-progress | —                            |
 | [s3-02-web-triage-order-draft](s3-02-web-triage-order-draft.md)         | Order draft review from the document triage                                       | in-progress | —                            |

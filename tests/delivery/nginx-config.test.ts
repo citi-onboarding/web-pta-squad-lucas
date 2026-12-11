@@ -76,3 +76,40 @@ describe("same-origin API proxy", () => {
     expect(api).toMatch(/resolver\s+\$\{NGINX_LOCAL_RESOLVERS\}/);
   });
 });
+
+// Change s3-09-web-customer-refresh, requirement "Long refresh through the web
+// server" and design D8.
+describe("long customer refresh through the API proxy", () => {
+  const refresh = blockBody(
+    config,
+    /location\s+~\s+\^\/api\/v1\/customers\/\[\^\/\]\+\/refresh\$\s*\{/,
+  );
+  const api = blockBody(config, /location\s+\/api\/\s*\{/);
+
+  it("has its own location, matched by a regular expression so it wins over /api/", () => {
+    expect(refresh, "a refresh location").not.toBeNull();
+  });
+
+  it("keeps the request open for 5 minutes while the backend works", () => {
+    expect(refresh).toMatch(/proxy_read_timeout\s+300s\s*;/);
+  });
+
+  it("proxies to the same upstream, resolved per request, with the same headers", () => {
+    expect(refresh).toMatch(/resolver\s+\$\{NGINX_LOCAL_RESOLVERS\}/);
+    expect(refresh).toMatch(/set\s+\$api_upstream\s+\$\{API_UPSTREAM\}\s*;/);
+    expect(refresh).toMatch(/proxy_pass\s+\$api_upstream\s*;/);
+
+    for (const header of [
+      /proxy_set_header\s+Host\s+\$host\s*;/,
+      /proxy_set_header\s+X-Forwarded-For\s+\$proxy_add_x_forwarded_for\s*;/,
+      /proxy_set_header\s+X-Forwarded-Proto\s+\$http_x_forwarded_proto\s*;/,
+    ]) {
+      expect(refresh).toMatch(header);
+    }
+  });
+
+  it("leaves every other /api/ address with the default wait", () => {
+    expect(api, "an /api/ location").not.toBeNull();
+    expect(api).not.toMatch(/proxy_read_timeout/);
+  });
+});

@@ -36,3 +36,23 @@ export function writtenReading(line: Line) {
     .filter(Boolean)
     .join(" ");
 }
+
+// The summary's count of the lines in the draft, out of the document's lines.
+export function linkedLinesText(linked: number, total: number) {
+  return total === 1
+    ? `${linked} de 1 linha ligada ao catálogo`
+    : `${linked} de ${total} linhas ligadas ao catálogo`;
+}
+
+// An alert's label ("Linha 2:", "Títulos vencidos:"), shown in bold before the
+// rest of its text, which is unchanged.
+export function alertParts(alert: string): {
+  label: string | null;
+  text: string;
+} {
+  const colon = alert.indexOf(": ");
+
+  return colon < 0
+    ? { label: null, text: alert }
+    : { label: alert.slice(0, colon + 1), text: alert.slice(colon + 2) };
+}
