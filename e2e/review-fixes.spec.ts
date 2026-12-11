@@ -129,6 +129,9 @@ test("Escape does not close the dialog while a new invitation is pending", async
   await dialog.getByRole("button", { name: "Gerar novo link" }).click();
   await expect.poll(() => api.submissions.length).toBe(1);
 
+  // The request leaves a moment before the dialog shows that it is pending.
+  await expect(dialog.getByRole("button", { name: "Cancelar" })).toBeDisabled();
+
   await pressEscapeRepeatedly(page);
 
   await expect(dialog).toBeVisible();

@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
 import { LineIcon } from "@/shared/components/line-icon";
 import { SectionHeader } from "@/shared/components/section-header";
@@ -18,6 +18,7 @@ import {
   notEditableReason,
 } from "../lib/failures";
 import { shortId } from "../lib/format";
+import { judgedAmounts } from "../lib/judged-amounts";
 import { useReportSessionRefusal } from "../lib/use-report-session-refusal";
 import { draftQueryOptions } from "../queries/order-queries";
 import { submissionQueryOptions } from "../queries/submission-queries";
@@ -36,6 +37,7 @@ import { BackLink } from "./back-link";
 import { DraftLineItem } from "./draft-line-item";
 import { Notice, Spinner } from "./notice";
 import { DraftSummary } from "./draft-summary";
+import { ForwardToFinance } from "./forward-to-finance";
 import { PriceReview } from "./price-review";
 import { ProductSearch } from "./product-search";
 import {
@@ -138,6 +140,7 @@ type EditableDraftProps = {
   submission: Submission | null;
   statusFailed: boolean;
   onRefreshStatus: () => void;
+  onForwardAttempt: () => void;
   send: ReturnType<typeof useSubmitOrder>;
   useCreditBreakdown: DraftEditorProps["useCreditBreakdown"];
   onSessionRefused: () => void;
@@ -150,6 +153,7 @@ function EditableDraft({
   submission,
   statusFailed,
   onRefreshStatus,
+  onForwardAttempt,
   send,
   useCreditBreakdown,
   onSessionRefused,
@@ -212,6 +216,9 @@ function EditableDraft({
     current && sendError !== null && !answered && !unknown && !rateLimited;
   const block =
     result?.code === "order-credit-blocked" ? result.creditDecision : null;
+  // Finance may release an amount block, whether the ERP refused this revision
+  // or the synchronized credit keeps the send disabled (RN-03).
+  const judged = judgedAmounts(draft, block);
   const uncertain = unresolved || result?.code === "order-send-uncertain";
   const review = persisted?.priceChange ?? null;
   // New prices whose details could not be read cannot be confirmed yet. The
@@ -530,6 +537,20 @@ function EditableDraft({
               <p>Enviando ao ERP…</p>
             </Notice>
           ) : null}
+          {judged && saved && !sending ? (
+            <ForwardToFinance
+              actor={actor}
+              client={client}
+              items={draft.items}
+              onAttempt={onForwardAttempt}
+              onSessionRefused={onSessionRefused}
+              priceChange={review}
+              customer={draft.customer}
+              draftRevision={draft.draftRevision}
+              judged={judged}
+              orderId={draft.id}
+            />
+          ) : null}
           {rateLimited && sendError ? (
             <Notice tone="error" title="Erro de envio">
               <p>{getFailureReason(sendError)}</p>
@@ -602,6 +623,18 @@ export function DraftEditor({
   useReportSessionRefusal(draft.error, onSessionRefused);
   useReportSessionRefusal(status.error, onSessionRefused);
   useReportSessionRefusal(send.error, onSessionRefused);
+
+  // A forward whose result is unknown, or that the server refused, may have
+  // left the order with finance: its detail then takes the seller.
+  const forwardAttempted = useRef(false);
+  const navigate = useNavigate();
+  const notEditable = isNotEditable(draft.error);
+
+  useEffect(() => {
+    if (forwardAttempted.current && notEditable) {
+      void navigate(`/pedidos/${encodeURIComponent(draftId)}`);
+    }
+  }, [notEditable, draftId, navigate]);
 
   // An order that returns to the draft state needs its content read again.
   useEffect(() => {
@@ -679,6 +712,9 @@ export function DraftEditor({
         actor={actor}
         client={client}
         draft={draft.data}
+        onForwardAttempt={() => {
+          forwardAttempted.current = true;
+        }}
         onRefreshStatus={() => void status.refetch()}
         onSessionRefused={onSessionRefused}
         send={send}

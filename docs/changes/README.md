@@ -30,6 +30,7 @@ to date as the change evolves.
 
 | Change ID                                                               | Title                                                                             | Status      | Related ADRs                 |
 | ----------------------------------------------------------------------- | --------------------------------------------------------------------------------- | ----------- | ---------------------------- |
+| [s3-07-web-finance-queue](s3-07-web-finance-queue.md)                   | Finance queue and forward to finance                                              | in-progress | —                            |
 | [s3-12-web-csv-export](s3-12-web-csv-export.md)                         | Excel export link on customers and "Meus pedidos" (after the back end)            | in-progress | —                            |
 | [s3-08-orders-for-all-sellers](s3-08-orders-for-all-sellers.md)         | Orders list for manager and finance with seller column and filter                 | in-progress | —                            |
 | [s3-11-monthly-revenue](s3-11-monthly-revenue.md)                       | Monthly commercial revenue evolution tab with seller and category breakdowns      | in-progress | —                            |

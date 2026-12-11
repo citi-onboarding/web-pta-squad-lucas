@@ -110,7 +110,7 @@ export function ErpCircuit({
     >
       <div aria-hidden="true" className="erp-stage">
         <div className="erp-module erp-order">
-          <LineIcon name="fileText" size="size-7" tone="navy" />
+          <LineIcon name="fileText" size="size-7 sm:size-10" tone="navy" />
           <span>{orderLabel}</span>
         </div>
         <svg className="erp-wires" viewBox="0 0 320 96">

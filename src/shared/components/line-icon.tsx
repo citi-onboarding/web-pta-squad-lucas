@@ -1,4 +1,6 @@
 const iconPaths = {
+  check: "M20 6 9 17l-5-5",
+  send: "M22 2 11 13M22 2l-7 20-4-9-9-4 20-7Z",
   userPlus:
     "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM19 8v6M22 11h-6",
   briefcase:
