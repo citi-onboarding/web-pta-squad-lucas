@@ -11,6 +11,8 @@ See proposal.md. The builder already derives the refusal of the current revision
 - **D4 · Tolerant contract.** `justification` and `rejectionReason` are read as null when absent, so the web can ship before or after the backend.
 - **D5 · The queue refreshes after every decision** instead of editing the cache, so a decision by another finance user also shows up.
 
+- **D6 · PR review fixes (correcao-pr, 11/12).** The forward uses the send timeout (30 s) because the backend may check the ERP credit (backend D1b). The forward and rejection dialogs cannot close while their request is open. The forward carries the price confirmation when the draft waits for one, because the builder hides the price review while the synchronized credit is insufficient (backend D10). A refused or unknown forward re-reads the order and opens the detail when it is no longer a draft. The rejection message names the seller, who reads the reason, not the customer. `forwardedAt` is validated as an ISO date time with offset.
+
 Rejected: listing the queue inside My orders (it lists only the user's own orders); a toast library (the shared `Notice` pattern is enough).
 
 ## Risks / Trade-offs

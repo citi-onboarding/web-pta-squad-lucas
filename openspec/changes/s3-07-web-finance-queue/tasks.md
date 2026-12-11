@@ -32,3 +32,11 @@
 - [x] 6.2 Red: builder tests for the synchronized block and the 503 answer
 - [x] 6.3 Green: offer the forward for the synchronized block and explain the 503
 - [x] 6.4 Run the gates again and update the change document
+
+## 7. PR review fixes (correcao-pr, 11/12)
+
+- [x] 7.1 Update the specs and design (D6)
+- [ ] 7.2 Red: forward dialog locked while pending, 30 s timeout, price confirmation, `order-price-changed`, `order-draft-changed` re-read, `order-not-forwardable` and unknown result re-read (detail when no longer a draft), 401
+- [ ] 7.3 Red: rejection dialog locked while pending, rejection message with the seller name and "O vendedor", 409 on rejection, `DRAFT` approval result, approval confirmed twice, 401 on the queue, invalid `forwardedAt`
+- [ ] 7.4 Green: implement the fixes
+- [ ] 7.5 Refactor if needed; e2e of the builder and the queue with axe; run the gates and update the change document

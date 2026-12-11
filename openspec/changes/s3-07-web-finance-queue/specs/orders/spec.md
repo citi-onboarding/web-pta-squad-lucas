@@ -2,7 +2,7 @@
 
 ### Requirement: Forward a credit-blocked order to finance
 
-When the current draft revision was refused for insufficient credit, or no refusal applies and the synchronized credit of the saved draft is insufficient, the order builder SHALL offer "Encaminhar ao financeiro". The forward dialog, as wide as the decision dialogs of the finance queue, SHALL show the customer and code, the order total and the excess, taken from the refusal when there is one and from the saved draft otherwise, and warn that the order needs finance approval to reach the ERP. It SHALL ask for a justification of 1 to 500 characters, keep the forward action disabled while the justification is blank, send the draft revision and the trimmed justification once, even on a repeated confirmation, and then open the order detail. A refusal for an inactive customer MUST NOT offer the forward. A conflict SHALL say that the order changed or can no longer be forwarded, and an unavailable credit check SHALL ask to try again later.
+When the current draft revision was refused for insufficient credit, or no refusal applies and the synchronized credit of the saved draft is insufficient, the order builder SHALL offer "Encaminhar ao financeiro". The forward dialog, as wide as the decision dialogs of the finance queue, SHALL show the customer and code, the order total and the excess, taken from the refusal when there is one and from the saved draft otherwise, and warn that the order needs finance approval to reach the ERP. It SHALL ask for a justification of 1 to 500 characters, keep the forward action disabled while the justification is blank, send the draft revision and the trimmed justification once, even on a repeated confirmation, and then open the order detail. A refusal for an inactive customer MUST NOT offer the forward. When the ERP prices of the draft changed and wait for the seller's confirmation, the dialog SHALL list each changed item with its previous and new price and say that forwarding confirms the new prices, and the request SHALL carry that price confirmation. While the request is open the dialog MUST NOT close, by its cancel action or by Escape. The request SHALL wait as long as a send to the ERP, because the server may check the current credit in the ERP. An unavailable credit check SHALL ask to try again later. A changed draft (`order-draft-changed`) or new prices (`order-price-changed`) SHALL re-read the draft and say what to review before forwarding. A forward the server refuses (`order-not-forwardable`), or a request whose result is unknown (timeout or network failure), SHALL re-read the order: when it is no longer a draft the seller lands on the order detail, otherwise the builder says why it could not be forwarded and keeps the refreshed draft. A refused session SHALL follow the app's session handling.
 
 #### Scenario: Seller forwards the blocked order
 
@@ -36,8 +36,33 @@ When the current draft revision was refused for insufficient credit, or no refus
 
 #### Scenario: Forward refused
 
-- **WHEN** the API answers `409`
-- **THEN** the builder says that the order could not be forwarded and keeps the draft
+- **WHEN** the API answers `409` with `order-not-forwardable` and the order is still a draft
+- **THEN** the builder re-reads the draft, says that the order can no longer be forwarded, and keeps the draft
+
+#### Scenario: Result unknown but the order was forwarded
+
+- **WHEN** the forward request times out and the order is no longer a draft when it is read again
+- **THEN** the seller lands on the order detail
+
+#### Scenario: The draft changed
+
+- **WHEN** the API answers `409` with `order-draft-changed`
+- **THEN** the builder re-reads the draft and asks the seller to review it before forwarding
+
+#### Scenario: New prices are confirmed by the forward
+
+- **WHEN** the draft waits for the confirmation of new ERP prices and the seller opens the forward dialog
+- **THEN** the dialog lists the changed items with the previous and the new price, and the forward request carries the price confirmation
+
+#### Scenario: The dialog stays open while forwarding
+
+- **WHEN** the seller confirms the forward and the API has not answered yet
+- **THEN** the cancel action is disabled and Escape does not close the dialog
+
+#### Scenario: Session refused
+
+- **WHEN** the API answers `401` to the forward
+- **THEN** the app follows its session handling
 
 ### Requirement: Show the finance decision in the order detail
 
