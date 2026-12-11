@@ -8,8 +8,10 @@ import type { ApiClient } from "@/shared/lib/api/create-client";
 
 import { labelFor } from "../lib/load-labels";
 import { loadIssueQueryOptions } from "../queries/load-issue-query";
-import type { ChosenIssue, LoadIssue } from "../types/load-report";
-import { OutcomeTag } from "./outcome-tag";
+import type { ChosenIssue } from "../types/load-report";
+import { OriginalRowTable } from "./original-row-table";
+import { OutcomeText } from "./outcome-text";
+import { RowSummary } from "./row-summary";
 
 type LoadIssueDialogProps = {
   apiClient: ApiClient;
@@ -23,43 +25,6 @@ type LoadIssueDialogProps = {
 // close button and the retry of a failed detail.
 const secondaryButtonClassName =
   "border-border-default text-brand-navy hover:bg-surface-hover bg-surface-card inline-flex min-h-11 items-center rounded-lg border px-4 text-sm font-semibold transition-colors motion-reduce:transition-none";
-
-// An empty cell of the spreadsheet.
-function displayValue(value: string | null) {
-  return value === null || value.trim() === "" ? "—" : value;
-}
-
-// Every column of the spreadsheet row, in the order received.
-function OriginalRow({ row }: { row: LoadIssue["row"] }) {
-  if (row === null || Object.keys(row).length === 0) {
-    return (
-      <p className="text-text-secondary mt-4 text-sm">
-        Linha original não registrada nesta carga.
-      </p>
-    );
-  }
-
-  return (
-    <section className="mt-4">
-      <h3 className="text-brand-navy text-sm font-semibold">Linha original</h3>
-      <dl className="border-border-default divide-border-default mt-2 divide-y rounded-lg border text-sm">
-        {Object.entries(row).map(([column, value]) => (
-          <div
-            className="grid gap-0.5 px-3 py-2 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] sm:items-baseline sm:gap-3"
-            key={column}
-          >
-            <dt className="text-text-secondary text-xs break-words">
-              {column}
-            </dt>
-            <dd className="text-text-primary break-words">
-              {displayValue(value)}
-            </dd>
-          </div>
-        ))}
-      </dl>
-    </section>
-  );
-}
 
 // The original row and reason of one problem of the load.
 export function LoadIssueDialog({
@@ -85,31 +50,43 @@ export function LoadIssueDialog({
 
   return (
     <ModalDialog
-      footer={
+      animateExit
+      closeLabel="Fechar detalhes"
+      fitViewport
+      footer={({ close, closing }) => (
         <button
           className={secondaryButtonClassName}
-          onClick={onClose}
+          disabled={closing}
+          onClick={() => close()}
           type="button"
         >
           Fechar
         </button>
-      }
+      )}
       icon="fileText"
       onClose={onClose}
-      title={labelFor(issue.problemType)}
+      shortRise
+      size="wide"
+      title="Detalhes da ocorrência"
     >
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-        <span className="text-brand-navy font-semibold break-words">
-          {issue.sourceFile}
-        </span>
-        <span aria-hidden="true" className="text-text-secondary">
-          ·
-        </span>
-        <span className="tabular-nums">Linha {issue.rowNumber}</span>{" "}
-        {issue.outcome === null ? null : <OutcomeTag outcome={issue.outcome} />}
-      </div>
+      <h3 className="text-brand-navy text-lg leading-snug font-semibold break-words">
+        {labelFor(issue.problemType)}
+      </h3>
+      <p className="text-text-secondary mt-1 text-sm break-words">
+        {issue.sourceFile} ·{" "}
+        <span className="tabular-nums">Linha {issue.rowNumber}</span>
+        {issue.outcome === null ? null : (
+          <>
+            {" · "}
+            <OutcomeText outcome={issue.outcome} />
+          </>
+        )}
+      </p>
 
-      {data ? <OriginalRow row={data.row} /> : null}
+      {data?.row ? (
+        <RowSummary row={data.row} sourceFile={issue.sourceFile} />
+      ) : null}
+      {data ? <OriginalRowTable row={data.row} /> : null}
 
       {!data && !error ? (
         <p className="text-text-secondary mt-4 text-sm" role="status">

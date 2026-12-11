@@ -42,7 +42,7 @@ export function IssueRecords({
         <tbody className="divide-border-default divide-y">
           {shown.map((issue) => (
             <tr
-              className="group hover:bg-highlight/60 relative transition-colors duration-150 motion-reduce:transition-none"
+              className="group hover:bg-surface-hover relative transition-colors duration-150 motion-reduce:transition-none"
               key={issue.id}
             >
               <th className="py-1 pr-3 text-left font-normal" scope="row">

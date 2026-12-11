@@ -5,7 +5,7 @@ import { labelFor } from "../lib/load-labels";
 import type { ChosenIssue, IssueGroup } from "../types/load-report";
 import { Chevron } from "./chevron";
 import { IssueRecords } from "./issue-records";
-import { OutcomeTag } from "./outcome-tag";
+import { OutcomeText } from "./outcome-text";
 
 // A disclosure: its button states whether the body is expanded. The body is
 // mounted only while open, so closed records are neither reachable nor
@@ -23,12 +23,12 @@ export function ProblemGroup({
   const [open, setOpen] = useState(false);
 
   return (
-    <div className={open ? "bg-highlight/40" : ""}>
+    <div>
       <button
         aria-controls={bodyId}
         aria-expanded={open}
-        className={`hover:bg-highlight/60 flex min-h-11 w-full cursor-pointer items-center gap-3 px-4 py-2.5 text-left text-sm transition-colors duration-150 focus-visible:-outline-offset-2 motion-reduce:transition-none ${
-          open ? "bg-highlight" : ""
+        className={`hover:bg-surface-hover flex min-h-11 w-full cursor-pointer items-center gap-3 px-4 py-2.5 text-left text-sm transition-colors duration-150 focus-visible:-outline-offset-2 motion-reduce:transition-none ${
+          open ? "bg-surface-hover" : ""
         }`}
         onClick={() => setOpen((value) => !value)}
         type="button"
@@ -41,7 +41,9 @@ export function ProblemGroup({
         <span className="text-text-primary min-w-0 flex-1">
           {labelFor(group.problemType)}
         </span>
-        {group.outcome === null ? null : <OutcomeTag outcome={group.outcome} />}
+        {group.outcome === null ? null : (
+          <OutcomeText outcome={group.outcome} />
+        )}
         <span className="text-brand-navy min-w-8 text-right font-semibold tabular-nums">
           {formatCount(group.count)}
         </span>

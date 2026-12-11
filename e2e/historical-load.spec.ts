@@ -5,6 +5,7 @@ import { expect, test } from "@playwright/test";
 import type { Locator, Page } from "@playwright/test";
 
 import {
+  issueId,
   makeIssueDetail,
   makeReport,
 } from "../src/features/historical-load/__tests__/fixtures";
@@ -20,6 +21,19 @@ test.describe.configure({ mode: "parallel" });
 const loadPath = "/carga";
 const groupLabel = "Título sem cliente";
 const problemName = "Linha 415 · 894362";
+const dialogTitle = "Detalhes da ocorrência";
+const rowHeading = "Dados da linha original";
+
+// A customer row with many columns, so that the dialog has to scroll on a
+// short screen.
+const customerRow = Object.fromEntries([
+  ["Cód.", "C007"],
+  ["Razão Social", "Construtora Floresta ME"],
+  ...Array.from({ length: 40 }, (_, index) => [
+    `Campo ${index + 1}`,
+    `Valor ${index + 1}`,
+  ]),
+]);
 
 // Simulated API: these tests prove nothing about cookies, CORS or the backend.
 async function mockLoadApi(page: Page, role = "ADMIN") {
@@ -59,15 +73,25 @@ async function mockLoadApi(page: Page, role = "ADMIN") {
         headers,
         json: pathname.endsWith("/report")
           ? makeReport()
-          : makeIssueDetail({
-              row: {
-                id_titulo: "894362",
-                id_cliente: null,
-                num_pedido: "40718",
-                parcela: "1",
-                valor: "1250.00",
-              },
-            }),
+          : pathname.endsWith(issueId(10_021))
+            ? makeIssueDetail({
+                id: issueId(10_021),
+                sourceFile: "Clientes - Comercial.xlsx",
+                rowNumber: 21,
+                problemType: "erp_override_credit_limit",
+                outcome: "ERP_PREVAILED",
+                key: "C007",
+                row: customerRow,
+              })
+            : makeIssueDetail({
+                row: {
+                  id_titulo: "894362",
+                  id_cliente: null,
+                  num_pedido: "40718",
+                  parcela: "1",
+                  valor: "1250.00",
+                },
+              }),
       });
     } else {
       await route.fulfill({ status: 404, headers, json: { status: 404 } });
@@ -158,8 +182,8 @@ for (const appearance of appearances) {
       await expectNoSidewaysScroll(page);
 
       await problemButton(page).click();
-      const dialog = page.getByRole("dialog", { name: groupLabel });
-      await expect(dialog.getByText("Linha original")).toBeVisible();
+      const dialog = page.getByRole("dialog", { name: dialogTitle });
+      await expect(dialog.getByText(rowHeading)).toBeVisible();
       await expect(dialog).toContainText("num_pedido");
       await expectNoSidewaysScroll(page);
       await expectNoAccessibilityViolations(page);
@@ -191,8 +215,8 @@ test("Keyboard: choose a file, open a group, choose a record and close the dialo
   await tabTo(page, problemButton(page), "Shift+Tab");
   await page.keyboard.press("Enter");
 
-  const dialog = page.getByRole("dialog", { name: groupLabel });
-  await expect(dialog.getByText("Linha original")).toBeVisible();
+  const dialog = page.getByRole("dialog", { name: dialogTitle });
+  await expect(dialog.getByText(rowHeading)).toBeVisible();
   // The page behind the open dialog is inert: the focus never lands on it.
   // Past the last control a native modal dialog hands the focus to the
   // browser itself, which the page sees as the body.
@@ -211,6 +235,66 @@ test("Keyboard: choose a file, open a group, choose a record and close the dialo
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
   await expect(problemButton(page)).toBeFocused();
+});
+
+test("Dialog shows the heading, line, summary and row, and Fechar detalhes returns the focus", async ({
+  page,
+}) => {
+  await mockLoadApi(page);
+  await page.goto(loadPath);
+  await titlesFile(page).click();
+  await titlesGroup(page).click();
+  await problemButton(page).click();
+
+  const dialog = page.getByRole("dialog", { name: dialogTitle });
+  await expect(
+    dialog.getByRole("heading", { level: 3, name: groupLabel }),
+  ).toBeVisible();
+  await expect(dialog).toContainText("titulos.csv · Linha 415 · Pendente");
+  await expect(dialog.getByText("Valor original")).toBeVisible();
+  await expect(dialog.getByText(rowHeading)).toBeVisible();
+
+  await dialog.getByRole("button", { name: "Fechar detalhes" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(problemButton(page)).toBeFocused();
+});
+
+test("Short screen: the dialog fits, the body scrolls and the title and Fechar stay visible", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 600 });
+  await mockLoadApi(page);
+  await page.goto(loadPath);
+  await filesTable(page)
+    .getByRole("button", { name: /Clientes/ })
+    .click();
+  await page
+    .getByRole("button", { name: /Limite diferente do ERP/ })
+    .first()
+    .click();
+  await page.getByRole("button", { name: "Linha 21 · C007" }).click();
+
+  const dialog = page.getByRole("dialog", { name: dialogTitle });
+  await expect(dialog.getByText(rowHeading)).toBeVisible();
+  await waitForSettledAnimations(page);
+
+  const box = await dialog.boundingBox();
+  expect(box!.y).toBeGreaterThanOrEqual(0);
+  expect(box!.y + box!.height).toBeLessThanOrEqual(600);
+  const body = dialog
+    .getByText(rowHeading)
+    .locator("xpath=ancestor::div[contains(@class,'overflow-y-auto')][1]");
+  expect(
+    await body.evaluate(
+      (element) => element.scrollHeight > element.clientHeight,
+    ),
+  ).toBe(true);
+  await expect(
+    dialog.getByRole("heading", { level: 2, name: dialogTitle }),
+  ).toBeInViewport();
+  await expect(
+    dialog.getByRole("button", { name: "Fechar", exact: true }),
+  ).toBeInViewport();
 });
 
 test("Reduced motion: an opened group shows its records at once", async ({

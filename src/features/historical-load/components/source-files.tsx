@@ -23,7 +23,7 @@ function FileRow({
   return (
     <tr
       className={`border-border-default relative border-b transition-colors duration-150 last:border-b-0 motion-reduce:transition-none ${
-        current ? "bg-highlight" : "hover:bg-highlight/60"
+        current ? "bg-surface-hover" : "hover:bg-surface-hover"
       }`}
     >
       <th
@@ -60,9 +60,7 @@ function FileRow({
       </td>
       <td
         className={`${countCell} ${
-          pending
-            ? `font-semibold ${current ? "text-brand-navy" : "text-warning"}`
-            : "text-text-primary"
+          pending ? "text-warning font-semibold" : "text-text-primary"
         }`}
       >
         {formatCount(file.pendingCount)}

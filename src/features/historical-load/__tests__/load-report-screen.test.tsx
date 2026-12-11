@@ -505,6 +505,36 @@ describe("Analysis of the selected file", () => {
     );
   });
 
+  // Design D18: the outcome is the exact word, with no fill, border or
+  // rounded shape; its color is checked in the browser, not here.
+  it("Outcomes are plain text with no pill around them", async () => {
+    await renderLoaded(makeReport());
+    const user = userEvent.setup();
+    await chooseFile(user, "Títulos");
+    const titles = analysis("Títulos");
+    const outcomes = [
+      within(groupToggle(titles, "Título sem cliente")).getByText("Pendente"),
+      within(groupToggle(titles, "Linha repetida")).getByText("Descartada"),
+    ];
+
+    await chooseFile(user, "Clientes");
+    outcomes.push(
+      within(
+        groupToggle(
+          analysis("Clientes"),
+          "Limite diferente do ERP (vale o ERP)",
+        ),
+      ).getByText("Vale o ERP", { selector: "span" }),
+    );
+
+    for (const outcome of outcomes) {
+      expect(outcome.children).toHaveLength(0);
+      expect(outcome.className).not.toMatch(
+        /(^|\s)(border|bg-|rounded|px-|py-)/,
+      );
+    }
+  });
+
   it("Each group is a disclosure button, closed at first and named by its label", async () => {
     await renderLoaded(makeReport());
     await chooseFile(userEvent.setup(), "Títulos");
