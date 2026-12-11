@@ -9,6 +9,8 @@ import { ChurnRiskRoute } from "./churn-risk-route";
 import { ContractsRoute } from "./contracts-route";
 import { CustomersRoute } from "./customers-route";
 import { DashboardPage } from "./dashboard-page";
+import { FinanceQueueRoute } from "./finance-queue-route";
+import { HistoricalLoadRoute } from "./historical-load-route";
 import { MyOrdersRoute } from "./my-orders-route";
 import { PlaceholderPage } from "./placeholder-page";
 import { SyncRunsRoute } from "./sync-runs-route";
@@ -23,10 +25,12 @@ const featurePages: Partial<
   "/clientes-em-risco": ChurnRiskRoute,
   "/contratos": ContractsRoute,
   "/usuarios": UsersRoute,
+  "/carga": HistoricalLoadRoute,
   "/sincronizacao": SyncRunsRoute,
   "/execucoes-do-agente": AgentRunsRoute,
   "/triagem": TriageRoute,
   "/pedidos": MyOrdersRoute,
+  "/financeiro/fila": FinanceQueueRoute,
 };
 
 export function RolePage({ path, user }: { path: string; user: User }) {
@@ -54,7 +58,11 @@ export function RolePage({ path, user }: { path: string; user: User }) {
           </h1>
         </main>
       ) : isDashboard ? (
-        <DashboardPage userName={user.name} viewerId={user.id} />
+        <DashboardPage
+          userName={user.name}
+          userRole={user.role}
+          viewerId={user.id}
+        />
       ) : Feature ? (
         <Feature user={user} />
       ) : (

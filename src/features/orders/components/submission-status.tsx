@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 
+import { ErpCircuit } from "@/shared/components/erp-circuit";
+import type { CircuitPhase } from "@/shared/components/erp-circuit";
 import { SectionHeader } from "@/shared/components/section-header";
 import { getFailureReason } from "@/shared/lib/get-failure-reason";
 
@@ -7,8 +9,6 @@ import { notEditableReason } from "../lib/failures";
 import { formatCents, formatSignedCents, shortId } from "../lib/format";
 import type { Submission } from "../types/submission";
 import { BackButton } from "./back-link";
-import { ErpCircuit } from "./erp-circuit";
-import type { CircuitPhase } from "./erp-circuit";
 import { Notice } from "./notice";
 import { retryNote, uncertainMessage, uncertainNote } from "./refusal-notice";
 import { outlineButton, panel, primaryButton, title } from "./styles";
@@ -51,6 +51,16 @@ function Accepted({ submission }: { submission: Submission }) {
   );
 }
 
+// The send stopped and only finance may resend the order it approved.
+const financeResends = (submission: Submission) =>
+  submission.financeApproved && stopped(submission);
+
+const stopped = ({ nextAction }: Submission) =>
+  nextAction === "retry-send" || nextAction === "reconcile";
+
+const financeResendMessage =
+  "Pedido aprovado pelo financeiro. O financeiro vai tentar o envio de novo.";
+
 function Outcome({ submission }: { submission: Submission }) {
   const { status, nextAction } = submission;
 
@@ -62,6 +72,15 @@ function Outcome({ submission }: { submission: Submission }) {
     return (
       <Notice large tone="error" role="alert">
         <p>{notEditableReason}</p>
+      </Notice>
+    );
+  }
+
+  // Finance approved the order: only finance resends it.
+  if (financeResends(submission)) {
+    return (
+      <Notice large tone="error" title="Erro de envio">
+        <p>{financeResendMessage}</p>
       </Notice>
     );
   }
@@ -192,12 +211,11 @@ export function SubmissionStatus({
   onRefresh,
 }: SubmissionStatusProps) {
   const recoverable =
-    submission?.nextAction === "retry-send" ||
-    submission?.nextAction === "reconcile";
+    submission !== null && stopped(submission) && !submission.financeApproved;
   const scene = sceneOf(submission, pending);
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
       <BackButton fallback="/clientes">Voltar</BackButton>
       <h1 className={title}>
         Pedido{" "}
@@ -209,7 +227,7 @@ export function SubmissionStatus({
           title="Envio ao ERP"
           titleId="submission-title"
         />
-        <div className="space-y-5 p-6">
+        <div className="space-y-5 p-6 sm:p-10">
           <div aria-live="polite">
             {scene ? (
               <ErpCircuit
@@ -223,7 +241,7 @@ export function SubmissionStatus({
               <Outcome submission={submission} />
             ) : null}
           </div>
-          {!pending && error ? (
+          {!pending && error && !(submission && financeResends(submission)) ? (
             <Notice
               tone="error"
               title="Não foi possível concluir a nova tentativa."

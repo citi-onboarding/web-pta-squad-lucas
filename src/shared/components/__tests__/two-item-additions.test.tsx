@@ -91,6 +91,18 @@ describe("MetricGroupSkeleton", () => {
   it("still draws three cells by default", () => {
     expect(cells(<MetricGroupSkeleton className="" />)).toBe(3);
   });
+
+  it("draws four cells in the four-item layout when asked for four", () => {
+    const { container } = render(
+      <MetricGroupSkeleton className="" items={4} />,
+    );
+    const group = container.firstElementChild!;
+
+    expect(group.children).toHaveLength(4);
+    for (const name of ["sm:grid-cols-2", "lg:grid-cols-4", "lg:divide-x"])
+      expect(group).toHaveClass(name);
+    expect(group).not.toHaveClass("sm:grid-cols-3");
+  });
 });
 
 describe("SectionHeader aside", () => {

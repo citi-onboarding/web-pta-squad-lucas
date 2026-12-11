@@ -4,8 +4,10 @@ import type { ComponentProps } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import { identityQueryOptions } from "@/features/auth/queries/identity-query";
+import type { User } from "@/features/auth/types/user";
 import { MonthlyRevenueView } from "@/features/dashboard/components/monthly-revenue-view";
 import { WeeklyRevenueView } from "@/features/dashboard/components/weekly-revenue-view";
+import { useFinanceOrdersSummary } from "@/features/orders/queries/use-finance-orders-summary";
 import { TabBar } from "@/shared/components/tab-bar";
 import { OverdueCustomersPage } from "@/features/overdue-customers/components/overdue-customers-page";
 
@@ -101,9 +103,11 @@ function WeeklySection({
 
 export function DashboardPage({
   userName,
+  userRole,
   viewerId,
 }: {
   userName: string;
+  userRole: User["role"];
   viewerId: string;
 }) {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -131,20 +135,68 @@ export function DashboardPage({
     });
   }, [apiClient, queryClient]);
 
-  const contracts = useContractNotices(apiClient);
-  const notices = contracts.notices;
-  const contractItem: PendingItem = {
-    label: "Contratos para avisar",
-    icon: "fileText",
-    tone: "amber",
-    value: notices ? String(notices.total) : "—",
-    detail: notices
-      ? describeContractNotices(notices)
-      : contracts.isError
+  const canSeeContracts = userRole === "MANAGER";
+  const contracts = useContractNotices(apiClient, canSeeContracts);
+  const notices = canSeeContracts ? contracts.notices : undefined;
+  const contractItem: PendingItem | undefined = canSeeContracts
+    ? {
+        label: "Contratos para avisar",
+        icon: "fileText",
+        tone: "amber",
+        value: notices ? String(notices.total) : "—",
+        detail: notices
+          ? describeContractNotices(notices)
+          : contracts.isError
+            ? "Indisponível no momento"
+            : "Carregando…",
+        action: notices
+          ? { label: "Ver contratos", to: "/contratos" }
+          : undefined,
+      }
+    : undefined;
+
+  const financeOrders = useFinanceOrdersSummary(apiClient, checkIdentity);
+  const financeSummary = financeOrders.summary;
+  const financeAction =
+    userRole === "FINANCE"
+      ? { label: "Ver fila do financeiro", to: "/financeiro/fila" }
+      : { label: "Ver pedidos", to: "/pedidos" };
+  const financeItem: PendingItem = {
+    label: "Pedidos no financeiro",
+    icon: "wallet",
+    tone: "navy",
+    value: financeSummary ? String(financeSummary.count) : "—",
+    detail: financeSummary
+      ? financeSummary.count > 0
+        ? `${formatCents(financeSummary.totalCents)} aguardando decisão`
+        : "Nenhum pedido aguardando decisão"
+      : financeOrders.isError
         ? "Indisponível no momento"
         : "Carregando…",
-    action: notices ? { label: "Ver contratos", to: "/contratos" } : undefined,
+    action: financeSummary ? financeAction : undefined,
   };
+
+  const contractAlerts = notices?.total ?? 0;
+  const financeAlerts = financeSummary?.count ?? 0;
+  const totalAlerts = contractAlerts + financeAlerts;
+  const alertParts = [
+    ...(contractAlerts > 0
+      ? [
+          `${contractAlerts} ${contractAlerts === 1 ? "contrato" : "contratos"} para avisar`,
+        ]
+      : []),
+    ...(financeAlerts > 0
+      ? [
+          `${financeAlerts} ${financeAlerts === 1 ? "pedido parado" : "pedidos parados"} no financeiro`,
+        ]
+      : []),
+  ];
+  const alertActions = [
+    ...(contractAlerts > 0
+      ? [{ label: "Ver contratos", to: "/contratos" }]
+      : []),
+    ...(financeAlerts > 0 ? [financeAction] : []),
+  ];
   const firstName = userName.trim().split(/\s+/)[0];
 
   return (
@@ -167,13 +219,11 @@ export function DashboardPage({
         </p>
       </div>
 
-      {notices && notices.total > 0 ? (
+      {totalAlerts > 0 ? (
         <AlertsBanner
-          actions={[{ label: "Ver contratos", to: "/contratos" }]}
-          parts={[
-            `${notices.total} ${notices.total === 1 ? "contrato" : "contratos"} para avisar`,
-          ]}
-          total={notices.total}
+          actions={alertActions}
+          parts={alertParts}
+          total={totalAlerts}
         />
       ) : null}
 
@@ -204,6 +254,7 @@ export function DashboardPage({
                 weekStart={weekStart}
                 onWeekChange={setWeekStart}
                 contractItem={contractItem}
+                financeItem={financeItem}
                 onOpenOverdue={() => setSection("overdue")}
               />
             ) : id === "overdue" ? (

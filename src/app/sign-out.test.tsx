@@ -3,8 +3,10 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it } from "vitest";
 
+import { emptyReport } from "@/features/historical-load/__tests__/fixtures";
 import { createQueryClient } from "@/shared/lib/query/create-query-client";
 import { server } from "@/shared/testing/msw/server";
+import { apiUrl } from "@/shared/testing/test-api-client";
 
 import {
   loginUrl,
@@ -89,6 +91,11 @@ describe("sign-out", () => {
   it("keeps internal pages protected when going back after sign-out", async () => {
     const { session } = handleSession("ADMIN");
     endSessionOnSignOut(session);
+    server.use(
+      http.get(apiUrl("api/v1/historical-load/report"), () =>
+        HttpResponse.json(emptyReport),
+      ),
+    );
     const router = renderAt("/usuarios");
 
     await userEvent

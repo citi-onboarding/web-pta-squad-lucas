@@ -45,6 +45,9 @@ export const trackedOrderSchema = trackedSummarySchema.extend({
   erpTotalCents: centsSchema.nullable(),
   items: z.array(draftItemSchema),
   history: z.array(historyEntrySchema),
+  // Read as null from a backend that predates the finance approval (S3-07).
+  justification: z.string().nullable().default(null),
+  rejectionReason: z.string().nullable().default(null),
 });
 
 export type TrackedOrderList = z.output<typeof trackedOrderListSchema>;

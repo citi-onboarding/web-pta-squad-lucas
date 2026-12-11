@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { parseAbsolute } from "@/shared/lib/datetime";
+import { parseAbsolute } from "./datetime";
 
 // API timestamps are instants: they must carry Z or a numeric offset.
 export const absoluteTimestampSchema = z.string().transform((value, ctx) => {

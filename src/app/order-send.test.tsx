@@ -1385,3 +1385,72 @@ describe("submission screen", () => {
     );
   });
 });
+
+// S3-07 D7: only finance resends an order it approved.
+describe("order approved by finance", () => {
+  const financeText =
+    /Pedido aprovado pelo financeiro\. O financeiro vai tentar o envio de novo\./;
+  const approvedRetryable = snapshot({ ...retryable, financeApproved: true });
+  const approvedUncertain = snapshot({ ...uncertain, financeApproved: true });
+
+  it("says finance resends and offers no retry after a send error", async () => {
+    handleOrder({ snapshot: approvedRetryable });
+    renderAt(editorPath);
+
+    await findAnnounced(financeText);
+    expect(chip("Erro de envio")).toBeInTheDocument();
+    expect(queryRetry()).not.toBeInTheDocument();
+    expect(screen.queryByText(retryNote)).not.toBeInTheDocument();
+  });
+
+  it("says finance resends and offers no retry after an uncertain result", async () => {
+    handleOrder({ snapshot: approvedUncertain });
+    renderAt(editorPath);
+
+    await findAnnounced(financeText);
+    expect(queryRetry()).not.toBeInTheDocument();
+  });
+
+  it("reads the send status again when an outdated screen retries", async () => {
+    const api = handleOrder({ snapshot: retryable });
+    api.postAnswers = [
+      () => {
+        api.snapshot = approvedRetryable;
+
+        return refusal("order-finance-resend")();
+      },
+    ];
+    renderAt(editorPath);
+    await findAnnounced(errorText);
+    const readsBefore = api.statusReads;
+
+    await click(retryName);
+
+    await findAnnounced(financeText);
+    expect(api.posts).toEqual([{}]);
+    expect(api.statusReads).toBeGreaterThan(readsBefore);
+    expect(queryRetry()).not.toBeInTheDocument();
+  });
+
+  it("keeps the retry when finance did not approve the order", async () => {
+    handleOrder({
+      snapshot: snapshot({ ...retryable, financeApproved: false }),
+    });
+    renderAt(editorPath);
+
+    await findAnnounced(errorText);
+    expect(screen.getByRole("button", { name: retryName })).toBeEnabled();
+    expect(screen.queryByText(financeText)).not.toBeInTheDocument();
+  });
+
+  it("reads a send status without the finance indication as not approved", async () => {
+    // The shared fixtures carry no `financeApproved` field.
+    expect("financeApproved" in retryable).toBe(false);
+    handleOrder({ snapshot: retryable });
+    renderAt(editorPath);
+
+    await findAnnounced(errorText);
+    expect(screen.getByRole("button", { name: retryName })).toBeEnabled();
+    expect(screen.queryByText(financeText)).not.toBeInTheDocument();
+  });
+});

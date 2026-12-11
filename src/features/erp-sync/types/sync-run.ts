@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { absoluteTimestampSchema } from "./absolute-timestamp";
+import { absoluteTimestampSchema } from "@/shared/lib/absolute-timestamp";
 
 // Mirrors `SyncRun` in pta-api (GET /api/v1/sync/runs).
 export const syncRunSchema = z.object({

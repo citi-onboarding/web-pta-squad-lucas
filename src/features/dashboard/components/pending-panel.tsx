@@ -27,9 +27,13 @@ const link =
 
 // Operational pending items on one white surface, split by vertical rules.
 export function PendingPanel({ items }: { items: PendingItem[] }) {
+  const columns = items.length === 2 ? "sm:grid-cols-2" : "sm:grid-cols-3";
+
   return (
     <section aria-label="Pendências operacionais">
-      <dl className="border-border-default divide-border-default bg-surface-card grid grid-cols-1 divide-y overflow-hidden rounded-lg border sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+      <dl
+        className={`border-border-default divide-border-default bg-surface-card grid grid-cols-1 divide-y overflow-hidden rounded-lg border ${columns} sm:divide-x sm:divide-y-0`}
+      >
         {items.map(({ label, icon, tone, value, detail, action }) => (
           <div
             className={`relative min-w-0 px-6 py-5 ${action ? "hover:bg-surface-hover transition-colors motion-reduce:transition-none" : ""}`}

@@ -4,7 +4,9 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { afterEach, describe, expect, it } from "vitest";
 
+import { emptyReport } from "@/features/historical-load/__tests__/fixtures";
 import { server } from "@/shared/testing/msw/server";
+import { apiUrl } from "@/shared/testing/test-api-client";
 
 import {
   buildUser,
@@ -50,6 +52,11 @@ describe("offline browser", () => {
 
   it("shows the fixed identity failure offline and retries", async () => {
     handleIdentity(() => HttpResponse.json(buildUser("ADMIN")));
+    server.use(
+      http.get(apiUrl("api/v1/historical-load/report"), () =>
+        HttpResponse.json(emptyReport),
+      ),
+    );
     renderAt("/usuarios");
     const link = await screen.findByRole("link", {
       name: "Carga do histórico",
