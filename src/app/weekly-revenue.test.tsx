@@ -466,12 +466,6 @@ describe("weekly dashboard visual refinement", () => {
       response: () => problem(500),
       detail: "Indisponível no momento",
     },
-    {
-      name: "finance is refused",
-      role: "FINANCE",
-      response: () => problem(403),
-      detail: "Indisponível no momento",
-    },
   ])(
     "hides the notice when contracts are $name",
     async ({ role, response, detail }) => {
@@ -482,8 +476,99 @@ describe("weekly dashboard visual refinement", () => {
       const notices = within(pendingCell("Contratos para avisar"));
       expect(await notices.findByText(detail)).toBeVisible();
       expect(banner()).not.toBeInTheDocument();
-      if (role === "FINANCE")
-        expect(notices.queryByRole("link")).not.toBeInTheDocument();
+    },
+  );
+
+  it("omits the contracts card and skips fetching contracts for FINANCE", async () => {
+    let contractRequests = 0;
+    mockDashboard();
+    server.use(
+      http.get(url("contracts"), () => {
+        contractRequests += 1;
+        return problem(403);
+      }),
+    );
+    openDashboard("FINANCE");
+    await comparison();
+    const panel = screen.getByRole("region", {
+      name: "Pendências operacionais",
+    });
+    expect(
+      within(panel).queryByText("Contratos para avisar"),
+    ).not.toBeInTheDocument();
+    expect(banner()).not.toBeInTheDocument();
+    expect(contractRequests).toBe(0);
+  });
+
+  it.each([
+    { role: "MANAGER" as const, linkName: /Ver pedidos/, href: "/pedidos" },
+    {
+      role: "FINANCE" as const,
+      linkName: /Ver fila do financeiro/,
+      href: "/financeiro/fila",
+    },
+  ])(
+    "shows pending finance orders in the card and top banner for $role",
+    async ({ role, linkName, href }) => {
+      mockDashboard();
+      server.use(
+        http.get(url("contracts"), () => HttpResponse.json([])),
+        http.get(url("orders/mine"), () =>
+          HttpResponse.json({
+            orders: [
+              {
+                id: "10000000-0000-4000-8000-000000000011",
+                status: "AWAITING_FINANCE",
+                erpOrderNumber: null,
+                totalCents: 2000000,
+                createdAt: "2026-12-10T10:00:00.000Z",
+                updatedAt: "2026-12-10T10:00:00.000Z",
+                customer: {
+                  id: "20000000-0000-4000-8000-000000000001",
+                  erpId: "C0001",
+                  name: "Comercial Aliança Ltda",
+                },
+                seller: {
+                  id: "30000000-0000-4000-8000-000000000001",
+                  name: "Marcos Viana",
+                },
+              },
+              {
+                id: "10000000-0000-4000-8000-000000000012",
+                status: "AWAITING_FINANCE",
+                erpOrderNumber: null,
+                totalCents: 2458200,
+                createdAt: "2026-12-10T11:00:00.000Z",
+                updatedAt: "2026-12-10T11:00:00.000Z",
+                customer: {
+                  id: "20000000-0000-4000-8000-000000000002",
+                  erpId: "C0002",
+                  name: "Comercial Arcoverde Ltda",
+                },
+                seller: {
+                  id: "30000000-0000-4000-8000-000000000002",
+                  name: "Carla Menezes",
+                },
+              },
+            ],
+            nextCursor: null,
+          }),
+        ),
+      );
+      openDashboard(role);
+      await comparison();
+      const orders = within(pendingCell("Pedidos no financeiro"));
+      expect(await orders.findByText("2", { exact: true })).toBeVisible();
+      expect(
+        orders.getByText(/R\$\s*44\.582,00 aguardando decisão/),
+      ).toBeVisible();
+      expect(orders.getByRole("link", { name: linkName })).toHaveAttribute(
+        "href",
+        href,
+      );
+      const alert = banner();
+      expect(alert).toBeInTheDocument();
+      expect(alert).toHaveTextContent(/2 pedidos parados no financeiro/);
     },
   );
 
@@ -524,7 +609,10 @@ describe("weekly dashboard visual refinement", () => {
 
   it("keeps the risk link on error and highlights actionable pending cells", async () => {
     mockDashboard();
-    server.use(http.get(url("churn-risk"), () => problem(500)));
+    server.use(
+      http.get(url("churn-risk"), () => problem(500)),
+      http.get(url("orders/mine"), () => problem(500)),
+    );
     openDashboard();
     const risk = within(
       await screen.findByRole("region", { name: "Clientes em risco" }),
@@ -538,7 +626,7 @@ describe("weekly dashboard visual refinement", () => {
       "/clientes-em-risco",
     );
     const orders = pendingCell("Pedidos no financeiro");
-    expect(within(orders).getByText("—")).toBeVisible();
+    expect(await within(orders).findByText("—")).toBeVisible();
     expect(within(orders).getByText("Indisponível no momento")).toBeVisible();
     expect(orders.className).not.toMatch(/hover:/);
     expect(within(orders).queryByRole("link")).not.toBeInTheDocument();

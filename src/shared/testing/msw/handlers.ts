@@ -19,4 +19,8 @@ export const handlers: HttpHandler[] = [
     new URL("api/v1/overdue-customers", `${env.VITE_API_URL}/`).toString(),
     () => HttpResponse.json({ sellers: [], items: [] }),
   ),
+  http.get(
+    new URL("api/v1/orders/mine", `${env.VITE_API_URL}/`).toString(),
+    () => HttpResponse.json({ orders: [], nextCursor: null }),
+  ),
 ];

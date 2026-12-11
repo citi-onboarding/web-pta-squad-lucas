@@ -56,7 +56,11 @@ export function RolePage({ path, user }: { path: string; user: User }) {
           </h1>
         </main>
       ) : isDashboard ? (
-        <DashboardPage userName={user.name} viewerId={user.id} />
+        <DashboardPage
+          userName={user.name}
+          userRole={user.role}
+          viewerId={user.id}
+        />
       ) : Feature ? (
         <Feature user={user} />
       ) : (
