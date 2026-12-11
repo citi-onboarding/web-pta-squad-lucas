@@ -92,3 +92,11 @@ export function CheckIcon({
     </Icon>
   );
 }
+
+export function ArrowRightIcon({ className }: IconProps) {
+  return (
+    <Icon className={className} size={17} strokeWidth={2.2}>
+      <path d="M5 12h14M13 6l6 6-6 6" />
+    </Icon>
+  );
+}

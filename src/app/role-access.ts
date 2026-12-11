@@ -39,10 +39,10 @@ export const pagePaths = [
   ),
 ];
 
-// Order tracking lists the orders a user created, so it is for the roles that
-// create orders. Finance keeps its provisional page at /pedidos.
+// Sellers see orders of their portfolio; manager and finance see orders from
+// all sellers (RN-08, S3-08). Finance remains read-only.
 export function tracksOwnOrders(role: User["role"]) {
-  return role === "SELLER" || role === "MANAGER";
+  return role === "SELLER" || role === "MANAGER" || role === "FINANCE";
 }
 
 export function destinationFor(role: User["role"]) {
