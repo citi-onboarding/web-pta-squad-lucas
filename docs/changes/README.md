@@ -31,6 +31,7 @@ to date as the change evolves.
 | Change ID                                                               | Title                                                                             | Status      | Related ADRs                 |
 | ----------------------------------------------------------------------- | --------------------------------------------------------------------------------- | ----------- | ---------------------------- |
 | [s3-10-web-history-load-report](s3-10-web-history-load-report.md)       | Administrator report of the historical load with the original row of each problem | in-progress | —                            |
+| [s3-12-web-csv-export](s3-12-web-csv-export.md)                         | Excel export link on customers and "Meus pedidos" (after the back end)            | in-progress | —                            |
 | [s3-08-orders-for-all-sellers](s3-08-orders-for-all-sellers.md)         | Orders list for manager and finance with seller column and filter                 | in-progress | —                            |
 | [s3-11-monthly-revenue](s3-11-monthly-revenue.md)                       | Monthly commercial revenue evolution tab with seller and category breakdowns      | in-progress | —                            |
 | [s3-09-web-customer-refresh](s3-09-web-customer-refresh.md)             | Refresh a customer card from the ERP and show when it was last read               | in-progress | —                            |

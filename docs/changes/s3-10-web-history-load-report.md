@@ -59,7 +59,7 @@ The work followed three TDD cycles: the report screen (`b8d03f3`), the problem d
 
 `Not applicable`. The criteria of `docs/adr/README.md` were applied to the decisions of this change:
 
-- **Durable boundary or data contract:** the web consumes the back end contract and changes none; the back end records its decision in back end ADR-0021.
+- **Durable boundary or data contract:** the web consumes the back end contract and changes none; the back end records its decision in back end ADR-0022.
 - **Significant dependency or infrastructure:** none was added.
 - **Security, privacy or compatibility invariant:** access follows ADR-0001; showing personal data only to `ADMIN` follows the back end authorization and sets no new rule.
 - **Recurring disagreement:** none.
@@ -113,7 +113,7 @@ End to end against the back end branch: the demo API on a disposable PostgreSQL,
 - [Specification](../../openspec/changes/archive/2026-12-10-s3-10-web-history-load-report/specs/historical-load/spec.md)
 - [Design](../../openspec/changes/archive/2026-12-10-s3-10-web-history-load-report/design.md)
 - [Tasks](../../openspec/changes/archive/2026-12-10-s3-10-web-history-load-report/tasks.md)
-- Back end change `s3-10-history-load-report` and its ADR-0021 (in the back end repository)
+- Back end change `s3-10-history-load-report` and its ADR-0022 (in the back end repository)
 - ADR: Not applicable (see the evaluation above)
 
 ## Usage
