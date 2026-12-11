@@ -4,6 +4,7 @@ import { SectionHeader } from "@/shared/components/section-header";
 import { formatCents } from "@/shared/lib/format-cents";
 
 import { formatForwardedAt } from "../lib/finance-texts";
+import { canRetrySend, isApproved } from "../lib/send-recovery";
 import type { FinanceQueueEntry } from "../types/finance-queue";
 import { amount, dangerButton, primaryButton } from "./styles";
 
@@ -54,10 +55,12 @@ export function OrderAnalysis({
   order,
   busy,
   onDecide,
+  onRetry,
 }: {
   order: FinanceQueueEntry;
   busy: boolean;
   onDecide: (kind: "approve" | "reject") => void;
+  onRetry: () => void;
 }) {
   const titleId = useId();
   const { availableCreditCents, excessCents } = order;
@@ -128,6 +131,12 @@ export function OrderAnalysis({
             />
           ) : null}
 
+          {isApproved(order) ? (
+            <p className="text-text-primary rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm">
+              Pedido aprovado, mas ainda não chegou ao ERP.
+            </p>
+          ) : null}
+
           <section>
             <h4 className="text-text-primary text-sm font-semibold">
               Justificativa do vendedor
@@ -138,24 +147,37 @@ export function OrderAnalysis({
           </section>
         </div>
       </div>
-      <div className="border-border-default bg-surface-table-head flex flex-wrap justify-end gap-3 border-t px-5 py-3 sm:px-6">
-        <button
-          className={`${dangerButton} flex-1 sm:flex-none`}
-          disabled={busy}
-          onClick={() => onDecide("reject")}
-          type="button"
-        >
-          Recusar
-        </button>
-        <button
-          className={`${primaryButton} min-w-40 flex-1 sm:flex-none`}
-          disabled={busy}
-          onClick={() => onDecide("approve")}
-          type="button"
-        >
-          Aprovar
-        </button>
-      </div>
+      {!isApproved(order) ? (
+        <div className="border-border-default bg-surface-table-head flex flex-wrap justify-end gap-3 border-t px-5 py-3 sm:px-6">
+          <button
+            className={`${dangerButton} flex-1 sm:flex-none`}
+            disabled={busy}
+            onClick={() => onDecide("reject")}
+            type="button"
+          >
+            Recusar
+          </button>
+          <button
+            className={`${primaryButton} min-w-40 flex-1 sm:flex-none`}
+            disabled={busy}
+            onClick={() => onDecide("approve")}
+            type="button"
+          >
+            Aprovar
+          </button>
+        </div>
+      ) : canRetrySend(order) ? (
+        <div className="border-border-default bg-surface-table-head flex flex-wrap justify-end gap-3 border-t px-5 py-3 sm:px-6">
+          <button
+            className={`${primaryButton} min-w-40 flex-1 sm:flex-none`}
+            disabled={busy}
+            onClick={onRetry}
+            type="button"
+          >
+            Tentar de novo
+          </button>
+        </div>
+      ) : null}
     </article>
   );
 }

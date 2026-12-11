@@ -51,6 +51,16 @@ function Accepted({ submission }: { submission: Submission }) {
   );
 }
 
+// The send stopped and only finance may resend the order it approved.
+const financeResends = (submission: Submission) =>
+  submission.financeApproved && stopped(submission);
+
+const stopped = ({ nextAction }: Submission) =>
+  nextAction === "retry-send" || nextAction === "reconcile";
+
+const financeResendMessage =
+  "Pedido aprovado pelo financeiro. O financeiro vai tentar o envio de novo.";
+
 function Outcome({ submission }: { submission: Submission }) {
   const { status, nextAction } = submission;
 
@@ -62,6 +72,15 @@ function Outcome({ submission }: { submission: Submission }) {
     return (
       <Notice large tone="error" role="alert">
         <p>{notEditableReason}</p>
+      </Notice>
+    );
+  }
+
+  // Finance approved the order: only finance resends it.
+  if (financeResends(submission)) {
+    return (
+      <Notice large tone="error" title="Erro de envio">
+        <p>{financeResendMessage}</p>
       </Notice>
     );
   }
@@ -192,8 +211,7 @@ export function SubmissionStatus({
   onRefresh,
 }: SubmissionStatusProps) {
   const recoverable =
-    submission?.nextAction === "retry-send" ||
-    submission?.nextAction === "reconcile";
+    submission !== null && stopped(submission) && !submission.financeApproved;
   const scene = sceneOf(submission, pending);
 
   return (
@@ -223,7 +241,7 @@ export function SubmissionStatus({
               <Outcome submission={submission} />
             ) : null}
           </div>
-          {!pending && error ? (
+          {!pending && error && !(submission && financeResends(submission)) ? (
             <Notice
               tone="error"
               title="Não foi possível concluir a nova tentativa."

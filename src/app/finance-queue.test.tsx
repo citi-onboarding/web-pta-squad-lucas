@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   approvalResult,
+  approvedOrder,
   waitingOrders,
 } from "@/features/finance-queue/__tests__/fixtures";
 import { formatCents } from "@/shared/lib/format-cents";
@@ -28,13 +29,14 @@ const [first, second] = waitingOrders as [
 // The queue answers the current list; each decision removes the order.
 function handleQueue(
   options: {
+    orders?: unknown[];
     approve?: () => Response | Promise<Response>;
     reject?: () => Response | Promise<Response>;
   } = {},
 ) {
   handleSession("FINANCE");
   const api = {
-    orders: [...waitingOrders],
+    orders: [...(options.orders ?? waitingOrders)] as { id: string }[],
     reads: 0,
     approvals: [] as string[],
     rejections: [] as { id: string; body: unknown }[],
@@ -593,4 +595,229 @@ describe("finance queue PR review fixes", () => {
       expect(screen.queryByRole("article")).not.toBeInTheDocument();
     },
   );
+});
+
+const decidedConflict = () =>
+  HttpResponse.json(
+    {
+      type: "urn:distrilux:problem:order-not-awaiting-finance",
+      title: "Conflict",
+      status: 409,
+    },
+    { status: 409, headers: { "Content-Type": "application/problem+json" } },
+  );
+
+// S3-07 D7: only finance resends an approved order.
+describe("finance queue approved orders", () => {
+  it("reads an entry without a status as waiting for a decision", async () => {
+    // The shared fixtures carry neither `status` nor `nextAction`.
+    handleQueue();
+    renderAt(path);
+
+    const row = await findRow(first.customer.name);
+
+    expect(within(row).getByRole("button", { name: "Aprovar" })).toBeVisible();
+    expect(within(row).getByRole("button", { name: "Recusar" })).toBeVisible();
+    expect(
+      within(row).queryByRole("button", { name: "Tentar de novo" }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText("Erro de envio")).not.toBeInTheDocument();
+  });
+
+  it.each(["retry-send", "reconcile"] as const)(
+    "labels an approved order with next action %s and offers the retry instead of the decisions",
+    async (nextAction) => {
+      handleQueue({ orders: [approvedOrder("SEND_ERROR", nextAction)] });
+      renderAt(path);
+
+      const row = await findRow(first.customer.name);
+      const queued = within(
+        screen.getByRole("list", { name: "Pedidos aguardando" }),
+      ).getAllByRole("button");
+
+      expect(queued[0]).toHaveTextContent("Erro de envio");
+      expect(row).toHaveTextContent(
+        "Pedido aprovado, mas ainda não chegou ao ERP.",
+      );
+      expect(
+        within(row).getByRole("button", { name: "Tentar de novo" }),
+      ).toBeEnabled();
+      expect(
+        within(row).queryByRole("button", { name: "Aprovar" }),
+      ).not.toBeInTheDocument();
+      expect(
+        within(row).queryByRole("button", { name: "Recusar" }),
+      ).not.toBeInTheDocument();
+    },
+  );
+
+  it("labels an approved order still being sent and offers no action", async () => {
+    handleQueue({ orders: [approvedOrder("SENDING", "wait")] });
+    renderAt(path);
+
+    const row = await findRow(first.customer.name);
+    const queued = within(
+      screen.getByRole("list", { name: "Pedidos aguardando" }),
+    ).getAllByRole("button");
+
+    expect(queued[0]).toHaveTextContent("Enviando ao ERP");
+    expect(queued[0]).not.toHaveTextContent("Erro de envio");
+    for (const name of ["Aprovar", "Recusar", "Tentar de novo"]) {
+      expect(
+        within(row).queryByRole("button", { name }),
+      ).not.toBeInTheDocument();
+    }
+  });
+
+  it("resends the approval once, without a dialog, and shows the send screen", async () => {
+    let answer: (response: Response) => void = () => undefined;
+    const api = handleQueue({
+      orders: [approvedOrder("SEND_ERROR", "retry-send"), second],
+      approve: () =>
+        new Promise<Response>((resolve) => {
+          answer = resolve;
+        }),
+    });
+    renderAt(path);
+    const user = userEvent.setup();
+
+    const row = await findRow(first.customer.name);
+    const retry = within(row).getByRole("button", { name: "Tentar de novo" });
+    fireEvent.click(retry);
+    fireEvent.click(retry);
+
+    expect(await screen.findByText("Enviando ao ERP")).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Envio ao ERP" })).toBeVisible();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    answer(HttpResponse.json(approvalResult("SENT_TO_ERP", 70002)));
+    expect(
+      await screen.findByText("Pedido registrado com sucesso"),
+    ).toBeVisible();
+    expect(screen.getByText("70002")).toBeVisible();
+    expect(api.approvals).toEqual([first.id]);
+
+    await user.click(screen.getByRole("button", { name: "Voltar à fila" }));
+    expect(
+      await screen.findByRole("heading", { name: "Fila do financeiro" }),
+    ).toBeVisible();
+  });
+
+  it("says the order changed, keeps the queue and refreshes it when the retry conflicts", async () => {
+    const api = handleQueue({
+      orders: [approvedOrder("SEND_ERROR", "retry-send"), second],
+      approve: decidedConflict,
+    });
+    renderAt(path);
+    const user = userEvent.setup();
+
+    const row = await findRow(first.customer.name);
+    const readsBefore = api.reads;
+    await user.click(
+      within(row).getByRole("button", { name: "Tentar de novo" }),
+    );
+
+    expect(
+      await screen.findByText("Este pedido mudou. A fila foi atualizada."),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("heading", { name: "Fila do financeiro" }),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole("heading", { name: "Envio ao ERP" }),
+    ).not.toBeInTheDocument();
+    await waitFor(() => expect(api.reads).toBeGreaterThan(readsBefore));
+    expect(api.approvals).toEqual([first.id]);
+  });
+
+  it("offers the retry on the send screen when the approval did not reach the ERP", async () => {
+    let attempts = 0;
+    let answer: (response: Response) => void = () => undefined;
+    const api = handleQueue({
+      approve: () => {
+        attempts += 1;
+        if (attempts === 1) {
+          return HttpResponse.json(approvalResult("SEND_ERROR", null));
+        }
+
+        return new Promise<Response>((resolve) => {
+          answer = resolve;
+        });
+      },
+    });
+    renderAt(path);
+    const user = userEvent.setup();
+
+    const row = await findRow(first.customer.name);
+    await user.click(within(row).getByRole("button", { name: "Aprovar" }));
+    await user.click(
+      await screen.findByRole("button", { name: "Aprovar e enviar ao ERP" }),
+    );
+
+    expect(
+      await screen.findByText("Resultado ainda não confirmado"),
+    ).toBeVisible();
+    expect(
+      screen.getByText(
+        "Pedido aprovado, mas o ERP ainda não recebeu. Tente de novo.",
+      ),
+    ).toBeVisible();
+    expect(
+      screen.queryByText(/acompanha em Meus pedidos/i),
+    ).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Tentar de novo" }));
+
+    expect(await screen.findByText("Enviando ao ERP")).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: "Tentar de novo" }),
+    ).not.toBeInTheDocument();
+    answer(HttpResponse.json(approvalResult("SENT_TO_ERP", 70003)));
+    expect(
+      await screen.findByText("Pedido registrado com sucesso"),
+    ).toBeVisible();
+    expect(api.approvals).toEqual([first.id, first.id]);
+  });
+
+  it("offers the retry on the send screen for an uncertain answer", async () => {
+    handleQueue({
+      approve: () =>
+        HttpResponse.json(approvalResult("SEND_ERROR", null, "reconcile")),
+    });
+    renderAt(path);
+    const user = userEvent.setup();
+
+    const row = await findRow(first.customer.name);
+    await user.click(within(row).getByRole("button", { name: "Aprovar" }));
+    await user.click(
+      await screen.findByRole("button", { name: "Aprovar e enviar ao ERP" }),
+    );
+
+    expect(
+      await screen.findByRole("button", { name: "Tentar de novo" }),
+    ).toBeVisible();
+  });
+
+  it("offers no retry on the send screen when the answer has no recovery", async () => {
+    handleQueue({
+      approve: () =>
+        HttpResponse.json(approvalResult("SEND_ERROR", null, "none")),
+    });
+    renderAt(path);
+    const user = userEvent.setup();
+
+    const row = await findRow(first.customer.name);
+    await user.click(within(row).getByRole("button", { name: "Aprovar" }));
+    await user.click(
+      await screen.findByRole("button", { name: "Aprovar e enviar ao ERP" }),
+    );
+
+    expect(
+      await screen.findByText("Resultado ainda não confirmado"),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: "Tentar de novo" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/acompanha em Meus pedidos/i),
+    ).not.toBeInTheDocument();
+  });
 });

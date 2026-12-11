@@ -7,6 +7,7 @@ import { SectionHeader } from "@/shared/components/section-header";
 import { formatCents } from "@/shared/lib/format-cents";
 
 import { approvalText } from "../lib/finance-texts";
+import { canRetrySend } from "../lib/send-recovery";
 import type { ApprovalResult, FinanceQueueEntry } from "../types/finance-queue";
 
 type Scene = { phase: CircuitPhase; title: string; description: ReactNode };
@@ -60,10 +61,12 @@ export function ApprovalSend({
   order,
   result,
   onBack,
+  onRetry,
 }: {
   order: FinanceQueueEntry;
   result: ApprovalResult | null;
   onBack: () => void;
+  onRetry: () => void;
 }) {
   const titleId = useId();
   const scene = sceneOf(result);
@@ -93,9 +96,16 @@ export function ApprovalSend({
             />
           </div>
           {result ? (
-            <button className={backButton} onClick={onBack} type="button">
-              Voltar à fila
-            </button>
+            <div className="flex flex-wrap gap-3">
+              {canRetrySend(result) ? (
+                <button className={backButton} onClick={onRetry} type="button">
+                  Tentar de novo
+                </button>
+              ) : null}
+              <button className={backButton} onClick={onBack} type="button">
+                Voltar à fila
+              </button>
+            </div>
           ) : null}
         </div>
       </section>

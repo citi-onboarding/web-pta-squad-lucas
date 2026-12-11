@@ -18,7 +18,8 @@ export type ProblemCode =
   | "order-erp-refused"
   | "order-send-unavailable"
   | "order-send-uncertain"
-  | "order-send-rate-limited";
+  | "order-send-rate-limited"
+  | "order-finance-resend";
 
 export type CreditBlock =
   | {
@@ -73,6 +74,8 @@ export type Snapshot = {
   erpTotalCents: number | null;
   erpPriceDiffers: boolean;
   nextAction: "none" | "wait" | "retry-send" | "reconcile";
+  // Absent in answers of the previous backend; read as false (S3-07 D7).
+  financeApproved?: boolean;
   priceChange: PriceChange | null;
   outcome: {
     code: ProblemCode;

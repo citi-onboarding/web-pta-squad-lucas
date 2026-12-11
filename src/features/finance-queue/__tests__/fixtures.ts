@@ -40,7 +40,24 @@ export const waitingOrders = [
   },
 ];
 
-export function approvalResult(status: string, erpOrderNumber: number | null) {
+export type QueueStatus =
+  "AWAITING_FINANCE" | "APPROVED" | "SENDING" | "SEND_ERROR";
+export type QueueNextAction = "none" | "wait" | "retry-send" | "reconcile";
+
+// An order finance approved whose send did not reach the ERP (S3-07 D7).
+export function approvedOrder(
+  status: QueueStatus,
+  nextAction: QueueNextAction,
+  base: (typeof waitingOrders)[number] = waitingOrders[0]!,
+) {
+  return { ...base, status, nextAction };
+}
+
+export function approvalResult(
+  status: string,
+  erpOrderNumber: number | null,
+  nextAction?: QueueNextAction,
+) {
   return {
     orderId: waitingOrders[0]!.id,
     status,
@@ -49,7 +66,7 @@ export function approvalResult(status: string, erpOrderNumber: number | null) {
     reviewedTotalCents: 2000000,
     erpTotalCents: erpOrderNumber ? 2000000 : null,
     erpPriceDiffers: false,
-    nextAction: status === "SEND_ERROR" ? "retry-send" : "none",
+    nextAction: nextAction ?? (status === "SEND_ERROR" ? "retry-send" : "none"),
     priceChange: null,
     outcome:
       status === "SEND_ERROR" ? { code: "order-send-unavailable" } : null,

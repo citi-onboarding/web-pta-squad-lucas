@@ -107,6 +107,8 @@ const snapshotFields = z.object({
   erpTotalCents: centsSchema.nullable(),
   erpPriceDiffers: z.boolean(),
   nextAction: z.enum(["none", "wait", "retry-send", "reconcile"]),
+  // Absent in answers of the previous backend: read as not approved.
+  financeApproved: z.boolean().default(false),
   priceChange: priceChangeSchema.nullable(),
   outcome: refusalSchema.nullable(),
   // Validated here; rendered by a later change.

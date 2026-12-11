@@ -55,10 +55,17 @@ export function FinanceQueuePage({
     }
   }, [unauthorized, onUnauthorized]);
 
-  function fail(error: Error) {
+  const failed = (retried: boolean) => (error: Error) => {
     setDecision(null);
     setSending(null);
-    setMessage({ tone: "error", text: decisionFailureText(error) });
+    setMessage({ tone: "error", text: decisionFailureText(error, retried) });
+  };
+
+  // Finance already decided: the retry sends the approval again, no dialog.
+  function onRetry(order: FinanceQueueEntry) {
+    setMessage(null);
+    setSending(order);
+    approve.mutate(order.id, { onError: failed(true) });
   }
 
   // The dialog fades out first; the send screen then follows the request.
@@ -69,7 +76,7 @@ export function FinanceQueuePage({
     close(() => {
       setDecision(null);
       setSending(order);
-      approve.mutate(order.id, { onError: fail });
+      approve.mutate(order.id, { onError: failed(false) });
     });
   }
 
@@ -89,7 +96,7 @@ export function FinanceQueuePage({
               text: `Pedido recusado. ${order.seller?.name ?? "O vendedor"} verá o motivo em Meus pedidos.`,
             });
           }),
-        onError: fail,
+        onError: failed(false),
       },
     );
   }
@@ -101,6 +108,7 @@ export function FinanceQueuePage({
           setSending(null);
           approve.reset();
         }}
+        onRetry={() => onRetry(sending)}
         order={sending}
         result={approve.isPending ? null : (approve.data ?? null)}
       />
@@ -180,6 +188,7 @@ export function FinanceQueuePage({
                 setMessage(null);
                 setDecision({ kind, order: selected });
               }}
+              onRetry={() => onRetry(selected)}
               order={selected}
             />
           </div>

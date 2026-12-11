@@ -134,5 +134,93 @@ for (const width of [1280, 390]) {
         ),
       ).toBe(true);
     });
+
+    test("resends an approved order that did not reach the ERP", async ({
+      page,
+    }) => {
+      const approved = {
+        ...waitingOrders[0]!,
+        status: "SEND_ERROR",
+        nextAction: "retry-send",
+      };
+      let orders = [approved];
+      const approvals: string[] = [];
+      await page.route("**/api/v1/**", async (route) => {
+        const pathname = new URL(route.request().url()).pathname;
+        const method = route.request().method();
+        const headers = {
+          "access-control-allow-origin": new URL(page.url()).origin,
+          "access-control-allow-credentials": "true",
+          "access-control-allow-headers": "content-type",
+          "access-control-allow-methods": "GET, POST, OPTIONS",
+        };
+        if (method === "OPTIONS") {
+          return route.fulfill({ status: 204, headers });
+        }
+        if (pathname.endsWith("/auth/me")) {
+          return route.fulfill({
+            headers,
+            json: {
+              id: "30000000-0000-4000-8000-000000000009",
+              name: "Sérgio Barros",
+              email: "finance@example.test",
+              role: "FINANCE",
+              erpSellerName: null,
+            },
+          });
+        }
+        if (pathname.endsWith("/sync/status")) {
+          return route.fulfill({
+            headers,
+            json: {
+              lastSuccessfulSyncAt: "2026-12-09T12:00:00.000Z",
+              running: false,
+              erpAvailable: true,
+            },
+          });
+        }
+        if (pathname.endsWith("/orders/finance-queue")) {
+          return route.fulfill({ headers, json: { orders } });
+        }
+        if (method === "POST" && pathname.endsWith("/approve")) {
+          const id = pathname.split("/").at(-2)!;
+          approvals.push(id);
+          orders = [];
+          return route.fulfill({
+            headers,
+            json: {
+              orderId: id,
+              status: "SENT_TO_ERP",
+              erpOrderNumber: 70002,
+              nextAction: "none",
+            },
+          });
+        }
+        return route.fulfill({ status: 404, headers, json: {} });
+      });
+
+      await page.goto("/financeiro/fila");
+
+      const detail = page.getByRole("article", { name: "Mercado Sol" });
+      await expect(detail).toContainText(
+        "Pedido aprovado, mas ainda não chegou ao ERP.",
+      );
+      await expect(page.getByText("Erro de envio")).toBeVisible();
+      await expect(detail.getByRole("button", { name: "Aprovar" })).toHaveCount(
+        0,
+      );
+      await waitForSettledAnimations(page);
+      const listScan = await new AxeBuilder({ page }).withTags(wcag).analyze();
+      expect(listScan.violations).toEqual([]);
+
+      await detail.getByRole("button", { name: "Tentar de novo" }).click();
+      await expect(
+        page.getByText("Pedido registrado com sucesso"),
+      ).toBeVisible();
+      expect(approvals).toEqual([waitingOrders[0]!.id]);
+      await waitForSettledAnimations(page);
+      const sendScan = await new AxeBuilder({ page }).withTags(wcag).analyze();
+      expect(sendScan.violations).toEqual([]);
+    });
   });
 }

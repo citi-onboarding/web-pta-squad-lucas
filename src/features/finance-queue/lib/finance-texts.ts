@@ -32,13 +32,17 @@ export function approvalText(result: ApprovalResult) {
     return "Pedido aprovado, mas o envio foi recusado e voltou ao vendedor como rascunho.";
   }
 
-  return "Pedido aprovado, mas o ERP ainda não recebeu. O vendedor acompanha em Meus pedidos.";
+  return "Pedido aprovado, mas o ERP ainda não recebeu. Tente de novo.";
 }
 
-export function decisionFailureText(error: Error) {
+export function decisionFailureText(error: Error, retried = false) {
   const body = error instanceof ApiError ? error.body : null;
   const type =
     body && typeof body === "object" && "type" in body ? body.type : null;
+
+  if (type === decidedType && retried) {
+    return "Este pedido mudou. A fila foi atualizada.";
+  }
 
   return type === decidedType
     ? "Este pedido já foi decidido. A fila foi atualizada."

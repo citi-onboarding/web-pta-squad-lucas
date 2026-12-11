@@ -2,6 +2,7 @@ import { SectionHeader } from "@/shared/components/section-header";
 import { formatCents } from "@/shared/lib/format-cents";
 
 import { formatForwardedAt } from "../lib/finance-texts";
+import { isApproved } from "../lib/send-recovery";
 import type { FinanceQueueEntry } from "../types/finance-queue";
 import { amount } from "./styles";
 
@@ -61,6 +62,13 @@ export function QueueList({
                     </strong>
                   </span>
                 </span>
+                {isApproved(order) ? (
+                  <span className="text-danger mt-1 block text-xs font-semibold">
+                    {order.nextAction === "wait"
+                      ? "Enviando ao ERP"
+                      : "Erro de envio"}
+                  </span>
+                ) : null}
                 {order.forwardedAt ? (
                   <span className="text-text-secondary mt-1 block text-xs">
                     {formatForwardedAt(order.forwardedAt)}
