@@ -28,7 +28,11 @@ export function getTrackedOrders(client: ApiClient, query: ListQuery) {
 export function trackedOrdersExportUrl(filters: TrackedOrderFilters) {
   return browserApiUrl(
     `${MY_ORDERS_PATH}/export`,
-    listParams({ customerId: filters.customerId, status: filters.status }),
+    listParams({
+      customerId: filters.customerId,
+      sellerId: filters.sellerId,
+      status: filters.status,
+    }),
   );
 }
 

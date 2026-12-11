@@ -10,6 +10,7 @@ import {
   draftOrder,
   manyOrders,
   mercadoSol,
+  patricia,
   sentOrder,
 } from "@/features/orders/__tests__/tracked-order-fixtures";
 import type { TrackedSummary } from "@/features/orders/__tests__/tracked-order-fixtures";
@@ -115,7 +116,7 @@ describe("order list Excel export link", () => {
     expect(band()).toContainElement(link());
   });
 
-  it.each(["SELLER", "MANAGER"])(
+  it.each(["SELLER", "MANAGER", "FINANCE"])(
     "offers the link to a %s, who sees the list",
     async (role) => {
       simulateOrders();
@@ -180,6 +181,21 @@ describe("order list Excel export link", () => {
       `${exportUrl}?customerId=${mercadoSol.id}&status=DRAFT`,
     );
   });
+
+  it.each(["MANAGER", "FINANCE"])(
+    "exports the seller that a %s selected, as the list asks for it",
+    async (role) => {
+      const requests = simulateOrders();
+      openOrders(`/pedidos?sellerId=${patricia.id}`, role);
+
+      await expectLinkAfter(sentOrder, `${exportUrl}?sellerId=${patricia.id}`);
+
+      const listParams = Object.fromEntries(
+        [...requests.at(-1)!.searchParams].filter(([key]) => key !== "cursor"),
+      );
+      expect(exportParams()).toEqual(listParams);
+    },
+  );
 
   it("leaves out an address value that is not valid, as the list does", async () => {
     const requests = simulateOrders();
@@ -286,14 +302,5 @@ describe("order list Excel export link", () => {
       await screen.findByText("Nenhum pedido encontrado com esses filtros."),
     ).toBeInTheDocument();
     expect(queryLink()).toBeNull();
-  });
-
-  it("is not offered to finance, who keeps the earlier page", async () => {
-    const requests = simulateOrders();
-    openOrders("/pedidos", "FINANCE");
-
-    expect(await screen.findByText("Em construção")).toBeInTheDocument();
-    expect(queryLink()).toBeNull();
-    expect(requests).toEqual([]);
   });
 });
