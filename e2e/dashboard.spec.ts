@@ -54,6 +54,39 @@ async function mockDashboard(
         json: week === "2026-09-28" ? cutoffRevenue : weeklyRevenue,
       });
     }
+    if (url.pathname.endsWith("/dashboard/monthly-revenue")) {
+      const months = [2025, 2026].flatMap((year) =>
+        Array.from({ length: 12 }, (_, index) => ({
+          month: `${year}-${String(index + 1).padStart(2, "0")}`,
+          totalCents: year === 2026 && index === 11 ? 425_500 : 10_000,
+        })),
+      );
+      return route.fulfill({ headers, json: { months } });
+    }
+    if (url.pathname.endsWith("/dashboard/monthly-revenue/2026-12")) {
+      return route.fulfill({
+        headers,
+        json: {
+          month: "2026-12",
+          totalCents: 425_500,
+          previousYearTotalCents: 10_000,
+          changePct: 4155,
+          bySeller: [
+            {
+              sellerId: null,
+              sellerName: "Sem carteira",
+              revenueCents: 425_500,
+              sharePct: 100,
+            },
+          ],
+          categoryBreakdown: {
+            source: "PORTAL_ORDER_ITEMS",
+            coverage: "UNAVAILABLE",
+            items: [],
+          },
+        },
+      });
+    }
     if (url.pathname.endsWith("/churn-risk")) {
       return route.fulfill({ headers, json: riskList });
     }
@@ -69,6 +102,43 @@ async function mockDashboard(
   });
   return weeks;
 }
+
+test("opens monthly evolution by keyboard at 390px without page overflow", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await mockDashboard(page);
+  await page.goto("/painel");
+
+  const tab = page.getByRole("tab", { name: /Evolução mensal/ });
+  await expect(tab).toBeEnabled();
+  await tab.focus();
+  await page.keyboard.press("Enter");
+
+  const panel = page.getByRole("tabpanel", { name: /Evolução mensal/ });
+  const bar = panel.getByRole("button", {
+    name: /dez.*2026.*R\$\s*4\.255,00/i,
+  });
+  await bar.focus();
+  await expect(bar).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("Sem carteira")).toBeVisible();
+  const backLink = page.getByRole("link", {
+    name: /Voltar para evolução mensal/i,
+  });
+  await expect(backLink).toBeVisible();
+  expect(
+    await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth <=
+        document.documentElement.clientWidth,
+    ),
+  ).toBe(true);
+  await backLink.click();
+  await expect(
+    page.getByRole("tabpanel", { name: /Evolução mensal/ }),
+  ).toBeVisible();
+});
 
 for (const width of [1280, 390]) {
   test.describe(`weekly dashboard at ${width}px`, () => {

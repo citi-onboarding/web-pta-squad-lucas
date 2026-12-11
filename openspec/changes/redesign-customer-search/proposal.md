@@ -5,6 +5,7 @@ The customer search and card (`s2-02-web-customer-search`) were delivered by the
 ## What Changes
 
 - **Search (BREAKING for timing and copy):** subtitle, "Consulta de clientes" section, placeholder and "Limpar busca"; the pause before searching drops from 300 to 120 ms; the screen opens with the list of the reader's customers (requested by Lucas after the first delivery), and a single character keeps what is on screen and shows the 2-character hint.
+- **Search from one character:** the minimum of 2 characters is removed; a single character is searched, and the hint "Digite pelo menos 2 caracteres." is gone. This follows the backend, which now accepts `q` of 1 character for the name, the code and the CNPJ. The triage customer search is not changed.
 - **Results (BREAKING for layout):** code under the name instead of its own column, status with a dot, chevron, whole row clickable, count in the section header.
 - **States:** placeholder rows while searching; the retry keeps its turning indicator (João, 2026-12-06).
 - **Card (BREAKING for headings):** navy header with name, code, segment, status and "Novo pedido" with its reason; credit section renamed "Situação de crédito" with "Sem limite de crédito cadastrado." when there is no limit; CNPJ, city and seller below it; overdue titles with their count and a "Total vencido" row; risk section with the note that a missing evaluation is not a low risk.

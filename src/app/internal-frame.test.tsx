@@ -128,7 +128,6 @@ describe("internal page frame", () => {
   });
 
   it.each([
-    { role: "FINANCE", path: "/pedidos", title: "Pedidos" },
     { role: "FINANCE", path: "/financeiro/fila", title: "Fila do financeiro" },
   ])(
     "shows $path under construction, under the ERP status",

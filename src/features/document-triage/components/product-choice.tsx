@@ -1,5 +1,6 @@
 import { describeCandidate } from "../lib/order-review-labels";
 import type { Candidate } from "../lib/order-review-labels";
+import { choiceControl, choiceRow } from "./proposal-styles";
 
 type Props = {
   lineNumber: number;
@@ -17,24 +18,21 @@ export function ProductChoice({
   onChoose,
 }: Props) {
   return (
-    <fieldset className="mt-2 min-w-0">
-      <legend className="text-brand-navy font-semibold">
+    <fieldset className="mt-3 min-w-0">
+      <legend className="text-[13.5px] leading-[1.35] font-bold">
         Escolha o produto da linha {lineNumber}
       </legend>
       {candidates.map((candidate) => (
-        <label
-          className="border-border-default hover:bg-surface-hover has-checked:border-focus has-checked:bg-surface-selected text-text-primary bg-surface-card mt-2 flex cursor-pointer items-start gap-3 rounded-md border px-3 py-2.5 has-disabled:cursor-not-allowed has-disabled:opacity-60 motion-safe:transition-colors motion-reduce:transition-none"
-          key={candidate.productId}
-        >
+        <label className={choiceRow} key={candidate.productId}>
           <input
             checked={candidate.productId === chosenProductId}
-            className="accent-brand-navy mt-1"
+            className={choiceControl}
             disabled={!candidate.active}
             name={groupName}
             onChange={() => onChoose(candidate.productId)}
             type="radio"
           />
-          <span className="min-w-0">
+          <span className="min-w-0 [overflow-wrap:anywhere]">
             {describeCandidate(candidate)}
             {candidate.active ? "" : " · inativo"}
             {candidate.unitMatches ? "" : " · unidade diferente"}

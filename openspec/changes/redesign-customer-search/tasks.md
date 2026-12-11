@@ -29,3 +29,19 @@
 - [x] 5.1 Run `pnpm format:check`, `pnpm verify` (typecheck, lint, tests, `openspec validate --strict`), `pnpm test:coverage`, `pnpm build`, `pnpm test:e2e`
 - [x] 5.2 Write `docs/changes/redesign-customer-search.md` with `citi-close-change` (ADR evaluation: not applicable, design D5)
 - [ ] 5.3 Archive only after `s2-02-web-customer-search` (design D4) and with explicit confirmation
+
+## 6. Search from one character
+
+The earlier tasks keep their record. The requirement "Search as the person types" is updated in this change and in `s2-02-web-customer-search` (spec, and U1 of its design), so both stay coherent until they are archived.
+
+- [x] 6.1 SDD: update the requirement and its scenarios in both specs, add D6 to this design, update D1 and the risks, and add the bullet to the proposal; run `pnpm exec openspec validate --strict` on both changes
+- [x] 6.2 Red: in `src/app/customers-search.test.tsx`, replace the tests that assert the hint, then write the tests for a single letter, digit and symbol, the pause, spaces only and erasing; run only that file and record the command and the failing output
+  - Red, 2026-12-09: `pnpm exec vitest run src/app/customers-search.test.tsx` gave `8 failed | 55 passed` (63): a single letter, `5`, `%`, `_` and `\` made no request (`expected [ '' ] to deeply equal [ '', 'a' ]` and the like), the hint was still shown for a one-character `?q=`, and the answer to one character never replaced the list. The test for spaces only passed at once (characterization, not Red evidence)
+- [x] 6.3 STOP: explain the Green phase in Portuguese and wait for confirmation
+- [x] 6.4 Green: remove the minimum, the hint and the state that kept the last results; run the same file
+  - Green, 2026-12-09: only `SEARCH_RULES.minLength` changed, from 2 to 1 in `src/features/customers/lib/search-rules.ts`; `pnpm exec vitest run src/app/customers-search.test.tsx` gave `63 passed (63)`. The unused code is left for the Refactor
+- [x] 6.5 STOP: explain the Refactor phase in Portuguese and wait for confirmation
+- [x] 6.6 Refactor: remove what became redundant without changing behavior; rerun the file
+  - Refactor, 2026-12-09: three characterization tests (not Red) pin the screen while a new text loads; with the query keeping the previous data they gave `9 failed`, with the real code `66 passed`. Then removed `minLength`, `isRequested`, `enabled`, the hint, its text and the `lastText` state (unreachable with no minimum), running `src/app/customers-search.test.tsx` after each step: `66 passed` every time
+- [x] 6.7 Consolidation: add a Playwright + axe case in `e2e/customers.spec.ts`, update `docs/changes/s2-02-web-customer-search.md` and `docs/changes/redesign-customer-search.md`, run `pnpm verify`, `pnpm test:e2e` and the Prettier check on the changed files
+  - 2026-12-09: `pnpm verify` exit 0 (Vitest 2341 of 2341 in 150 files, `openspec validate --all --strict` 28 of 28); Playwright `e2e/customers.spec.ts` 12 of 12; `prettier --check --end-of-line auto` on every changed file clean

@@ -698,7 +698,7 @@ describe("order detail states", () => {
     },
   );
 
-  it.each(["FINANCE", "ADMIN"])(
+  it.each(["ADMIN"])(
     "refuses an order to %s without a request, whatever the ID",
     async (role) => {
       const requests = simulateOrder(sentDetail);

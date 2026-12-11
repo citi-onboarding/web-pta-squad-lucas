@@ -30,6 +30,7 @@ export function trackedOrdersApi({ orders = [], details = [] }: ApiData = {}) {
     const url = new URL(request.url);
     requests.push(url);
     const customerId = url.searchParams.get("customerId");
+    const sellerId = url.searchParams.get("sellerId");
     const status = url.searchParams.get("status");
     const cursor = url.searchParams.get("cursor");
 
@@ -40,6 +41,7 @@ export function trackedOrdersApi({ orders = [], details = [] }: ApiData = {}) {
     const matching = orders.filter(
       (order) =>
         (!customerId || order.customer.id === customerId) &&
+        (!sellerId || order.seller?.id === sellerId) &&
         (!status || order.status === status),
     );
     const start = cursor ? Number(cursor.slice(CURSOR_PREFIX.length)) : 0;

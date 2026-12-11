@@ -13,12 +13,13 @@ export function getTrackedOrders(
   client: ApiClient,
   {
     customerId,
+    sellerId,
     status,
     cursor,
   }: TrackedOrderFilters & { cursor?: string | null },
 ) {
   return client.request(MY_ORDERS_PATH, {
-    params: { customerId, status, cursor },
+    params: { customerId, sellerId, status, cursor },
     schema: trackedOrderListSchema,
   });
 }

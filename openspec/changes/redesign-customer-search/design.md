@@ -12,7 +12,7 @@
 
 ### D1. Shorter pause, immediate clearing
 
-`SEARCH_RULES.debounceMs` is 120 ms; a text below the minimum, empty included, is applied with no wait. An empty text requests the list; a single character requests nothing and keeps the last requested text on screen, below the hint. Earlier requests are still cancelled by the query's abort signal. Rejected: keeping 300 ms (João found it slow); searching on every keystroke (one request per character for a fast typist). The cycle 0 failure "searches the trimmed text once, 300 ms after typing stops" (`['mara', 'maracatu']`) is the test typing slower than the new pause, not a regression; the test types with no delay and asserts one request.
+`SEARCH_RULES.debounceMs` is 120 ms; an empty text is applied with no wait and requests the list; any other text, a single character included, waits for the pause and is requested (see D6). Earlier requests are still cancelled by the query's abort signal. Rejected: keeping 300 ms (João found it slow); searching on every keystroke (one request per character for a fast typist). The cycle 0 failure "searches the trimmed text once, 300 ms after typing stops" (`['mara', 'maracatu']`) is the test typing slower than the new pause, not a regression; the test types with no delay and asserts one request.
 
 ### D2. Overdue total from the credit, not a sum
 
@@ -30,9 +30,13 @@ The "Total vencido" row shows `credit.overdueCents` from the server, not a sum m
 
 Local to the feature and reversible.
 
+### D6. No minimum length (from one character)
+
+The backend accepts `q` of 1 character for the name (contains), the customer code (starts with) and the CNPJ digits (starts with), as a follow-up of the prefix search. The minimum of 2 is removed from the page: `SEARCH_RULES.minLength`, the hint "Digite pelo menos 2 caracteres." and the rule that kept the last results on screen for one character no longer exist. A text that is empty after the trim, spaces only included, lists the customers as before, so no case is left that needs a hint. Rejected: keeping the hint for spaces only (spaces are an empty text, not a short one); applying a single character at once (the pause avoids one request per keystroke). The triage customer search keeps its own minimum of 2 and is not part of this change. The web must be deployed after the backend: an older backend answers an empty list for one character.
+
 ## Risks / Trade-offs
 
-- [More search requests with 120 ms] → bounded by cancellation and by the 2-character minimum; the backend limit of 20 results is unchanged.
+- [More search requests with 120 ms] → bounded by cancellation and by the pause; the backend limit of 20 results is unchanged. A single character returns the first 20 by name, so the person refines the text.
 - [The row click duplicates the link] → the link stays the only focusable target, so keyboard and screen reader paths do not change.
 
 ## Migration Plan

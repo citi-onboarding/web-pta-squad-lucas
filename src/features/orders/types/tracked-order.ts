@@ -9,12 +9,18 @@ import {
 } from "./order";
 import type { OrderStatus } from "./order";
 
+const trackedSellerSchema = z.object({
+  id: z.uuid(),
+  name: z.string(),
+});
+
 // The responses of GET /api/v1/orders/mine and /api/v1/orders/mine/{id}.
 const trackedSummarySchema = z.object({
   id: z.uuid(),
   status: orderStatusSchema,
   createdAt: timestampSchema,
   customer: orderCustomerSchema,
+  seller: trackedSellerSchema.nullable(),
   totalCents: centsSchema,
   erpOrderNumber: z.number().int().nullable(),
 });
@@ -45,5 +51,6 @@ export type TrackedOrderList = z.output<typeof trackedOrderListSchema>;
 export type TrackedOrder = z.output<typeof trackedOrderSchema>;
 export type TrackedOrderFilters = {
   customerId?: string;
+  sellerId?: string;
   status?: OrderStatus;
 };
