@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 
+import { riskList } from "@/features/churn-risk/__tests__/fixtures";
 import { weeklyRevenue } from "@/features/dashboard/__tests__/fixtures";
 import { overdueCustomersFixture } from "@/features/overdue-customers/__tests__/fixtures";
 import { env } from "@/shared/lib/env/env";
@@ -24,6 +25,7 @@ const overdueUrl = new URL(
 ).toString();
 
 const contractsUrl = new URL("api/v1/contracts", env.VITE_API_URL).toString();
+const churnRiskUrl = new URL("api/v1/churn-risk", env.VITE_API_URL).toString();
 
 describe("role-based access to /painel overdue customers", () => {
   it.each(["MANAGER", "FINANCE"] as const)(
@@ -32,6 +34,7 @@ describe("role-based access to /painel overdue customers", () => {
       handleIdentity(() => HttpResponse.json(buildUser(role)));
       server.use(
         http.get(contractsUrl, () => HttpResponse.json([])),
+        http.get(churnRiskUrl, () => HttpResponse.json(riskList)),
         http.get(overdueUrl, () => HttpResponse.json(overdueCustomersFixture)),
         http.get(revenueUrl, () => HttpResponse.json(weeklyRevenue)),
       );
@@ -52,8 +55,8 @@ describe("role-based access to /painel overdue customers", () => {
         "true",
       );
       expect(
-        screen.getByRole("tab", { name: /Evolução mensal/ }),
-      ).toBeDisabled();
+        screen.getByRole("tab", { name: "Evolução mensal" }),
+      ).toBeEnabled();
       await userEvent
         .setup()
         .click(await screen.findByRole("tab", { name: "Clientes em atraso" }));

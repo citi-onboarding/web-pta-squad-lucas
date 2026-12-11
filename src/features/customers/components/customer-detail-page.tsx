@@ -6,10 +6,12 @@ import type { ApiClient } from "@/shared/lib/api/create-client";
 import { useKeptFailure } from "@/shared/lib/use-kept-failure";
 
 import type { SearchLinkState } from "../lib/search-link-state";
+import { refreshFailureMessage } from "../lib/refresh-failure";
 import { seesSellers } from "../lib/sees-sellers";
 import { cardTexts, commonTexts } from "../lib/texts";
 import { useFailureStatus } from "../lib/use-failure-status";
 import { customerCardQueryOptions } from "../queries/customer-card-query";
+import { useCustomerRefresh } from "../queries/use-customer-refresh";
 import type { CustomerReader } from "../types/customer";
 import { CustomerCardView } from "./customer-card-view";
 import { failureLook } from "./failure-look";
@@ -29,6 +31,7 @@ export function CustomerDetailPage({
 }: CustomerDetailPageProps) {
   const linkState = useLocation().state as SearchLinkState | null;
   const card = useQuery(customerCardQueryOptions(client, reader, customerId));
+  const refresh = useCustomerRefresh(client, reader, customerId);
 
   // An answer or a failure kept from an earlier opening is not shown while
   // asking again.
@@ -38,10 +41,22 @@ export function CustomerDetailPage({
     isSuccess: card.isSuccess,
     isFetching: card.isFetching,
   });
-  const status = useFailureStatus(failure, onSessionRefused);
+  // A refused refresh is the failure of the card: the session is checked again
+  // and no customer data stays on screen.
+  const shownFailure = refresh.refusal ?? failure;
+  const status = useFailureStatus(shownFailure, onSessionRefused);
   const isPending =
     card.isFetching && (!card.isFetchedAfterMount || !card.data || retrying);
-  const customer = isPending || card.isError ? undefined : card.data;
+  const customer =
+    isPending || card.isError || refresh.refusal ? undefined : card.data;
+  const refreshState = {
+    pending: refresh.isPending,
+    message:
+      refresh.failure && customer
+        ? refreshFailureMessage(refresh.failure, customer.erpRefreshedAt)
+        : null,
+    onRefresh: refresh.refresh,
+  };
 
   return (
     <main
@@ -93,19 +108,22 @@ export function CustomerDetailPage({
       ) : null}
 
       {/* A malformed ID (400) is, to the person, a customer that is not there. */}
-      {failure && (status === 404 || status === 400) ? (
+      {shownFailure && (status === 404 || status === 400) ? (
         <p
           className="border-border-default text-text-secondary bg-surface-card rounded-lg border p-6 text-sm"
           role="alert"
         >
           {cardTexts.missing}
         </p>
-      ) : failure ? (
+      ) : shownFailure ? (
         <div className="border-border-default bg-surface-card overflow-hidden rounded-lg border">
           <RequestFailure
-            error={failure}
-            onRetry={() => void card.refetch()}
-            retrying={retrying}
+            error={shownFailure}
+            onRetry={() => {
+              refresh.reset();
+              void card.refetch();
+            }}
+            retrying={refresh.refusal ? card.isFetching : retrying}
             title={cardTexts.failed}
             refusedText={commonTexts.refusedText}
             {...failureLook}
@@ -117,6 +135,7 @@ export function CustomerDetailPage({
         <CustomerCardView
           customer={customer}
           showSeller={seesSellers(reader)}
+          refresh={refreshState}
         />
       ) : null}
     </main>

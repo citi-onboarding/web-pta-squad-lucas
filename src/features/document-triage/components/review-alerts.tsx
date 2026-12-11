@@ -1,25 +1,41 @@
+import { useId } from "react";
+
+import { alertParts } from "../lib/order-review-labels";
+import { ProposalWarningsCard, warningsList } from "./proposal-warnings-card";
+
 type Props = {
   alerts: string[];
   notice: string | null;
 };
 
-import { reviewAlertBox, reviewMuted, reviewSubtitle } from "./review-styles";
-
+// The alerts of the order draft, on the card of what to check, each with its
+// label in bold, as the contract's warnings.
 export function ReviewAlerts({ alerts, notice }: Props) {
+  const titleId = useId();
+
   return (
-    <>
-      <h4 className={reviewSubtitle}>Alertas</h4>
+    <ProposalWarningsCard titleId={titleId}>
       {alerts.length > 0 ? (
-        <ul
-          aria-label="Alertas"
-          className={`marker:text-brand-amber list-disc space-y-1 pl-8 ${reviewAlertBox}`}
-        >
-          {alerts.map((alert) => (
-            <li key={alert}>{alert}</li>
-          ))}
+        <ul aria-labelledby={titleId} className={warningsList}>
+          {alerts.map((alert) => {
+            const { label, text } = alertParts(alert);
+
+            return (
+              <li key={alert}>
+                {label ? (
+                  <>
+                    <strong className="text-text-primary">{label}</strong>{" "}
+                  </>
+                ) : null}
+                {text}
+              </li>
+            );
+          })}
         </ul>
       ) : null}
-      {notice ? <p className={reviewMuted}>{notice}</p> : null}
-    </>
+      {notice ? (
+        <p className={alerts.length > 0 ? "mt-2" : ""}>{notice}</p>
+      ) : null}
+    </ProposalWarningsCard>
   );
 }

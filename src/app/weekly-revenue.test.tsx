@@ -200,7 +200,7 @@ describe("weekly revenue on /painel", () => {
     }
   });
 
-  it("switches between sections and keeps monthly evolution unavailable", async () => {
+  it("switches between sections with monthly evolution available", async () => {
     mockDashboard();
     openDashboard();
     const user = userEvent.setup();
@@ -211,9 +211,7 @@ describe("weekly revenue on /painel", () => {
       await screen.findByRole("table", { name: "Clientes em atraso" }),
     ).toBeVisible();
     expect(screen.queryByText(brl(125050))).not.toBeInTheDocument();
-    expect(
-      screen.getByRole("tab", { name: /Evolução mensal.*Em breve/i }),
-    ).toBeDisabled();
+    expect(screen.getByRole("tab", { name: "Evolução mensal" })).toBeEnabled();
 
     await user.click(screen.getByRole("tab", { name: "Semana" }));
     expect(await screen.findByText(brl(125050))).toBeVisible();
