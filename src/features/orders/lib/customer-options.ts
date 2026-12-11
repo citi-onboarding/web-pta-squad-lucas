@@ -18,3 +18,18 @@ export function customerOptions(
     .map(([id, name]) => ({ id, name }))
     .sort((first, second) => first.name.localeCompare(second.name, "pt-BR"));
 }
+
+export function sellerOptions(
+  sellers: CustomerOption[],
+  selectedId: string | undefined,
+) {
+  const namesById = new Map(sellers.map(({ id, name }) => [id, name]));
+
+  if (selectedId && !namesById.has(selectedId)) {
+    namesById.set(selectedId, filterTexts.selectedSeller);
+  }
+
+  return [...namesById]
+    .map(([id, name]) => ({ id, name }))
+    .sort((first, second) => first.name.localeCompare(second.name, "pt-BR"));
+}

@@ -12,8 +12,8 @@ const MY_ORDERS_PATH = "api/v1/orders/mine";
 type ListQuery = TrackedOrderFilters & { cursor?: string | null };
 
 // What the list asks for. Absent values are left out of the address.
-function listParams({ customerId, status, cursor }: ListQuery) {
-  return { customerId, status, cursor };
+function listParams({ customerId, sellerId, status, cursor }: ListQuery) {
+  return { customerId, sellerId, status, cursor };
 }
 
 export function getTrackedOrders(client: ApiClient, query: ListQuery) {

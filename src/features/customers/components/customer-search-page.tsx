@@ -1,5 +1,4 @@
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
 
 import { ExportLink } from "@/shared/components/export-link";
 import { RequestFailure } from "@/shared/components/request-failure";
@@ -8,7 +7,6 @@ import type { ApiClient } from "@/shared/lib/api/create-client";
 import { useKeptFailure } from "@/shared/lib/use-kept-failure";
 
 import { customersExportUrl } from "../api/search-customers";
-import { isRequested } from "../lib/search-rules";
 import { seesSellers } from "../lib/sees-sellers";
 import { commonTexts, countMessage, searchTexts } from "../lib/texts";
 import { useFailureStatus } from "../lib/use-failure-status";
@@ -51,22 +49,12 @@ export function CustomerSearchPage({
   reader,
   onSessionRefused,
 }: CustomerSearchPageProps) {
-  const { typed, setTyped, searched, searchNow } = useSearchText();
-  // A text too short to search keeps what was on screen: the last results, or
-  // the list of customers.
-  const [lastText, setLastText] = useState(
-    isRequested(searched) ? searched : "",
-  );
-  if (isRequested(searched) && searched !== lastText) {
-    setLastText(searched);
-  }
-  const text = isRequested(searched) ? searched : lastText;
+  const { typed, setTyped, searched: text, searchNow } = useSearchText();
 
   const search = useQuery(customerSearchQueryOptions(client, reader, text));
   const kept = useKeptFailure(text, search);
   useFailureStatus(kept.failure, onSessionRefused);
 
-  const isTooShort = !isRequested(typed.trim());
   const isPending = search.isFetching && (!search.data || kept.retrying);
   const failure = kept.failure;
   // Only the answer to the requested text is shown: rows of an earlier text
@@ -96,12 +84,6 @@ export function CustomerSearchPage({
           title={searchTexts.blockTitle}
         />
         <SearchField onChange={setTyped} onSubmit={searchNow} value={typed} />
-
-        {isTooShort ? (
-          <p className="text-text-muted border-border-default border-b px-4 py-2.5 text-xs">
-            {searchTexts.hint}
-          </p>
-        ) : null}
 
         {isPending ? (
           <>

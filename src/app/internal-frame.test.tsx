@@ -121,10 +121,7 @@ describe("internal page frame", () => {
     expect(screen.getByText("Test User")).toBeInTheDocument();
   });
 
-  it.each([
-    { role: "FINANCE", path: "/pedidos", title: "Pedidos" },
-    { role: "ADMIN", path: "/carga", title: "Carga do histórico" },
-  ])(
+  it.each([{ role: "ADMIN", path: "/carga", title: "Carga do histórico" }])(
     "shows $path under construction, under the ERP status",
     async ({ role, path, title }) => {
       signInAs(role);

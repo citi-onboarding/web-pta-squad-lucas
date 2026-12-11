@@ -2,15 +2,21 @@
 // reasons have their own files.
 export const listTexts = {
   title: "Meus pedidos",
-  subtitle: "Acompanhe os pedidos que você criou, do mais novo ao mais antigo.",
+  allTitle: "Pedidos",
+  subtitle:
+    "Acompanhe os pedidos da sua carteira, do mais novo ao mais antigo.",
+  allSubtitle:
+    "Acompanhe os pedidos de todos os vendedores, do mais novo ao mais antigo.",
   loading: "Carregando pedidos…",
   loadingMore: "Carregando mais pedidos…",
   loadFailed: "Não foi possível carregar os pedidos.",
   nextPageFailed: "Não foi possível carregar mais pedidos.",
   noOrders: "Você ainda não criou nenhum pedido.",
+  noAllOrders: "Nenhum pedido registrado ainda.",
   noMatches: "Nenhum pedido encontrado com esses filtros.",
   loadMore: "Carregar mais",
   noErpNumber: "Sem número no ERP",
+  noSeller: "Sem vendedor",
 } as const;
 
 export const filterTexts = {
@@ -18,6 +24,9 @@ export const filterTexts = {
   allCustomers: "Todos os clientes",
   selectedCustomer: "Cliente selecionado",
   customerNote: "O menu mostra os clientes dos pedidos já carregados.",
+  seller: "Vendedor",
+  allSellers: "Todos os vendedores",
+  selectedSeller: "Vendedor selecionado",
   status: "Status",
   allStatuses: "Todos os status",
   clear: "Limpar filtros",
@@ -44,6 +53,16 @@ export const detailTexts = {
 export const orderColumnTitles = [
   "Pedido",
   "Cliente",
+  "Criado em",
+  "Status",
+  "Nº no ERP",
+  "Total",
+] as const;
+
+export const orderColumnTitlesWithSeller = [
+  "Pedido",
+  "Cliente",
+  "Vendedor",
   "Criado em",
   "Status",
   "Nº no ERP",

@@ -47,6 +47,7 @@ const card = {
       daysOverdue: 30,
     },
   ],
+  erpRefreshedAt: "2026-12-10T15:30:00.000Z",
   newOrder: { allowed: true, reason: null as string | null },
   risk: null,
 };
@@ -249,6 +250,24 @@ test("a code or a CNPJ is sent to the search as typed", async ({ page }) => {
     await field.fill(text);
     await request;
     await expect(page.getByRole("link", { name })).toBeVisible();
+  }
+});
+
+test("a single character is searched, with no length hint", async ({
+  page,
+}) => {
+  await mockApi(page, { role: "MANAGER" });
+  await page.goto("/clientes");
+  const field = page.getByRole("searchbox", { name: fieldName });
+
+  for (const text of ["m", "5"]) {
+    const request = page.waitForRequest(
+      (sent) => new URL(sent.url()).searchParams.get("q") === text,
+    );
+    await field.fill(text);
+    await request;
+    await expect(page.getByRole("link", { name })).toBeVisible();
+    await expect(page.getByText("Digite pelo menos")).toHaveCount(0);
   }
 });
 

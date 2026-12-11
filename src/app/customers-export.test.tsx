@@ -134,25 +134,6 @@ describe("customer list Excel export link", () => {
     await expectLinkAfter("Aroeira 9", exportUrl);
   });
 
-  it("keeps the link of the results on screen while the text is too short", async () => {
-    handleCustomers();
-    openCustomers("/clientes?q=maracatu");
-    const user = userEvent.setup();
-    const input = await field();
-    await expectLinkAfter("Maracatu 1", `${exportUrl}?q=maracatu`);
-
-    // One character in place of the text; clearing first would apply the
-    // empty text, which lists the customers.
-    await user.click(input);
-    await user.keyboard("{Control>}a{/Control}a");
-
-    expect(
-      await screen.findByText("Digite pelo menos 2 caracteres."),
-    ).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Maracatu 1" })).toBeVisible();
-    expect(link()).toHaveAttribute("href", `${exportUrl}?q=maracatu`);
-  });
-
   it("encodes the text, so the server receives it unchanged", async () => {
     const text = "Bar & Café 100%";
     handleCustomers();
