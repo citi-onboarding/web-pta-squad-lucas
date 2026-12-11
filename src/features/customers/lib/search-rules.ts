@@ -1,7 +1,6 @@
+// There is no minimum length: any text is searched. An empty text is not a
+// search: it lists the reader's customers.
 export const SEARCH_RULES = {
-  // Shorter texts would match too much to be useful, so they are not requested.
-  // An empty text is not a search: it lists the reader's customers.
-  minLength: 2,
   // The server refuses longer texts.
   maxLength: 100,
   // The server returns at most this many, without saying whether more exist.
@@ -12,7 +11,3 @@ export const SEARCH_RULES = {
   // immediate.
   debounceMs: 120,
 } as const;
-
-// An empty text lists the customers; a longer one is searched.
-export const isRequested = (text: string) =>
-  text.length === 0 || text.length >= SEARCH_RULES.minLength;
