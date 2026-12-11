@@ -1,4 +1,10 @@
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
@@ -8,6 +14,8 @@ import {
   approvedOrder,
   waitingOrders,
 } from "@/features/finance-queue/__tests__/fixtures";
+import { sentDetail } from "@/features/orders/__tests__/tracked-order-fixtures";
+import type { TrackedDetail } from "@/features/orders/__tests__/tracked-order-fixtures";
 import { formatCents } from "@/shared/lib/format-cents";
 import { server } from "@/shared/testing/msw/server";
 import { apiUrl } from "@/shared/testing/test-api-client";
@@ -31,7 +39,7 @@ function handleQueue(
   options: {
     orders?: unknown[];
     approve?: () => Response | Promise<Response>;
-    reject?: () => Response | Promise<Response>;
+    reject?: () => Response | undefined | Promise<Response>;
   } = {},
 ) {
   handleSession("FINANCE");
@@ -820,4 +828,141 @@ describe("finance queue approved orders", () => {
       screen.queryByText(/acompanha em Meus pedidos/i),
     ).not.toBeInTheDocument();
   });
+});
+
+// Opens the reject dialog of the first order and types the reason.
+async function typeRejection(user: ReturnType<typeof userEvent.setup>) {
+  const row = await findRow(first.customer.name);
+  await user.click(within(row).getByRole("button", { name: "Recusar" }));
+  const dialog = await screen.findByRole("dialog", {
+    name: "Recusar pedido",
+  });
+  await user.type(within(dialog).getByLabelText(/motivo/i), "Sem limite");
+
+  return dialog;
+}
+
+const uncertainApproval =
+  "Não foi possível confirmar a aprovação agora. A fila foi atualizada; confira o pedido antes de tentar de novo.";
+
+describe("finance queue PR #43 review fixes", () => {
+  it("reads the order detail again after an approval, before it goes stale", async () => {
+    handleQueue();
+    const waiting: TrackedDetail = {
+      ...sentDetail,
+      id: first.id,
+      status: "AWAITING_FINANCE",
+      erpOrderNumber: null,
+      erpTotalCents: null,
+      history: [],
+    };
+    let detail = waiting;
+    const detailReads: string[] = [];
+    server.use(
+      http.get(apiUrl("api/v1/orders/mine/:id"), ({ params }) => {
+        detailReads.push(String(params.id));
+        return HttpResponse.json(detail);
+      }),
+    );
+    const router = renderAt(`/pedidos/${first.id}`);
+    const user = userEvent.setup();
+    expect(
+      (await screen.findAllByText("Aguardando financeiro")).length,
+    ).toBeGreaterThan(0);
+
+    await act(() => router.navigate(path));
+    const row = await findRow(first.customer.name);
+    detail = { ...sentDetail, id: first.id, history: [] };
+    await user.click(within(row).getByRole("button", { name: "Aprovar" }));
+    await user.click(
+      await screen.findByRole("button", { name: "Aprovar e enviar ao ERP" }),
+    );
+    expect(
+      await screen.findByText("Pedido registrado com sucesso"),
+    ).toBeVisible();
+
+    await act(() => router.navigate(`/pedidos/${first.id}`));
+    expect(
+      (await screen.findAllByText("Enviado ao ERP")).length,
+    ).toBeGreaterThan(0);
+    expect(detailReads).toEqual([first.id, first.id]);
+  });
+
+  it("keeps the rejection dialog and the reason when the reject fails, and retries", async () => {
+    let failing = true;
+    const api = handleQueue({
+      reject: () => (failing ? problem(503) : undefined),
+    });
+    renderAt(path);
+    const user = userEvent.setup();
+
+    const dialog = await typeRejection(user);
+    await user.click(
+      within(dialog).getByRole("button", { name: "Recusar pedido" }),
+    );
+
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+      "Não foi possível registrar a decisão. Tente de novo.",
+    );
+    await pastExit();
+    expect(
+      screen.getByRole("dialog", { name: "Recusar pedido" }),
+    ).toBeVisible();
+    expect(within(dialog).getByLabelText(/motivo/i)).toHaveValue("Sem limite");
+
+    failing = false;
+    await user.click(
+      within(dialog).getByRole("button", { name: "Recusar pedido" }),
+    );
+    expect(await screen.findByText(/pedido recusado/i)).toBeVisible();
+    expect(api.rejections).toEqual([
+      { id: first.id, body: { reason: "Sem limite" } },
+      { id: first.id, body: { reason: "Sem limite" } },
+    ]);
+  });
+
+  it("closes the rejection dialog when the order was already decided", async () => {
+    handleQueue({ reject: notAwaitingFinance });
+    renderAt(path);
+    const user = userEvent.setup();
+
+    const dialog = await typeRejection(user);
+    await user.click(
+      within(dialog).getByRole("button", { name: "Recusar pedido" }),
+    );
+
+    expect(await screen.findByText(/já foi decidido/i)).toBeVisible();
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+  });
+
+  it.each([
+    ["a network failure", () => HttpResponse.error()],
+    ["a server failure", () => problem(503)],
+  ])(
+    "says the approval may be recorded after %s and reads the queue again",
+    async (_name, answer) => {
+      const api = handleQueue({ approve: answer });
+      renderAt(path);
+      const user = userEvent.setup();
+
+      const row = await findRow(first.customer.name);
+      const readsBefore = api.reads;
+      await user.click(within(row).getByRole("button", { name: "Aprovar" }));
+      await user.click(
+        await screen.findByRole("button", {
+          name: "Aprovar e enviar ao ERP",
+        }),
+      );
+
+      expect(await screen.findByText(uncertainApproval)).toBeVisible();
+      expect(
+        screen.queryByText(
+          "Não foi possível registrar a decisão. Tente de novo.",
+        ),
+      ).not.toBeInTheDocument();
+      await waitFor(() => expect(api.reads).toBeGreaterThan(readsBefore));
+    },
+  );
 });

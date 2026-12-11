@@ -20,11 +20,15 @@ export function useFinanceQueue(client: ApiClient, viewerId: string) {
 }
 
 // Each decision reads the queue again, also after a conflict: another finance
-// user may have decided first.
+// user may have decided first. The tracked orders, which the orders feature
+// keys under ["orders", "mine"], show the new status too.
 export function useFinanceDecisions(client: ApiClient, viewerId: string) {
   const queryClient = useQueryClient();
   const refresh = () =>
-    queryClient.invalidateQueries({ queryKey: queueKey(viewerId) });
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: queueKey(viewerId) }),
+      queryClient.invalidateQueries({ queryKey: ["orders", "mine"] }),
+    ]);
   const approve = useMutation({
     mutationFn: (orderId: string) => approveOrder(client, orderId),
     retry: false,

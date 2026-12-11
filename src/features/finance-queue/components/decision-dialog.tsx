@@ -53,21 +53,29 @@ function DecisionSummary({ order }: { order: FinanceQueueEntry }) {
 
 export function DecisionDialog({
   decision,
+  error,
   pending,
   onCancel,
   onApprove,
   onReject,
 }: {
   decision: Decision;
+  // Why the last rejection failed, while the dialog stays for another try.
+  error: string | null;
   pending: boolean;
   onCancel: () => void;
-  // Each decision closes the dialog through its exit, with `close`.
+  // Each decision closes the dialog through its exit, with `close`. A failed
+  // rejection that stays open calls `release` to accept another try.
   onApprove: (close: ModalDialogControls["close"]) => void;
-  onReject: (reason: string, close: ModalDialogControls["close"]) => void;
+  onReject: (
+    reason: string,
+    close: ModalDialogControls["close"],
+    release: () => void,
+  ) => void;
 }) {
   const [reason, setReason] = useState("");
   // The pending state renders a moment after the request leaves; this holds a
-  // repeated click in between. The page closes the dialog on any answer.
+  // repeated click in between, until the request is answered.
   const sent = useRef(false);
   const fieldId = useId();
   const hintId = useId();
@@ -107,7 +115,9 @@ export function DecisionDialog({
               onClick={() => {
                 if (sent.current) return;
                 sent.current = true;
-                onReject(trimmed, close);
+                onReject(trimmed, close, () => {
+                  sent.current = false;
+                });
               }}
               type="button"
             >
@@ -156,6 +166,14 @@ export function DecisionDialog({
           <p className="text-text-secondary mt-1.5 text-right text-xs tabular-nums">
             {reason.length}/{MAX_REASON} caracteres
           </p>
+          {error ? (
+            <p
+              className="mt-3 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900"
+              role="alert"
+            >
+              {error}
+            </p>
+          ) : null}
         </>
       )}
     </ModalDialog>

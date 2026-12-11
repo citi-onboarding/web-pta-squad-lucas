@@ -35,10 +35,33 @@ export function approvalText(result: ApprovalResult) {
   return "Pedido aprovado, mas o ERP ainda não recebeu. Tente de novo.";
 }
 
-export function decisionFailureText(error: Error, retried = false) {
+function problemType(error: Error) {
   const body = error instanceof ApiError ? error.body : null;
-  const type =
-    body && typeof body === "object" && "type" in body ? body.type : null;
+
+  return body && typeof body === "object" && "type" in body ? body.type : null;
+}
+
+// Another finance user decided first: the order left the queue.
+export function isAlreadyDecided(error: Error) {
+  return problemType(error) === decidedType;
+}
+
+// No answer, a server failure or an unreadable answer: the server stores the
+// approval before it calls the ERP, so it may be recorded.
+function isUncertain(error: Error) {
+  return (
+    !(error instanceof ApiError) || error.status >= 500 || error.status === 408
+  );
+}
+
+export function approvalFailureText(error: Error, retried = false) {
+  return isUncertain(error)
+    ? "Não foi possível confirmar a aprovação agora. A fila foi atualizada; confira o pedido antes de tentar de novo."
+    : decisionFailureText(error, retried);
+}
+
+export function decisionFailureText(error: Error, retried = false) {
+  const type = problemType(error);
 
   if (type === decidedType && retried) {
     return "Este pedido mudou. A fila foi atualizada.";

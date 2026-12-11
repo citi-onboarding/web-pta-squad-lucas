@@ -50,7 +50,7 @@ The finance queue page SHALL be an analysis workspace: the queue of waiting orde
 
 ### Requirement: Approve an order
 
-Each queue entry SHALL offer "Aprovar". Approving SHALL ask for confirmation in a compact "Aprovar pedido" dialog with the customer, code and seller, the order total, the excess and a warning that approving authorizes the order above the available credit. Confirming SHALL send the approval once and, like the seller's send, replace the queue with the ERP send screen: "Enviando ao ERP" while the request is open, then "Pedido registrado com sucesso" with the ERP order number for `SENT_TO_ERP`, "Envio recusado pelo ERP" saying the order went back to the seller as a draft for `DRAFT`, or "Resultado ainda não confirmado" saying the order was approved but the ERP did not receive it yet and finance can try again; when the answer's next action is `retry-send` or `reconcile`, the screen SHALL also offer "Tentar de novo". "Voltar à fila" SHALL return to the refreshed queue. A conflict SHALL keep the queue, say the order was already decided and refresh it.
+Each queue entry SHALL offer "Aprovar". Approving SHALL ask for confirmation in a compact "Aprovar pedido" dialog with the customer, code and seller, the order total, the excess and a warning that approving authorizes the order above the available credit. Confirming SHALL send the approval once and, like the seller's send, replace the queue with the ERP send screen: "Enviando ao ERP" while the request is open, then "Pedido registrado com sucesso" with the ERP order number for `SENT_TO_ERP`, "Envio recusado pelo ERP" saying the order went back to the seller as a draft for `DRAFT`, or "Resultado ainda não confirmado" saying the order was approved but the ERP did not receive it yet and finance can try again; when the answer's next action is `retry-send` or `reconcile`, the screen SHALL also offer "Tentar de novo". "Voltar à fila" SHALL return to the refreshed queue. A conflict SHALL keep the queue, say the order was already decided and refresh it. Because the server records the approval before it calls the ERP, an approval without an answer (timeout or network failure) or answered with a server failure SHALL say "Não foi possível confirmar a aprovação agora. A fila foi atualizada; confira o pedido antes de tentar de novo." and refresh the queue. Every decision, answered or not, SHALL also refresh the cached orders of My orders and the order detail, so they show the new status without waiting for the cache to expire.
 
 #### Scenario: The send is open
 
@@ -82,6 +82,16 @@ Each queue entry SHALL offer "Aprovar". Approving SHALL ask for confirmation in 
 - **WHEN** the API answers `409` with `order-not-awaiting-finance`
 - **THEN** the page says the order was already decided and refreshes the list
 
+#### Scenario: Approval without a confirmed answer
+
+- **WHEN** the approval request fails by network, timeout or a server failure
+- **THEN** the page says "Não foi possível confirmar a aprovação agora. A fila foi atualizada; confira o pedido antes de tentar de novo." and reads the queue again
+
+#### Scenario: The order detail after a decision
+
+- **WHEN** finance opened the order detail, approves the order in the queue and opens the detail again
+- **THEN** the detail is read again and shows the new status
+
 ### Requirement: Finance resends an approved order
 
 "Tentar de novo" on an approved entry, or on the send screen of an approval that did not reach the ERP, SHALL send the approval of that order again, once, without a confirmation dialog, and show the same ERP send screen with the answer. A conflict SHALL say the order changed, keep the queue and refresh it.
@@ -103,7 +113,7 @@ Each queue entry SHALL offer "Aprovar". Approving SHALL ask for confirmation in 
 
 ### Requirement: Reject an order with a reason
 
-Each queue entry SHALL offer "Recusar", which asks, in a "Recusar pedido" dialog of the same width with the same customer, total and excess, for a reason of 1 to 500 characters, telling that the seller can read it in My orders. The reject action MUST stay disabled while the reason is blank. While the request is open the dialog MUST NOT close, by its cancel action or by Escape. Rejecting SHALL send the trimmed reason once, even on a repeated confirmation, confirm the rejection saying that the seller (by name, or "O vendedor" when the order has no seller) will read the reason in My orders, and refresh the queue. A conflict SHALL say the order was already decided and refresh the queue.
+Each queue entry SHALL offer "Recusar", which asks, in a "Recusar pedido" dialog of the same width with the same customer, total and excess, for a reason of 1 to 500 characters, telling that the seller can read it in My orders. The reject action MUST stay disabled while the reason is blank. While the request is open the dialog MUST NOT close, by its cancel action or by Escape. Rejecting SHALL send the trimmed reason once, even on a repeated confirmation, confirm the rejection saying that the seller (by name, or "O vendedor" when the order has no seller) will read the reason in My orders, and refresh the queue. A conflict SHALL close the dialog, say the order was already decided and refresh the queue. Any other failure SHALL keep the dialog open with the typed reason, say in it that the decision could not be recorded, and accept another try.
 
 #### Scenario: Finance rejects with a reason
 
@@ -118,7 +128,12 @@ Each queue entry SHALL offer "Recusar", which asks, in a "Recusar pedido" dialog
 #### Scenario: Rejection of an order already decided
 
 - **WHEN** the API answers `409` with `order-not-awaiting-finance` to the rejection
-- **THEN** the page says the order was already decided and refreshes the list
+- **THEN** the dialog closes, the page says the order was already decided and refreshes the list
+
+#### Scenario: Rejection that fails
+
+- **WHEN** the API answers the rejection with `503`
+- **THEN** the dialog stays open with the reason, shows "Não foi possível registrar a decisão. Tente de novo." as an alert, and confirming again sends the rejection again
 
 #### Scenario: Blank reason
 

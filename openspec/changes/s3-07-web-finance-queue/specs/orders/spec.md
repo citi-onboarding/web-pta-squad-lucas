@@ -2,12 +2,22 @@
 
 ### Requirement: Forward a credit-blocked order to finance
 
-When the current draft revision was refused for insufficient credit, or no refusal applies and the synchronized credit of the saved draft is insufficient, the order builder SHALL offer "Encaminhar ao financeiro". The forward dialog, as wide as the decision dialogs of the finance queue, SHALL show the customer and code, the order total and the excess, taken from the refusal when there is one and from the saved draft otherwise, and warn that the order needs finance approval to reach the ERP. It SHALL ask for a justification of 1 to 500 characters, keep the forward action disabled while the justification is blank, send the draft revision and the trimmed justification once, even on a repeated confirmation, and then open the order detail. A refusal for an inactive customer MUST NOT offer the forward. When the ERP prices of the draft changed and wait for the seller's confirmation, the dialog SHALL list each changed item with its previous and new price and say that forwarding confirms the new prices, and the request SHALL carry that price confirmation. While the request is open the dialog MUST NOT close, by its cancel action or by Escape. The request SHALL wait as long as a send to the ERP, because the server may check the current credit in the ERP. An unavailable credit check SHALL ask to try again later. A changed draft (`order-draft-changed`) or new prices (`order-price-changed`) SHALL re-read the draft and say what to review before forwarding. A forward the server refuses (`order-not-forwardable`), or a request whose result is unknown (timeout or network failure), SHALL re-read the order: when it is no longer a draft the seller lands on the order detail, otherwise the builder says why it could not be forwarded and keeps the refreshed draft. A refused session SHALL follow the app's session handling.
+When the current draft revision was refused for insufficient credit, or no refusal applies and the synchronized credit of the saved draft is insufficient, the order builder SHALL offer "Encaminhar ao financeiro". The forward dialog, as wide as the decision dialogs of the finance queue, SHALL show the customer and code, the order total and the excess, taken from the refusal when there is one and from the saved draft otherwise, and warn that the order needs finance approval to reach the ERP. It SHALL ask for a justification of 1 to 500 characters, keep the forward action disabled while the justification is blank, send the draft revision and the trimmed justification once, even on a repeated confirmation, and then open the order detail. A seller or a manager MAY forward. A successful forward SHALL re-read the draft and its send, so the builder no longer offers the forward for that order. A refusal for an inactive customer MUST NOT offer the forward. When the ERP prices of the draft changed and wait for the seller's confirmation, the dialog SHALL list each changed item with its previous and new price and say that forwarding confirms the new prices, and the request SHALL carry that price confirmation. While the request is open the dialog MUST NOT close, by its cancel action or by Escape. The request SHALL wait as long as a send to the ERP, because the server may check the current credit in the ERP. An unavailable credit check SHALL ask to try again later. A changed draft (`order-draft-changed`) or new prices (`order-price-changed`) SHALL re-read the draft and say what to review before forwarding. A forward the server refuses (`order-not-forwardable`), or a request whose result is unknown (timeout or network failure), SHALL re-read the order: when it is no longer a draft the seller lands on the order detail, otherwise the builder says why it could not be forwarded and keeps the refreshed draft. A refused session SHALL follow the app's session handling.
 
 #### Scenario: Seller forwards the blocked order
 
 - **WHEN** the send of the current draft is refused for insufficient credit and the seller forwards it with "Cliente paga na sexta"
 - **THEN** the request carries the draft revision and that justification, and the seller lands on the order detail
+
+#### Scenario: Manager forwards the blocked order
+
+- **WHEN** a manager forwards the blocked draft with "Cliente paga na sexta"
+- **THEN** the request carries the draft revision and that justification, and the manager lands on the order detail
+
+#### Scenario: The draft is read again after the forward
+
+- **WHEN** the forward succeeds
+- **THEN** the draft and its send are read again before the order detail opens
 
 #### Scenario: The dialog shows what finance will judge
 

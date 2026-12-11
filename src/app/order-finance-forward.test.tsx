@@ -78,7 +78,7 @@ function expectJudgedAmounts(
 // The draft whose persisted send was refused, and the forward route.
 function handleBlockedDraft(
   creditDecision: CreditBlock = insufficient,
-  forwardAnswer?: () => Response | Promise<Response>,
+  forwardAnswer?: () => Response | undefined | Promise<Response>,
 ) {
   const forwards: unknown[] = [];
   server.use(
@@ -134,32 +134,92 @@ beforeEach(() => {
 });
 
 describe("forwarding a credit-blocked draft to finance", () => {
-  it("sends the revision and the trimmed justification, then opens the order", async () => {
-    const forwards = handleBlockedDraft();
+  it.each(["SELLER", "MANAGER"])(
+    "sends the revision and the trimmed justification as a %s, then opens the order",
+    async (role) => {
+      handleIdentity(() => HttpResponse.json(buildUser(role)));
+      const forwards = handleBlockedDraft();
+      server.use(...trackedOrdersApi({ details: [waitingDetail] }).handlers);
+      const router = renderAt(editorPath);
+      const user = userEvent.setup();
+
+      await user.click(
+        await screen.findByRole("button", { name: forwardName }),
+      );
+      const dialog = await screen.findByRole("dialog", { name: forwardName });
+      const send = within(dialog).getByRole("button", { name: forwardName });
+      expect(send).toBeDisabled();
+
+      await user.type(
+        within(dialog).getByLabelText(justificationLabel),
+        "  Cliente paga na sexta  ",
+      );
+      await user.click(send);
+
+      await waitFor(() =>
+        expect(router.state.location.pathname).toBe(
+          `/pedidos/${firstDraft.id}`,
+        ),
+      );
+      expect(forwards).toEqual([
+        {
+          draftRevision: loadedRevision,
+          justification: "Cliente paga na sexta",
+        },
+      ]);
+      expect(
+        (await screen.findAllByText("Aguardando financeiro")).length,
+      ).toBeGreaterThan(0);
+    },
+  );
+
+  it("reads the draft and its send again after the forward", async () => {
+    let forwarded = false;
+    handleBlockedDraft(insufficient, () => {
+      forwarded = true;
+      return undefined;
+    });
     server.use(...trackedOrdersApi({ details: [waitingDetail] }).handlers);
+    // Records each read; once forwarded, the order is no longer a draft.
+    const reads: string[] = [];
+    server.use(
+      http.get(draftUrl, () => {
+        reads.push("draft");
+        return forwarded
+          ? HttpResponse.json(problemBody("order-not-editable"), {
+              status: 409,
+              headers: { "Content-Type": "application/problem+json" },
+            })
+          : undefined;
+      }),
+      http.get(`${draftUrl}/send`, () => {
+        reads.push("send");
+        return forwarded
+          ? HttpResponse.json(
+              snapshot({ status: "AWAITING_FINANCE", draftRevision: null }),
+            )
+          : undefined;
+      }),
+    );
     const router = renderAt(editorPath);
     const user = userEvent.setup();
 
     await user.click(await screen.findByRole("button", { name: forwardName }));
     const dialog = await screen.findByRole("dialog", { name: forwardName });
-    const send = within(dialog).getByRole("button", { name: forwardName });
-    expect(send).toBeDisabled();
-
-    await user.type(
-      within(dialog).getByLabelText(justificationLabel),
-      "  Cliente paga na sexta  ",
-    );
-    await user.click(send);
+    await user.type(within(dialog).getByLabelText(justificationLabel), "Ok");
+    const draftsBefore = reads.filter((read) => read === "draft").length;
+    const sendsBefore = reads.filter((read) => read === "send").length;
+    await user.click(within(dialog).getByRole("button", { name: forwardName }));
 
     await waitFor(() =>
       expect(router.state.location.pathname).toBe(`/pedidos/${firstDraft.id}`),
     );
-    expect(forwards).toEqual([
-      { draftRevision: loadedRevision, justification: "Cliente paga na sexta" },
-    ]);
-    expect(
-      (await screen.findAllByText("Aguardando financeiro")).length,
-    ).toBeGreaterThan(0);
+    expect(reads.filter((read) => read === "draft").length).toBeGreaterThan(
+      draftsBefore,
+    );
+    expect(reads.filter((read) => read === "send").length).toBeGreaterThan(
+      sendsBefore,
+    );
   });
 
   it("sends once on a repeated confirmation", async () => {

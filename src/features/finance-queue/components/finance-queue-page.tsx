@@ -6,7 +6,11 @@ import type { ModalDialogControls } from "@/shared/components/modal-dialog";
 import type { ApiClient } from "@/shared/lib/api/create-client";
 import { ApiError } from "@/shared/lib/api/errors";
 
-import { decisionFailureText } from "../lib/finance-texts";
+import {
+  approvalFailureText,
+  decisionFailureText,
+  isAlreadyDecided,
+} from "../lib/finance-texts";
 import {
   useFinanceDecisions,
   useFinanceQueue,
@@ -55,17 +59,16 @@ export function FinanceQueuePage({
     }
   }, [unauthorized, onUnauthorized]);
 
-  const failed = (retried: boolean) => (error: Error) => {
-    setDecision(null);
+  const approvalFailed = (retried: boolean) => (error: Error) => {
     setSending(null);
-    setMessage({ tone: "error", text: decisionFailureText(error, retried) });
+    setMessage({ tone: "error", text: approvalFailureText(error, retried) });
   };
 
   // Finance already decided: the retry sends the approval again, no dialog.
   function onRetry(order: FinanceQueueEntry) {
     setMessage(null);
     setSending(order);
-    approve.mutate(order.id, { onError: failed(true) });
+    approve.mutate(order.id, { onError: approvalFailed(true) });
   }
 
   // The dialog fades out first; the send screen then follows the request.
@@ -76,14 +79,17 @@ export function FinanceQueuePage({
     close(() => {
       setDecision(null);
       setSending(order);
-      approve.mutate(order.id, { onError: failed(false) });
+      approve.mutate(order.id, { onError: approvalFailed(false) });
     });
   }
 
+  // Only a decision taken elsewhere closes the dialog on a failure; any other
+  // keeps it, with the reason, for another try.
   function onReject(
     order: FinanceQueueEntry,
     reason: string,
     close: ModalDialogControls["close"],
+    release: () => void,
   ) {
     reject.mutate(
       { orderId: order.id, reason },
@@ -96,10 +102,24 @@ export function FinanceQueuePage({
               text: `Pedido recusado. ${order.seller?.name ?? "O vendedor"} verá o motivo em Meus pedidos.`,
             });
           }),
-        onError: failed(false),
+        onError: (error) => {
+          if (!isAlreadyDecided(error)) {
+            release();
+            return;
+          }
+          close(() => {
+            setDecision(null);
+            setMessage({ tone: "error", text: decisionFailureText(error) });
+          });
+        },
       },
     );
   }
+
+  const rejectFailure =
+    reject.error && !isAlreadyDecided(reject.error)
+      ? decisionFailureText(reject.error)
+      : null;
 
   if (sending) {
     return (
@@ -200,8 +220,14 @@ export function FinanceQueuePage({
           decision={decision}
           key={`${decision.kind}:${decision.order.id}`}
           onApprove={(close) => onApprove(decision.order, close)}
-          onCancel={() => setDecision(null)}
-          onReject={(reason, close) => onReject(decision.order, reason, close)}
+          error={rejectFailure}
+          onCancel={() => {
+            setDecision(null);
+            reject.reset();
+          }}
+          onReject={(reason, close, release) =>
+            onReject(decision.order, reason, close, release)
+          }
           pending={pending}
         />
       ) : null}
