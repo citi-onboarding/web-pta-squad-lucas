@@ -51,7 +51,7 @@ Native `details` is chosen over a custom accordion: keyboard and screen reader b
 
 The table of the spec lives in `lib/load-labels.ts` as one plain record (corrections and problems share one map since their codes never collide); `labelFor(code)` returns the code when unknown. The back end keeps sending codes (back end design D5).
 
-### D6. Issue dialog
+### D6. Issue dialog (replaced by D19 in cycle 4)
 
 `ModalDialog` with the problem label as title. Body: file and "Linha N", the outcome tag, then "Linha original" as a `dl` of column and value ("—" for empty). States inside the dialog: loading status, `404` text, other failures with `RequestFailure` and its retry. `401` and `403` call `onUnauthorized`, as the report does (decided in the final review of 2026-12-10, under the user's authorization to decide by recommendation). `ModalDialog` already returns the focus to the opener. The column names and values sit side by side from the `sm` breakpoint and stacked below it, so a long column name never breaks inside a word.
 
@@ -84,7 +84,7 @@ Alternative rejected: keeping the cards and only shrinking them. The repetition 
 
 ### D13. Totals and share
 
-`lib/load-totals.ts` sums the five counts over the files. The corrected total is the sum of each file's `correctedCount`, never the sum of `correctionsByType`, because one row can carry several corrections (the back end counts a row once as corrected and once per distinct type; Pedidos has 777 corrected rows and 428 + 361 = 789 corrections). The share is `loaded / read`, formatted with `Intl.NumberFormat("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })` and `%`; with `read = 0` there is no share and the bar is empty. Pending counts above zero use the `warning` token (4.92:1 on white, 8.40:1 dark), not the amber brand color, which fails contrast as text; on the selected row, whose `highlight` background lowers `warning` to 4.24:1, the count is navy semibold; the amber stays in icons, the selection accent and the pending part of the bar.
+`lib/load-totals.ts` sums the five counts over the files. The corrected total is the sum of each file's `correctedCount`, never the sum of `correctionsByType`, because one row can carry several corrections (the back end counts a row once as corrected and once per distinct type; Pedidos has 777 corrected rows and 428 + 361 = 789 corrections). The share is `loaded / read`, formatted with `Intl.NumberFormat("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })` and `%`; with `read = 0` there is no share and the bar is empty. Pending counts above zero use the `warning` token (4.92:1 on white, 8.40:1 dark), not the amber brand color, which fails contrast as text; on the selected row the count kept `warning` once cycle 4 moved the selection to `surface-hover` (4.73:1; it was navy semibold on the `highlight` of cycle 3, 4.24:1); the amber stays in icons, the selection accent and the pending part of the bar.
 
 ### D14. Problem groups and records
 
@@ -94,7 +94,7 @@ Each group is a disclosure: a `button` with `aria-expanded` and `aria-controls`,
 
 The loading state keeps the status "Carregando a carga do histórico…" and shows skeletons in the shape of the page: the overview band with `MetricGroupSkeleton` of four items and a bar placeholder, and the files band with three row placeholders. The only motion is the selection background (150 ms), the chevron and the group opening (220 ms; closing is immediate because the records are unmounted), and the portal's `animate-results-in` fade (240 ms, opacity only) of the analysis content when the file changes; all are removed under `prefers-reduced-motion`. No layout shift: the panels keep their place when the selection changes.
 
-### D16. Colors of the request against the portal
+### D16. Colors of the request against the portal (replaced by D18 in cycle 4)
 
 The request asks for soft blue on hover and selection. The other clickable tables of the portal use the warm `surface-hover` on hover. This screen follows the request with the existing `highlight` token (`#eaeef9`, dark `#223250`), so no token is added; the choice is local to the feature and easy to revert. Discards use the neutral tag, pending the warning tag and "Vale o ERP" the info tag, as in cycle 1. Monospace is no longer used for file names.
 
@@ -102,9 +102,25 @@ The request asks for soft blue on hover and selection. The other clickable table
 
 The screen tests of cycle 1 that asserted the card layout (one region per file, metrics inside a card, problem groups as `details`) are rewritten for the new layout from the same scenarios; the schema, API, query, label, dialog and page tests keep their assertions. The test harness gets helpers for the overview, the files table, the analysis panel and the groups. `e2e/historical-load.spec.ts` follows the new layout (selection, group, "see all", dialog, keyboard path, axe in both themes at 1280 and 390 px).
 
-### D10. No ADR (also for cycle 3)
+### D18. Outcomes as text and the portal's hover (cycle 4)
 
-A local, reversible screen inside one feature, following the existing pattern. Reevaluated in `citi-close-change`.
+On 2026-12-10 the user asked to remove every outcome pill and to use the portal's hover color. The outcome is plain text, `shrink-0`, with no fill, border or rounding: "Pendente" in `warning` semibold (4.92:1 on white, 4.73:1 on `surface-hover`), "Descartada" in `slate-600` medium (7.58:1, remapped by the dark theme) and "Vale o ERP" in `brand-navy` semibold. One component renders it for the problem groups and the dialog. The user chose the warm `surface-hover` (`#fffaee`, dark `#2e3445`) for everything: hover on the file rows, the group buttons and the record rows; the selected file row (still announced with `aria-current` and marked by the amber inset); and the button of an open group, whose records stay on the card surface so their own hover shows. The `highlight` token is no longer used by the feature.
+
+### D19. Audit dialog and the shared `ModalDialog` (cycle 4)
+
+The finance queue (branch `S3-07-finance-queue`, `7e7c14d`, not yet in `develop`) gave `ModalDialog` the look the user asked for: a navy 25% backdrop with a 3 px blur, no border, `rounded-xl`, `shadow-2xl`, an entrance and an optional exit (`animateExit`, 90 ms) with fade and a short rise, a `wide` size (35rem) and `shortRise`. The user chose to copy that file unchanged, so the two branches carry the same hunks, and to add two opt-in props on top of it: `closeLabel` renders a discreet close button (an inline X, at least 36 px, white focus outline) at the end of the navy header, closing through the same exit as the footer; `fitViewport` caps the dialog at `100dvh - 2rem` as a flex column (only while open, so a closed dialog stays hidden) and lets the body scroll between the fixed header and footer. Other dialogs of the portal take the new backdrop and border, as they will when the finance queue merges; they do not set the new props.
+
+The audit dialog sets `animateExit`, `shortRise`, `size="wide"`, `fitViewport` and `closeLabel="Fechar detalhes"`, with the fixed title "Detalhes da ocorrência". Its body: the problem label as an `h3`; one line of text "file · Linha N · outcome"; the summary as a `dl` on `surface-table-head`, two columns, labels secondary and values navy semibold; "Dados da linha original" as a table (`th` "Campo de origem", "Valor"; each column name a row header in secondary text, each value navy; rows `py-1.5`, alternate rows on `surface-muted`, `break-words`); the audit note in secondary text. The summary fields are a fixed map from the three known file names to column names (`Nº Pedido` uses U+00BA, as in the spreadsheet header); values are never formatted. The row stays a table at every width, the name column 40% wide, since the prototype at 375 px kept the names on one or two lines.
+
+Merging risk: the finance queue's `ModalDialog` and this one differ only in the two props; the second branch to merge resolves a small conflict in that file.
+
+### D20. Tests of cycle 4
+
+`modal-dialog.test.tsx` takes the finance queue's tests of the copied behavior and adds the close button (named, closes through the exit, absent without `closeLabel`) and `fitViewport` (body scroll class only when set). `load-issue-dialog.test.tsx` is rewritten from the requirement "Problem detail with the original row and reason": fixed title, heading, metadata line, the three summaries, a missing or empty field, an unknown file, no outcome, the table and the note, and the close button returning the focus. `load-report-screen.test.tsx` asserts that outcomes have no pill (the exact text node, with no border or background class) where it checked tags. The colors are checked in the browser and by axe in `e2e/historical-load.spec.ts` (both themes, 1280 and 390 px), which also opens the dialog with "Fechar detalhes" and checks the viewport fit at a short height.
+
+### D10. No ADR (also for cycles 3 and 4)
+
+A local, reversible screen inside one feature, following the existing pattern. In cycle 4 the shared `ModalDialog` takes the finance queue's version plus two opt-in props: a visual, reversible change already made in another branch, not a new architectural decision. Reevaluated in `citi-close-change`.
 
 ## Risks / Trade-offs
 

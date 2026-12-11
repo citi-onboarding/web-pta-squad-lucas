@@ -114,7 +114,7 @@ The screen SHALL list the files of the run under "Arquivos de origem", in the or
 
 ### Requirement: Analysis of the selected file
 
-Below the files, the screen SHALL show the panel "Análise do arquivo · <source name>" with the original file name, the four numbers of the selected file ("Lidas", "Carregadas", "Descartadas", "Pendentes"), then "Correções por tipo" and, below it, "Problemas por tipo". "Correções por tipo" SHALL say how many loaded rows carry a correction ("N linhas com correção", "1 linha com correção", "Nenhuma linha com correção") and list one line per correction type with its Portuguese label and count, in the order received, or "Nenhuma correção" when there is none. "Problemas por tipo" SHALL list one group per problem type and outcome, in the order received, each with its Portuguese label, an outcome tag ("Pendente", "Descartada" or "Vale o ERP") and its count, or "Nenhum problema registrado" when there is none. A group SHALL open and close on demand and list its records as a table of "Linha de origem" and "Identificador" (the key, "—" when there is none), in the order received, showing at most the first five, with "N de M registros"; when there are more than five, "Ver todos os registros" SHALL show every record and "Mostrar menos" SHALL go back to five. Each record SHALL be chosen as "Linha N" followed by its key when present. Choosing another file SHALL close the groups of the previous one. A code without a known label SHALL be shown as the code itself, and an empty outcome SHALL show no tag. The labels SHALL be:
+Below the files, the screen SHALL show the panel "Análise do arquivo · <source name>" with the original file name, the four numbers of the selected file ("Lidas", "Carregadas", "Descartadas", "Pendentes"), then "Correções por tipo" and, below it, "Problemas por tipo". "Correções por tipo" SHALL say how many loaded rows carry a correction ("N linhas com correção", "1 linha com correção", "Nenhuma linha com correção") and list one line per correction type with its Portuguese label and count, in the order received, or "Nenhuma correção" when there is none. "Problemas por tipo" SHALL list one group per problem type and outcome, in the order received, each with its Portuguese label, its outcome ("Pendente", "Descartada" or "Vale o ERP") and its count, or "Nenhum problema registrado" when there is none. A group SHALL open and close on demand and list its records as a table of "Linha de origem" and "Identificador" (the key, "—" when there is none), in the order received, showing at most the first five, with "N de M registros"; when there are more than five, "Ver todos os registros" SHALL show every record and "Mostrar menos" SHALL go back to five. Each record SHALL be chosen as "Linha N" followed by its key when present. Choosing another file SHALL close the groups of the previous one. Wherever an outcome is shown, on the page or in the problem detail, it SHALL be plain text with no fill, border or rounded shape around it: "Pendente" in dark amber, "Descartada" in slate gray and "Vale o ERP" in the institutional navy, the word always carrying the meaning. A code without a known label SHALL be shown as the code itself, and an empty outcome SHALL show no outcome. The labels SHALL be:
 
 | Code                                  | Label                                   |
 | ------------------------------------- | --------------------------------------- |
@@ -167,7 +167,7 @@ Below the files, the screen SHALL show the panel "Análise do arquivo · <source
 
 - **GIVEN** `titulos.csv` has a group `missing_customer_id` `PENDING` with 36 problems and a group `discarded_duplicate_after_cleaning` `DISCARDED` with 37
 - **WHEN** its analysis is shown
-- **THEN** "Problemas por tipo" lists "Título sem cliente" with "Pendente" and 36, and "Linha repetida" with "Descartada" and 37
+- **THEN** "Problemas por tipo" lists "Título sem cliente" with "Pendente" and 36, and "Linha repetida" with "Descartada" and 37, each outcome as plain text with no pill around it
 
 #### Scenario: ERP divergence
 
@@ -218,19 +218,61 @@ Below the files, the screen SHALL show the panel "Análise do arquivo · <source
 
 ### Requirement: Problem detail with the original row and reason
 
-Choosing a problem SHALL request `GET api/v1/historical-load/issues/{id}` and show, in a dialog titled with the problem's label, the file, "Linha N", the reason (the label and the outcome tag) and "Linha original" as a list of every column name with its value, in the order received, an empty value shown as "—". When the problem has no original row, the dialog SHALL say "Linha original não registrada nesta carga." A `404` SHALL say "Esta pendência não existe mais. Atualize a página." A `401` SHALL make the app check the session again, and a `403` SHALL say "Você não tem acesso a esta página" with no retry and also make the app check the session again. Any other failure SHALL say "Não foi possível abrir a pendência." with a "Tentar novamente" button. Closing the dialog SHALL return the focus to the chosen problem.
+Choosing a problem SHALL request `GET api/v1/historical-load/issues/{id}` and show a dialog titled "Detalhes da ocorrência", with a close button named "Fechar detalhes" at the end of its header and a "Fechar" button at its foot. The dialog SHALL start with the problem's label as its main heading, followed by one line of text with the file, "Linha N" and, when there is one, the outcome, separated by " · " (for example "titulos.csv · Linha 415 · Pendente"), with no pill.
+
+When the original row is known, the dialog SHALL then show a summary of the fields worth reading first, taken from the row by the exact column name, with the value as received:
+
+| File                                 | Summary field (column)                                        |
+| ------------------------------------ | ------------------------------------------------------------- |
+| `Clientes - Comercial.xlsx`          | "Razão social" (`Razão Social`), "Código do cliente" (`Cód.`) |
+| `Pedidos 2025-2026 - Comercial.xlsx` | "Número do pedido" (`Nº Pedido`), "Produto" (`Produto`)       |
+| `titulos.csv`                        | "Título" (`id_titulo`), "Valor original" (`valor`)            |
+
+A field whose column is missing or empty SHALL be left out, and when no field remains, or the file is not one of these, no summary SHALL be shown. Below it, "Dados da linha original" SHALL list every column of the row in the order received as a table of "Campo de origem" and "Valor", each name and value exactly as received, an empty value shown as "—", followed by the note "Valores originais do arquivo de origem, preservados para auditoria." When the problem has no original row, the dialog SHALL say "Linha original não registrada nesta carga." and show neither summary nor table.
+
+The dialog SHALL keep within the screen height, scrolling its content while its header and foot stay visible. A `404` SHALL say "Esta pendência não existe mais. Atualize a página." A `401` SHALL make the app check the session again, and a `403` SHALL say "Você não tem acesso a esta página" with no retry and also make the app check the session again. Any other failure SHALL say "Não foi possível abrir a pendência." with a "Tentar novamente" button. Closing the dialog, by either button or by Escape, SHALL return the focus to the chosen problem.
 
 #### Scenario: Detail shows the row and the reason
 
-- **GIVEN** the problem of row 415 of `titulos.csv` is `missing_customer_id`, pending, with the row `id_titulo` 894362, `id_cliente` empty and `num_pedido` 40718
+- **GIVEN** the problem of row 415 of `titulos.csv` is `missing_customer_id`, pending, with the row `id_titulo` 894362, `id_cliente` empty, `num_pedido` 40718 and `valor` 7017,28
 - **WHEN** the administrator chooses it
-- **THEN** the dialog shows "Título sem cliente", "Pendente", `titulos.csv`, "Linha 415" and, under "Linha original", `id_titulo` 894362, `id_cliente` —, `num_pedido` 40718
+- **THEN** the dialog is titled "Detalhes da ocorrência", its main heading is "Título sem cliente", the line below says "titulos.csv · Linha 415 · Pendente", the summary shows "Título" 894362 and "Valor original" 7017,28, and "Dados da linha original" lists `id_titulo` 894362, `id_cliente` —, `num_pedido` 40718 and `valor` 7017,28 in that order, followed by "Valores originais do arquivo de origem, preservados para auditoria."
+
+#### Scenario: Summary of an order row
+
+- **GIVEN** a problem of `Pedidos 2025-2026 - Comercial.xlsx`, discarded, whose row has `Nº Pedido` 41241 and `Produto` P00052
+- **WHEN** the administrator chooses it
+- **THEN** the line says "Pedidos 2025-2026 - Comercial.xlsx · Linha N · Descartada" and the summary shows "Número do pedido" 41241 and "Produto" P00052
+
+#### Scenario: Summary of a customer row
+
+- **GIVEN** a problem of `Clientes - Comercial.xlsx` whose row has `Cód.` C0098 and `Razão Social` Construtora Floresta ME
+- **WHEN** the administrator chooses it
+- **THEN** the summary shows "Razão social" Construtora Floresta ME and "Código do cliente" C0098
+
+#### Scenario: Summary leaves out what the row does not have
+
+- **GIVEN** a problem of `titulos.csv` whose row has `id_titulo` 894362 and an empty `valor`
+- **WHEN** the administrator chooses it
+- **THEN** the summary shows "Título" 894362 and no "Valor original"
+
+#### Scenario: No summary for an unknown file
+
+- **GIVEN** a problem of `novos-clientes.csv` with a row
+- **WHEN** the administrator chooses it
+- **THEN** no summary is shown and "Dados da linha original" lists the row
+
+#### Scenario: Problem without outcome
+
+- **GIVEN** a problem of row 12 of `titulos.csv` with no outcome
+- **WHEN** the administrator chooses it
+- **THEN** the line says "titulos.csv · Linha 12" and nothing after it
 
 #### Scenario: Problem without original row
 
 - **GIVEN** the detail returns an empty row
 - **WHEN** the administrator chooses the problem
-- **THEN** the dialog says "Linha original não registrada nesta carga."
+- **THEN** the dialog says "Linha original não registrada nesta carga." and shows no summary and no "Dados da linha original"
 
 #### Scenario: Problem no longer exists
 
@@ -252,8 +294,14 @@ Choosing a problem SHALL request `GET api/v1/historical-load/issues/{id}` and sh
 
 #### Scenario: Focus returns
 
-- **WHEN** the administrator closes the dialog
+- **WHEN** the administrator closes the dialog with "Fechar", with "Fechar detalhes" or with Escape
 - **THEN** the focus is on the problem they had chosen
+
+#### Scenario: Long row on a short screen
+
+- **GIVEN** a row with eleven columns and a screen 600 px high
+- **WHEN** the dialog is open
+- **THEN** the dialog fits the screen, its content scrolls, and the title and "Fechar" stay visible
 
 ### Requirement: Report states
 

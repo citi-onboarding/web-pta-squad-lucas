@@ -7,8 +7,8 @@ The historical load (S1-07) cleans the old spreadsheets and records every pendin
 - Replace the placeholder of `/carga` ("Carga do histórico", `ADMIN` only) with the report screen. The menu entry, its position and the no-access page for other roles do not change.
 - Request `GET api/v1/historical-load/report` once when the screen opens, with the session cookie only.
 - Show the latest run's recording time, an overview of the whole run (totals, a distribution bar of loaded, discarded and pending rows, the loaded share and the rows loaded with a correction), a table of the source files where one file is selected at a time, and the analysis of the selected file (its four numbers, corrections by type and, below them, problems by type).
-- List the problems by type (pending rows, discards and ERP divergences), each with its count and a Portuguese label, opening to a table of their records, five at first and all on demand; an unknown code is shown as the code itself. (The first two cycles showed one card per spreadsheet; the user asked on 2026-12-10 for the audit layout of cycle 3.)
-- Open a problem to see its row number, its reason and the original spreadsheet row (column and value), fetched from `GET api/v1/historical-load/issues/{id}`.
+- List the problems by type (pending rows, discards and ERP divergences), each with its count and a Portuguese label, opening to a table of their records, five at first and all on demand; an unknown code is shown as the code itself. (The first two cycles showed one card per spreadsheet; the user asked on 2026-12-10 for the audit layout of cycle 3.) Outcomes are plain text, never pills (cycle 4).
+- Open a problem in the dialog "Detalhes da ocorrência" to see its reason, file, row number and outcome, a summary of the main fields of known files, and the original spreadsheet row as a table of source field and value, unchanged, fetched from `GET api/v1/historical-load/issues/{id}`. The dialog takes the portal's newer look (blurred, lighter backdrop, no border) from the finance queue's shared dialog (cycle 4).
 - Handle loading, failure with retry, no run recorded yet, `401`, `403`, `404` of a problem, and a response outside the contract.
 
 ### In scope
@@ -23,7 +23,7 @@ The historical load (S1-07) cleans the old spreadsheets and records every pendin
 - History of earlier runs, comparing runs, filters, search, sorting, pagination or export.
 - Resolving, editing or hiding a problem.
 - Automatic refresh.
-- Any change to the menu, other screens, or the no-access page.
+- Any change to the menu, other screens, or the no-access page, except that every dialog of the portal takes the backdrop and borderless look of the finance queue's shared dialog (design D19).
 
 ## Capabilities
 
