@@ -49,6 +49,9 @@ export type TrackedDetail = TrackedSummary & {
     subtotalCents: number;
   }[];
   history: HistoryEntry[];
+  // Absent before the finance approval (S3-07) existed.
+  justification?: string | null;
+  rejectionReason?: string | null;
 };
 
 export const mercadoSol: TrackedCustomer = {
