@@ -116,19 +116,18 @@ describe("Latest run and load overview", () => {
     }
   });
 
-  it.each([
-    ["UTC", "Última carga: 09/12/2026 às 21:05"],
-    ["Asia/Tokyo", "Última carga: 10/12/2026 às 06:05"],
-  ])(
-    "Recording time: in the viewer's time zone %s, not a fixed one",
-    async (timeZone, expected) => {
+  it.each(["UTC", "Asia/Tokyo"])(
+    "Recording time: in America/Recife whatever the viewer's time zone (%s)",
+    async (timeZone) => {
       const original = process.env.TZ;
       process.env.TZ = timeZone;
 
       try {
         await renderLoaded(makeReport());
 
-        expect(screen.getByText(expected)).toBeInTheDocument();
+        expect(
+          screen.getByText("Última carga: 09/12/2026 às 18:05"),
+        ).toBeInTheDocument();
       } finally {
         if (original === undefined) delete process.env.TZ;
         else process.env.TZ = original;

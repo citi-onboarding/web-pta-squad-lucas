@@ -1,7 +1,8 @@
-// "DD/MM/AAAA às HH:mm" in the viewer's time zone. The formatter is made on
-// each call so that it reads the current time zone.
+// "DD/MM/AAAA às HH:mm" in America/Recife, like every other date of the portal,
+// whatever the viewer's time zone.
 export function formatRunTime(timestamp: number) {
   const parts = new Intl.DateTimeFormat("pt-BR", {
+    timeZone: "America/Recife",
     day: "2-digit",
     month: "2-digit",
     year: "numeric",

@@ -50,7 +50,7 @@ When the screen opens, the web app SHALL request `GET api/v1/historical-load/rep
 
 ### Requirement: Latest run and load overview
 
-Below the heading, the screen SHALL say "Última carga: DD/MM/AAAA às HH:mm" from the run's recording time in the viewer's time zone. It SHALL then show the panel "Visão geral da carga", stating how many files were processed ("1 arquivo processado", "N arquivos processados"), with four totals over every file of the run: "Linhas lidas", "Linhas carregadas", "Linhas descartadas" and "Linhas pendentes", written with `.` between thousands. Under the totals it SHALL show a bar split in loaded, discarded and pending rows, each part proportional to its real count, the share of loaded rows over read rows as "N,NN% das linhas carregadas" with two decimals, and the total of loaded rows with at least one correction as "N linhas carregadas com correção" ("1 linha carregada com correção", "Nenhuma linha carregada com correção"). That total SHALL be the sum of each file's corrected rows, never the sum of the corrections by type, since one row can carry several corrections. When no row was read, the share SHALL NOT be shown and the bar SHALL be empty. At the end of the page the screen SHALL say "Reprocessar os mesmos arquivos não duplica os registros."
+Below the heading, the screen SHALL say "Última carga: DD/MM/AAAA às HH:mm" from the run's recording time in America/Recife, whatever the viewer's time zone. It SHALL then show the panel "Visão geral da carga", stating how many files were processed ("1 arquivo processado", "N arquivos processados"), with four totals over every file of the run: "Linhas lidas", "Linhas carregadas", "Linhas descartadas" and "Linhas pendentes", written with `.` between thousands. Under the totals it SHALL show a bar split in loaded, discarded and pending rows, each part proportional to its real count, the share of loaded rows over read rows as "N,NN% das linhas carregadas" with two decimals, and the total of loaded rows with at least one correction as "N linhas carregadas com correção" ("1 linha carregada com correção", "Nenhuma linha carregada com correção"). That total SHALL be the sum of each file's corrected rows, never the sum of the corrections by type, since one row can carry several corrections. When no row was read, the share SHALL NOT be shown and the bar SHALL be empty. At the end of the page the screen SHALL say "Reprocessar os mesmos arquivos não duplica os registros."
 
 #### Scenario: Totals of the run
 
@@ -78,7 +78,7 @@ Below the heading, the screen SHALL say "Última carga: DD/MM/AAAA às HH:mm" fr
 
 #### Scenario: Recording time
 
-- **GIVEN** the run was recorded at `2026-12-09T21:05:00.000Z` and the viewer is in `America/Recife`
+- **GIVEN** the run was recorded at `2026-12-09T21:05:00.000Z` and the viewer is in any time zone
 - **WHEN** the screen is shown
 - **THEN** it says "Última carga: 09/12/2026 às 18:05"
 
