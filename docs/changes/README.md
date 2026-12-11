@@ -30,6 +30,7 @@ to date as the change evolves.
 
 | Change ID                                                               | Title                                                                             | Status      | Related ADRs                 |
 | ----------------------------------------------------------------------- | --------------------------------------------------------------------------------- | ----------- | ---------------------------- |
+| [s3-08-orders-for-all-sellers](s3-08-orders-for-all-sellers.md)         | Orders list for manager and finance with seller column and filter                 | in-progress | —                            |
 | [s3-11-monthly-revenue](s3-11-monthly-revenue.md)                       | Monthly commercial revenue evolution tab with seller and category breakdowns      | in-progress | —                            |
 | [s3-09-web-customer-refresh](s3-09-web-customer-refresh.md)             | Refresh a customer card from the ERP and show when it was last read               | in-progress | —                            |
 | [redesign-triage-order-proposal](redesign-triage-order-proposal.md)     | Order draft of the triage in the look of the contract proposal                    | in-progress | —                            |

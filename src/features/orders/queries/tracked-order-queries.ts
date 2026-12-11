@@ -31,6 +31,7 @@ export function trackedOrdersQueryOptions(
       ...trackingKey(actor),
       "list",
       filters.customerId ?? null,
+      filters.sellerId ?? null,
       filters.status ?? null,
     ],
     queryFn: ({ pageParam }) =>
@@ -66,4 +67,20 @@ export function loadedCustomers(
     })
     .flatMap(([, data]) => data?.pages ?? [])
     .flatMap((page) => page.orders.map((order) => order.customer));
+}
+
+// The sellers of every order the actor has loaded, with repetitions.
+export function loadedSellers(queryClient: QueryClient, actor: TrackingActor) {
+  return queryClient
+    .getQueriesData<InfiniteData<TrackedOrderList>>({
+      queryKey: [...trackingKey(actor), "list"],
+    })
+    .flatMap(([, data]) => data?.pages ?? [])
+    .flatMap((page) =>
+      page.orders
+        .map((order) => order.seller)
+        .filter((seller): seller is NonNullable<typeof seller> =>
+          Boolean(seller),
+        ),
+    );
 }
