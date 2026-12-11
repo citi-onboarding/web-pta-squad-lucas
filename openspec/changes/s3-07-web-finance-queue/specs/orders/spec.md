@@ -77,3 +77,22 @@ The order detail SHALL show the justification sent to finance and, for a rejecte
 
 - **WHEN** the seller opens an order approved and sent to the ERP
 - **THEN** the history shows "Aprovado pelo financeiro" followed by the send steps and the status "Enviado ao ERP"
+
+### Requirement: Finance resends an approved order
+
+When the send status says the order is approved by finance and its send stopped (next action `retry-send` or `reconcile`), the seller's send screen MUST NOT offer "Tentar de novo" and SHALL say "Pedido aprovado pelo financeiro. O financeiro vai tentar o envio de novo." A send status without that indication SHALL be read as not approved. When a seller's retry from an outdated screen answers `409` with `order-finance-resend`, the screen SHALL read the send status again and show the same message.
+
+#### Scenario: Approved order with a send error
+
+- **WHEN** the seller opens an order in `SEND_ERROR` whose send status says it is approved by finance
+- **THEN** the screen shows the send error with "Pedido aprovado pelo financeiro. O financeiro vai tentar o envio de novo." and no "Tentar de novo"
+
+#### Scenario: Retry from an outdated screen
+
+- **WHEN** the seller clicks "Tentar de novo" and the API answers `409` with `order-finance-resend`
+- **THEN** the screen reads the send status again and shows that finance resends the order
+
+#### Scenario: Order sent by the seller
+
+- **WHEN** the seller opens an order in `SEND_ERROR` that finance did not approve
+- **THEN** the screen keeps offering "Tentar de novo"

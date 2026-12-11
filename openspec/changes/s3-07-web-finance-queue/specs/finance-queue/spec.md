@@ -6,7 +6,7 @@ Gives finance one page to review the orders that exceed the customer's credit an
 
 ### Requirement: List the orders waiting for finance
 
-The finance queue page SHALL be an analysis workspace: the queue of waiting orders beside the detail of the selected one, stacked with the queue first on narrow screens. The queue SHALL list every order the API returns, in the returned order, each with the customer name and ERP code, the seller name (or "Sem vendedor"), the order total, the excess and when it was forwarded (date and time in Recife). The first order SHALL be selected at the start, and again whenever the selected one leaves the queue. The detail SHALL show the customer name and code, the seller, who forwarded it and when, the order total, the available limit, the excess, a bar with the part of the order within the limit and the part above it (only when both amounts are known), and the seller's justification. An empty queue SHALL show "Nenhum pedido aguardando o financeiro". A failure SHALL show a retry action, and a refused session SHALL follow the app's session handling. A forward date that is not a valid date and time with offset SHALL be treated as an invalid answer, like any other contract failure.
+The finance queue page SHALL be an analysis workspace: the queue of waiting orders beside the detail of the selected one, stacked with the queue first on narrow screens. The queue SHALL list every order the API returns, in the returned order, each with the customer name and ERP code, the seller name (or "Sem vendedor"), the order total, the excess and when it was forwarded (date and time in Recife). The first order SHALL be selected at the start, and again whenever the selected one leaves the queue. The detail SHALL show the customer name and code, the seller, who forwarded it and when, the order total, the available limit, the excess, a bar with the part of the order within the limit and the part above it (only when both amounts are known), and the seller's justification. An empty queue SHALL show "Nenhum pedido aguardando o financeiro". A failure SHALL show a retry action, and a refused session SHALL follow the app's session handling. A forward date that is not a valid date and time with offset SHALL be treated as an invalid answer, like any other contract failure. The queue also lists the orders finance approved that did not reach the ERP: such an entry SHALL show the label "Erro de envio", or "Enviando ao ERP" while the API reports a send in progress, and its detail SHALL say that the order was approved and is not yet in the ERP instead of offering "Aprovar" and "Recusar". An entry without a status SHALL be read as waiting for a decision.
 
 #### Scenario: Finance opens the queue
 
@@ -22,6 +22,16 @@ The finance queue page SHALL be an analysis workspace: the queue of waiting orde
 
 - **WHEN** finance rejects the selected order
 - **THEN** the detail shows the next waiting order
+
+#### Scenario: Approved order with a send error in the queue
+
+- **WHEN** the queue returns an order in `SEND_ERROR` with the next action `retry-send`
+- **THEN** the entry shows "Erro de envio", and its detail offers "Tentar de novo" and neither "Aprovar" nor "Recusar"
+
+#### Scenario: Approved order still being sent
+
+- **WHEN** the queue returns an approved order with the next action `wait`
+- **THEN** the entry shows "Enviando ao ERP" and its detail offers no action
 
 #### Scenario: Nothing waits
 
@@ -40,7 +50,7 @@ The finance queue page SHALL be an analysis workspace: the queue of waiting orde
 
 ### Requirement: Approve an order
 
-Each queue entry SHALL offer "Aprovar". Approving SHALL ask for confirmation in a compact "Aprovar pedido" dialog with the customer, code and seller, the order total, the excess and a warning that approving authorizes the order above the available credit. Confirming SHALL send the approval once and, like the seller's send, replace the queue with the ERP send screen: "Enviando ao ERP" while the request is open, then "Pedido registrado com sucesso" with the ERP order number for `SENT_TO_ERP`, "Envio recusado pelo ERP" saying the order went back to the seller as a draft for `DRAFT`, or "Resultado ainda não confirmado" saying the order was approved but the ERP did not receive it yet, so the seller follows up in My orders. "Voltar à fila" SHALL return to the refreshed queue. A conflict SHALL keep the queue, say the order was already decided and refresh it.
+Each queue entry SHALL offer "Aprovar". Approving SHALL ask for confirmation in a compact "Aprovar pedido" dialog with the customer, code and seller, the order total, the excess and a warning that approving authorizes the order above the available credit. Confirming SHALL send the approval once and, like the seller's send, replace the queue with the ERP send screen: "Enviando ao ERP" while the request is open, then "Pedido registrado com sucesso" with the ERP order number for `SENT_TO_ERP`, "Envio recusado pelo ERP" saying the order went back to the seller as a draft for `DRAFT`, or "Resultado ainda não confirmado" saying the order was approved but the ERP did not receive it yet and finance can try again; when the answer's next action is `retry-send` or `reconcile`, the screen SHALL also offer "Tentar de novo". "Voltar à fila" SHALL return to the refreshed queue. A conflict SHALL keep the queue, say the order was already decided and refresh it.
 
 #### Scenario: The send is open
 
@@ -65,12 +75,31 @@ Each queue entry SHALL offer "Aprovar". Approving SHALL ask for confirmation in 
 #### Scenario: Approval that did not reach the ERP
 
 - **WHEN** the API answers `SEND_ERROR`
-- **THEN** the send screen says the order was approved but the ERP did not receive it yet
+- **THEN** the send screen says the order was approved but the ERP did not receive it yet, does not send finance to the seller, and offers "Tentar de novo"
 
 #### Scenario: Order already decided
 
 - **WHEN** the API answers `409` with `order-not-awaiting-finance`
 - **THEN** the page says the order was already decided and refreshes the list
+
+### Requirement: Finance resends an approved order
+
+"Tentar de novo" on an approved entry, or on the send screen of an approval that did not reach the ERP, SHALL send the approval of that order again, once, without a confirmation dialog, and show the same ERP send screen with the answer. A conflict SHALL say the order changed, keep the queue and refresh it.
+
+#### Scenario: Finance retries the send
+
+- **WHEN** finance clicks "Tentar de novo" on an approved order in `SEND_ERROR` and the API answers `SENT_TO_ERP` with number 70002
+- **THEN** a single approval request is sent and the send screen shows "Pedido registrado com sucesso" with number 70002
+
+#### Scenario: Retry from the send screen
+
+- **WHEN** the approval answered `SEND_ERROR` with the next action `retry-send` and finance clicks "Tentar de novo" on the send screen
+- **THEN** the approval is sent again and the screen shows "Enviando ao ERP" until the answer
+
+#### Scenario: The order changed before the retry
+
+- **WHEN** the retry answers `409` with `order-not-awaiting-finance`
+- **THEN** the page keeps the queue, says the order changed, and refreshes the list
 
 ### Requirement: Reject an order with a reason
 

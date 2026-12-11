@@ -40,3 +40,11 @@
 - [x] 7.3 Red: rejection dialog locked while pending, rejection message with the seller name and "O vendedor", 409 on rejection, `DRAFT` approval result, approval confirmed twice, 401 on the queue, invalid `forwardedAt`
 - [x] 7.4 Green: implement the fixes
 - [x] 7.5 Refactor if needed; e2e of the builder and the queue with axe; run the gates and update the change document
+
+## 8. Only finance resends an approved order (Lucas, 11/12)
+
+- [x] 8.1 Update the specs and design (D7)
+- [ ] 8.2 Red: queue tests for approved entries ("Erro de envio", "Enviando ao ERP", "Tentar de novo" instead of the decisions, missing status read as waiting), the retry (single request, send screen, `409`), the send screen retry and its new text
+- [ ] 8.3 Red: seller send screen tests for an approved order (message, no retry, `409 order-finance-resend` re-read) and for an unapproved one (retry kept)
+- [ ] 8.4 Green: queue entry and send result schemas, queue labels and retry, send screen retry and text, seller message
+- [ ] 8.5 Refactor if needed; e2e of the queue retry with axe; run the gates and update the change document
