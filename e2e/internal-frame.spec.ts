@@ -8,6 +8,7 @@ import {
 } from "../src/features/orders/__tests__/tracked-order-fixtures";
 import { contracts } from "../src/features/contracts/__tests__/fixtures";
 import { weeklyRevenue } from "../src/features/dashboard/__tests__/fixtures";
+import { makeReport } from "../src/features/historical-load/__tests__/fixtures";
 
 test.describe.configure({ mode: "parallel" });
 
@@ -99,6 +100,10 @@ async function mockApi(page: Page, role: string) {
       });
     } else if (pathname.endsWith(`/orders/mine/${sentOrder.id}`)) {
       await route.fulfill({ headers, json: sentDetail });
+    } else if (pathname.endsWith("/historical-load/report")) {
+      // Design D8 of change s3-10-web-history-load-report: /carga is a page
+      // with a report now, not a placeholder.
+      await route.fulfill({ headers, json: makeReport() });
     } else {
       await route.fulfill({ headers, json: [] });
     }

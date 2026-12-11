@@ -1,6 +1,7 @@
 import { LineIcon } from "./line-icon";
 import type { LineIconName } from "./line-icon";
 import {
+  gridLayouts,
   twoItemCell,
   twoItemCells,
   twoItemGroup,
@@ -15,11 +16,6 @@ export type Metric = {
   detail?: string;
   // Colors the detail line, which always carries the meaning in words too.
   detailTone?: "positive" | "negative";
-};
-
-const layouts = {
-  3: "sm:grid-cols-3 sm:divide-x",
-  4: "sm:grid-cols-2 lg:grid-cols-4 lg:divide-x",
 };
 
 function detailClassName(tone: Metric["detailTone"]) {
@@ -74,7 +70,7 @@ export function MetricGroup({
     return <TwoItemMetricGroup className={className} metrics={metrics} />;
   }
 
-  const layout = layouts[metrics.length === 4 ? 4 : 3];
+  const layout = gridLayouts[metrics.length === 4 ? 4 : 3];
 
   return (
     <dl

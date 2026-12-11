@@ -2,6 +2,7 @@ import { screen, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 
+import { emptyReport } from "@/features/historical-load/__tests__/fixtures";
 import { server } from "@/shared/testing/msw/server";
 import { apiUrl } from "@/shared/testing/test-api-client";
 
@@ -15,7 +16,6 @@ import {
 } from "./testing/router-harness";
 
 const underConstruction = "Em construção";
-const explanation = "Esta tela ainda não faz parte da entrega atual.";
 const erpStatus =
   /^(ERP sincronizado em|Sincronizado com o ERP em) 27\/11\/2026 14:05$/;
 
@@ -74,6 +74,11 @@ describe("internal page frame", () => {
     "frames a $role page with the brand, current entry, name and role",
     async ({ role, path, current, title }) => {
       signInAs(role);
+      server.use(
+        http.get(apiUrl("api/v1/historical-load/report"), () =>
+          HttpResponse.json(emptyReport),
+        ),
+      );
       renderAt(path);
 
       const nav = await menu();
@@ -121,21 +126,6 @@ describe("internal page frame", () => {
     expect(screen.getByText("Test User")).toBeInTheDocument();
   });
 
-  it.each([{ role: "ADMIN", path: "/carga", title: "Carga do histórico" }])(
-    "shows $path under construction, under the ERP status",
-    async ({ role, path, title }) => {
-      signInAs(role);
-      renderAt(path);
-
-      expect(
-        await screen.findByRole("heading", { name: title }),
-      ).toBeInTheDocument();
-      expect(screen.getByText(underConstruction)).toBeInTheDocument();
-      expect(screen.getByText(explanation)).toBeInTheDocument();
-      await expectStatusInHeader();
-    },
-  );
-
   it("shows the customer search on /clientes, under the ERP status", async () => {
     signInAs("SELLER");
     renderAt("/clientes");
@@ -148,6 +138,17 @@ describe("internal page frame", () => {
     expect(screen.queryByText(underConstruction)).not.toBeInTheDocument();
     await expectStatusInHeader();
   });
+
+  // An empty answer each feature reads as valid.
+  const emptyResponses: Record<string, unknown> = {
+    "api/v1/churn-risk": {
+      items: [],
+      sellers: [],
+      segments: [],
+      calculatedAt: null,
+    },
+    "api/v1/historical-load/report": { run: null, files: [] },
+  };
 
   // Regression coverage: the features keep working inside the frame.
   it.each([
@@ -175,6 +176,18 @@ describe("internal page frame", () => {
       heading: "Sincronização com o ERP",
       endpoint: "api/v1/sync/runs",
     },
+    {
+      role: "FINANCE",
+      path: "/financeiro/fila",
+      heading: "Fila do financeiro",
+      endpoint: "api/v1/orders/finance-queue",
+    },
+    {
+      role: "ADMIN",
+      path: "/carga",
+      heading: "Carga do histórico",
+      endpoint: "api/v1/historical-load/report",
+    },
   ])(
     "keeps the feature of $path in the real portal",
     async ({ role, path, heading, endpoint }) => {
@@ -185,11 +198,7 @@ describe("internal page frame", () => {
         http.get(apiUrl(endpoint), ({ request }) => {
           requests.push(request.clone());
 
-          return HttpResponse.json(
-            endpoint === "api/v1/churn-risk"
-              ? { items: [], sellers: [], segments: [], calculatedAt: null }
-              : [],
-          );
+          return HttpResponse.json(emptyResponses[endpoint] ?? []);
         }),
       );
       renderAt(path);

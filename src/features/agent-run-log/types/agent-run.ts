@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { absoluteTimestampSchema } from "./absolute-timestamp";
+import { absoluteTimestampSchema } from "@/shared/lib/absolute-timestamp";
 
 // The backend cuts refused names here: a longer one means the contract broke.
 const MAX_REFUSED_NAME_LENGTH = 64;

@@ -32,6 +32,12 @@ type ModalDialogProps = {
   size?: "default" | "wide";
   // A short rise on entering, for a compact confirmation.
   shortRise?: boolean;
+  // Names a discreet close button at the end of the header; without it the
+  // header has no close button.
+  closeLabel?: string;
+  // Holds the dialog within the viewport: the body scrolls between a fixed
+  // header and footer.
+  fitViewport?: boolean;
   children: ReactNode;
 };
 
@@ -44,6 +50,8 @@ export function ModalDialog({
   animateExit = false,
   size = "default",
   shortRise = false,
+  closeLabel,
+  fitViewport = false,
   children,
 }: ModalDialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -130,7 +138,7 @@ export function ModalDialog({
     return (
       <dialog
         aria-labelledby={titleId}
-        className={`bg-surface-card m-auto w-[calc(100%-2rem)] ${size === "wide" ? "max-w-[35rem]" : "max-w-[30rem]"} overflow-hidden rounded-xl border-0 p-0 shadow-2xl transition-[opacity,translate] duration-200 ease-out backdrop:bg-[#0b1633]/25 backdrop:backdrop-blur-[3px] backdrop:transition-opacity backdrop:duration-200 data-closing:translate-y-1 data-closing:opacity-0 data-closing:duration-[90ms] data-closing:ease-out data-closing:backdrop:opacity-0 data-closing:backdrop:duration-[90ms] motion-reduce:transition-none motion-reduce:backdrop:transition-none ${shortRise ? "starting:translate-y-1" : "starting:translate-y-2"} starting:opacity-0 starting:backdrop:opacity-0`}
+        className={`bg-surface-card m-auto w-[calc(100%-2rem)] ${size === "wide" ? "max-w-[35rem]" : "max-w-[30rem]"} overflow-hidden rounded-xl border-0 p-0 shadow-2xl transition-[opacity,translate] duration-200 ease-out backdrop:bg-[#0b1633]/25 backdrop:backdrop-blur-[3px] backdrop:transition-opacity backdrop:duration-200 data-closing:translate-y-1 data-closing:opacity-0 data-closing:duration-[90ms] data-closing:ease-out data-closing:backdrop:opacity-0 data-closing:backdrop:duration-[90ms] motion-reduce:transition-none motion-reduce:backdrop:transition-none ${shortRise ? "starting:translate-y-1" : "starting:translate-y-2"} starting:opacity-0 starting:backdrop:opacity-0 ${fitViewport ? "max-h-[calc(100dvh-2rem)] flex-col open:flex" : ""}`}
         data-closing={closing || undefined}
         onCancel={cancel}
         ref={ref}
@@ -140,8 +148,34 @@ export function ModalDialog({
           <h2 className="text-base font-semibold text-white" id={titleId}>
             {title}
           </h2>
+          {closeLabel ? (
+            <button
+              aria-label={closeLabel}
+              className="text-on-navy-muted -mr-2 ml-auto inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-md transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-white motion-reduce:transition-none"
+              disabled={closing}
+              onClick={() => close()}
+              type="button"
+            >
+              <svg
+                aria-hidden="true"
+                className="size-4.5"
+                fill="none"
+                stroke="currentColor"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                viewBox="0 0 24 24"
+              >
+                <path d="M18 6 6 18M6 6l12 12" />
+              </svg>
+            </button>
+          ) : null}
         </div>
-        <div className="text-text-primary px-5 py-4">{children}</div>
+        <div
+          className={`text-text-primary px-5 py-4 ${fitViewport ? "min-h-0 overflow-y-auto" : ""}`}
+        >
+          {children}
+        </div>
         {actions ? (
           <div className="border-border-default bg-surface-table-head flex flex-wrap justify-end gap-2 border-t px-5 py-3">
             {actions}
