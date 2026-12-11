@@ -253,6 +253,7 @@
 }
 
 .shell-content > main {
+  flex: none;
   width: 100%;
   min-height: 0;
 }

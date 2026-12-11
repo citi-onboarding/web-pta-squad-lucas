@@ -18,7 +18,7 @@ export function CreditBlock({ credit }: { credit: CustomerCard["credit"] }) {
   return (
     <section
       aria-labelledby="credit-title"
-      className="border-border-default bg-surface-card overflow-hidden rounded-lg border"
+      className="border-border-default bg-surface-card shrink-0 overflow-hidden rounded-lg border"
     >
       <SectionHeader
         icon="wallet"
