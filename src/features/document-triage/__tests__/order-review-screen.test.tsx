@@ -21,11 +21,13 @@ import {
 } from "./order-fixtures";
 
 // Contract the Green must follow (names are the accessible names the tests use):
-// - region "Rascunho do pedido" holding the whole review;
+// - region "Rascunho do pedido" holding the whole order panel, named by the
+//   level 2 heading of its summary;
 // - list "Linhas do documento": one listitem per line, starting with "Linha N",
 //   with no nested listitem;
 // - list "Itens do rascunho": one listitem per draft item;
-// - list "Alertas" when there are alerts, plus the notices of the model;
+// - list "Avisos para conferir" when there are alerts, plus the notices of the
+//   model;
 // - group "Escolha o produto da linha N" with one radio per candidate;
 // - checkbox "Confirmo a soma" in each item that needs a confirmation.
 
@@ -69,7 +71,7 @@ async function showResult(body: unknown) {
   await userEvent
     .setup()
     .click(screen.getByRole("button", { name: "Enviar para triagem" }));
-  await screen.findByText(triageResult.reason);
+  await screen.findByRole("region", { name: "Proposta de triagem" });
   // Only what happens after the result counts as a request of the review.
   server.events.on("request:start", record);
 }
@@ -97,7 +99,7 @@ describe("draft review presence", () => {
     await showResult(orderResult(orderProposal));
 
     expect(
-      screen.getByRole("heading", { name: REVIEW, level: 3 }),
+      screen.getByRole("heading", { name: REVIEW, level: 2 }),
     ).toBeInTheDocument();
     expect(within(lineList()).getAllByRole("listitem")).toHaveLength(5);
   });
@@ -259,7 +261,9 @@ describe("alerts follow the customer", () => {
       }),
     );
 
-    const alerts = within(review()).getByRole("list", { name: "Alertas" });
+    const alerts = within(review()).getByRole("list", {
+      name: "Avisos para conferir",
+    });
 
     expect(alerts).toHaveTextContent(
       "Títulos vencidos: 2, somando R$ 1.234,50.",
@@ -496,5 +500,284 @@ describe("empty draft", () => {
     await showResult(orderResult(orderProposal));
 
     expect(review()).not.toHaveTextContent("Nenhum item ligado ao catálogo.");
+  });
+});
+
+// Spec: "Order draft summary" (redesign-triage-order-proposal).
+describe("order draft summary", () => {
+  const summary = () =>
+    screen.getByRole("heading", { name: REVIEW, level: 2 }).closest("header")!;
+  const bothChecked = [
+    customerCheck("00000000-0000-4000-8000-000000000001"),
+    customerCheck("00000000-0000-4000-8000-000000000002"),
+  ];
+  const fourLines = proposal({
+    lines: [
+      line(),
+      line({ candidates: [candidate("P00002")] }),
+      line({
+        status: "needs_choice",
+        quantity: 10,
+        candidates: [candidate("P00050"), candidate("P00051")],
+      }),
+      line({ status: "not_found", quantity: null, candidates: [] }),
+    ],
+  });
+
+  it("shows the confirmed customer, the check note, and the linked lines", async () => {
+    await showResult(orderResult(fourLines));
+
+    expect(summary()).toHaveTextContent("Example Customer 1");
+    expect(summary()).toHaveTextContent("código C-001");
+    expect(summary()).toHaveTextContent("CNPJ 12.345.678/0001-95");
+    expect(
+      within(summary()).getByText("Confira os valores. Nada foi salvo."),
+    ).toBeInTheDocument();
+    expect(
+      within(summary()).getByText("2 de 4 linhas ligadas ao catálogo"),
+    ).toBeInTheDocument();
+  });
+
+  it("says the customer is still to be chosen, with no line count", async () => {
+    await showResult(
+      orderResult(
+        proposal({ lines: [line()], customerChecks: bothChecked }),
+        choosingCustomer,
+      ),
+    );
+
+    expect(within(summary()).getByText("Cliente a escolher")).toBeVisible();
+    expect(
+      within(summary()).getByText("Sem correspondência automática"),
+    ).toBeInTheDocument();
+    expect(summary()).not.toHaveTextContent("ligada");
+  });
+
+  it("shows the chosen customer and the count once a customer is chosen", async () => {
+    await showResult(
+      orderResult(
+        proposal({ lines: [line()], customerChecks: bothChecked }),
+        choosingCustomer,
+      ),
+    );
+
+    const customers = screen.getByRole("group", { name: "Escolha o cliente" });
+    await user().click(within(customers).getAllByRole("radio")[1]!);
+
+    expect(summary()).toHaveTextContent("Example Customer 2");
+    expect(summary()).toHaveTextContent("código C-002");
+    expect(summary()).not.toHaveTextContent("Cliente a escolher");
+    expect(
+      within(summary()).getByText("1 de 1 linha ligada ao catálogo"),
+    ).toBeInTheDocument();
+  });
+
+  it("says no customer was found, with no line count", async () => {
+    await showResult(
+      orderResult(proposal({ lines: [line()], customerChecks: [] }), {
+        customer: { outcome: "not_found", match: null, options: [] },
+      }),
+    );
+
+    expect(within(summary()).getByText("Cliente não encontrado")).toBeVisible();
+    expect(
+      within(summary()).getByText("Sem correspondência"),
+    ).toBeInTheDocument();
+    expect(summary()).not.toHaveTextContent("ligada");
+  });
+
+  it("follows the product choices in the count", async () => {
+    await showResult(
+      orderResult(
+        proposal({
+          lines: [
+            line(),
+            line({
+              status: "needs_choice",
+              quantity: 10,
+              candidates: [candidate("P00050"), candidate("P00051")],
+            }),
+          ],
+        }),
+      ),
+    );
+
+    expect(summary()).toHaveTextContent("1 de 2 linhas ligadas ao catálogo");
+
+    await user().click(within(productGroup(2)).getAllByRole("radio")[0]!);
+
+    expect(summary()).toHaveTextContent("2 de 2 linhas ligadas ao catálogo");
+  });
+});
+
+// Spec: "Order draft layout" (redesign-triage-order-proposal).
+describe("order draft layout", () => {
+  const section = (title: string) =>
+    within(review())
+      .getByRole("heading", { name: title })
+      .closest("section, fieldset")!;
+
+  it("reads in the order of the contract proposal and ends with the open action", async () => {
+    await showResult(orderResult(orderProposal));
+
+    expect(
+      within(review())
+        .getAllByRole("heading")
+        .map((heading) => heading.textContent),
+    ).toEqual([
+      "Rascunho do pedido",
+      "Tipo de documento",
+      "Avisos para conferir",
+      "Cliente",
+      "Linhas do documento",
+      "Itens do rascunho",
+      "Observações",
+      "Passo a passo",
+    ]);
+
+    const steps = within(review()).getByRole("heading", {
+      name: "Passo a passo",
+    });
+    const open = within(review()).getByRole("button", {
+      name: "Abrir na montagem",
+    });
+
+    expect(
+      steps.compareDocumentPosition(open) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(within(review()).getByText("Pedido")).toBeInTheDocument();
+  });
+
+  it("shows no notice strip, Justificativa, Pontos de atenção, or closing customer line", async () => {
+    await showResult(orderResult(orderProposal));
+
+    expect(screen.queryByText("Justificativa")).toBeNull();
+    expect(screen.queryByText("Pontos de atenção")).toBeNull();
+    expect(screen.queryByText(/^Cliente:.*Nada foi salvo\.$/)).toBeNull();
+    expect(
+      screen.getAllByText(
+        "Esta é uma proposta para você conferir. Nada foi salvo.",
+      ),
+    ).toHaveLength(1);
+  });
+
+  it("shortens a long reason and opens it with ver completo", async () => {
+    const reason = `The document lists items and quantities to buy. ${"Long reason. ".repeat(20)}`;
+
+    await showResult(orderResult(orderProposal, { reason }));
+
+    const more = within(review()).getByRole("button", { name: "ver completo" });
+
+    expect(more).toHaveAttribute("aria-expanded", "false");
+
+    await user().click(more);
+
+    expect(
+      within(review()).getByRole("button", { name: "ver menos" }),
+    ).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("gives the states in words with no dot beside them", async () => {
+    await showResult(
+      orderResult(
+        proposal({
+          lines: [
+            line(),
+            line({ status: "not_found", quantity: null, candidates: [] }),
+          ],
+        }),
+      ),
+    );
+
+    const customerSection = section("Cliente");
+
+    expect(customerSection).toHaveTextContent(
+      "Correspondência automática · confirmado pelo CNPJ",
+    );
+    expect(customerSection).toHaveTextContent("Cliente confirmado pelo CNPJ:");
+    expect(lineAt(1)).toHaveTextContent("Ligado ao catálogo");
+    expect(lineAt(2)).toHaveTextContent("Sem produto no catálogo");
+    // The only dot is the summary's, beside "Confira os valores".
+    const dots = review().querySelectorAll('span[aria-hidden="true"]:empty');
+
+    expect(dots).toHaveLength(1);
+    expect(dots[0]!.closest("header")).not.toBeNull();
+  });
+
+  it("labels the draft items in order", async () => {
+    await showResult(orderResult(orderProposal));
+
+    const items = within(itemList()).getAllByRole("listitem");
+
+    expect(items[0]).toHaveTextContent("Item 1");
+    expect(items[0]).toHaveTextContent("P00014 · quantidade 50");
+    expect(items[1]).toHaveTextContent("Item 2");
+  });
+
+  it("lists the notes under Observações and the steps under Passo a passo", async () => {
+    await showResult(
+      orderResult(orderProposal, {
+        notes: ["First note.", "<b>Second</b> note."],
+      }),
+    );
+
+    const notes = section("Observações");
+
+    expect(notes).toHaveTextContent("First note.");
+    expect(notes).toHaveTextContent("<b>Second</b> note.");
+    expect(notes.querySelector("b")).toBeNull();
+
+    await user().click(
+      within(review()).getByRole("heading", { name: "Passo a passo" }),
+    );
+
+    expect(review()).toHaveTextContent("Leitura: Read the document.");
+    expect(review()).toHaveTextContent("Conclusão: Classified as an order.");
+  });
+
+  it("announces the manual choice without a closing customer line", async () => {
+    await showResult(
+      orderResult(
+        proposal({
+          lines: [line()],
+          customerChecks: [
+            customerCheck("00000000-0000-4000-8000-000000000001"),
+            customerCheck("00000000-0000-4000-8000-000000000002"),
+          ],
+        }),
+        choosingCustomer,
+      ),
+    );
+
+    const customers = screen.getByRole("group", { name: "Escolha o cliente" });
+
+    expect(customers).toHaveTextContent(
+      "Conferência necessária · sem correspondência automática",
+    );
+    expect(customers).toHaveTextContent(
+      "Uma pessoa deve escolher o cliente entre as opções:",
+    );
+
+    await user().click(within(customers).getAllByRole("radio")[0]!);
+
+    const status = within(review())
+      .getAllByRole("status")
+      .find((entry) => entry.textContent?.includes("Cliente escolhido"))!;
+
+    expect(status).toHaveTextContent("Cliente escolhido · seleção manual");
+    expect(status).toHaveTextContent(
+      "A escolha vale apenas nesta tela e não foi salva.",
+    );
+    expect(screen.queryByText(/^Cliente:/)).toBeNull();
+  });
+
+  it("keeps the earlier layout for an order without a draft proposal", async () => {
+    await showResult(orderResult(null));
+
+    expect(screen.getByText("Justificativa")).toBeInTheDocument();
+    expect(screen.getByText("Pontos de atenção")).toBeInTheDocument();
+    expect(
+      screen.getByText("Cliente: correspondência automática. Nada foi salvo."),
+    ).toBeInTheDocument();
   });
 });

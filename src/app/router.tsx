@@ -5,6 +5,7 @@ import { startPageTransition } from "./layout/page-transition";
 import { pagePaths } from "./role-access";
 import { CreatePasswordRoute } from "./routes/create-password-route";
 import { CustomerDetailRoute } from "./routes/customer-detail-route";
+import { MonthlyRevenueDetailRoute } from "./routes/monthly-revenue-detail-route";
 import { MyOrderRoute } from "./routes/my-order-route";
 import { NotFoundPage } from "./routes/not-found-page";
 import { OrderBuilderRoute } from "./routes/order-builder-route";
@@ -40,6 +41,15 @@ export const routes: RouteObject[] = [
     ),
     errorElement: <RouteErrorPage />,
   })),
+  {
+    path: "/painel/evolucao/:month",
+    element: (
+      <RequireIdentity key="/painel/evolucao/:month">
+        {(user) => <MonthlyRevenueDetailRoute user={user} />}
+      </RequireIdentity>
+    ),
+    errorElement: <RouteErrorPage />,
+  },
   {
     path: "/clientes/:id",
     element: (

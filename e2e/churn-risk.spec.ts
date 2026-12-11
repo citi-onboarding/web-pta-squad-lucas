@@ -84,6 +84,7 @@ for (const width of [1280, 390]) {
                 availableCents: 4147962,
               },
               overdueReceivables: [],
+              erpRefreshedAt: "2026-12-10T15:30:00.000Z",
               newOrder: { allowed: true, reason: null },
               risk: {
                 band: customer.band,

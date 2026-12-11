@@ -16,11 +16,11 @@ Make customer results follow the typing more closely and read the customer card 
 
 ## Change made
 
-`src/features/customers` shortens the search pause from 300 to 120 ms, lists the reader's customers on open and keeps what is on screen for a single character, shows the code under the name, a status dot and a whole clickable row, and counts the results in the section header. The card has a navy header with "Novo pedido" and its reason, a "Situação de crédito" section, the overdue titles with their count and a "Total vencido" row taken from the credit answer, and the risk section. `card-section`, `card-surface`, `labeled-value` and `scrollable-table` were removed; the shared `RequestFailure` keeps its turning retry indicator.
+`src/features/customers` shortens the search pause from 300 to 120 ms, lists the reader's customers on open, searches from a single character (no minimum, no length hint), shows the code under the name, a status dot and a whole clickable row, and counts the results in the section header. The card has a navy header with "Novo pedido" and its reason, a "Situação de crédito" section, the overdue titles with their count and a "Total vencido" row taken from the credit answer, and the risk section. `card-section`, `card-surface`, `labeled-value` and `scrollable-table` were removed; the shared `RequestFailure` keeps its turning retry indicator.
 
 ## Resulting behavior
 
-- The screen opens with the list of customers (at most 100); typing 2 or more characters searches after 120 ms; a single character shows the 2-character hint and keeps what is on screen; erasing returns to the list.
+- The screen opens with the list of customers (at most 100); typing any text, even one character, searches after 120 ms and shows placeholder rows while the answer is pending; spaces only list the customers at once; erasing returns to the list.
 - Choosing the menu entry clears the search.
 - Placeholder rows appear while searching; the retry indicator turns until the answer.
 - The card shows "Sem limite de crédito cadastrado." when there is no limit, and the overdue total from the credit, not a sum in the browser.
@@ -43,6 +43,15 @@ Make customer results follow the typing more closely and read the customer card 
 | Red                | preview                       | cycle 5 files (customers and orders): Vitest 24 failed, 176 passed, mixing regressions and old expectations of the interface |
 | Red (complement)   | base `.develop-web`           | customers and users cases: 77 of 173 failed                                                                                  |
 | Green and Refactor | working tree                  | covered by the consolidation gates below                                                                                     |
+
+### Search from one character (2026-12-09)
+
+Follow-up of the backend prefix search (the backend now accepts `q` of 1 character). No minimum length remains in the page; the hint "Digite pelo menos 2 caracteres." is gone. The triage customer search keeps its own minimum.
+
+- **Red:** `pnpm exec vitest run src/app/customers-search.test.tsx` gave `8 failed | 55 passed` (63): a single letter, `5`, `%`, `_` and `\` made no request, the hint stayed for a one-character `?q=`, and the answer to one character never replaced the list.
+- **Green:** `SEARCH_RULES.minLength` from 2 to 1 only; the same file gave `63 passed`.
+- **Refactor:** removed `minLength`, `isRequested`, the `enabled` option, the hint and its text, and the state that kept earlier results (unreachable with no minimum). Three characterization tests, written first, pin what is on screen while a new text loads (placeholder rows, no earlier rows); with the query changed to keep the previous data they failed (9 failures), and they pass with the real code. The file gave `66 passed`.
+- **Playwright:** `e2e/customers.spec.ts` has a case that a single character is sent to the search with no hint.
 
 ### Consolidation gates
 

@@ -11,12 +11,14 @@ export type TrackedStatus =
   | "REJECTED";
 
 export type TrackedCustomer = { id: string; erpId: string; name: string };
+export type TrackedSeller = { id: string; name: string };
 
 export type TrackedSummary = {
   id: string;
   status: TrackedStatus;
   createdAt: string;
   customer: TrackedCustomer;
+  seller: TrackedSeller | null;
   totalCents: number;
   erpOrderNumber: number | null;
 };
@@ -67,9 +69,14 @@ export const aguaViva: TrackedCustomer = {
   name: "Água Viva",
 };
 
-export const ana = {
+export const ana: TrackedSeller = {
   id: "3f0c8a52-6d1e-4b7a-9c43-2a5e8f1b7d90",
   name: "Ana Souza",
+};
+
+export const patricia: TrackedSeller = {
+  id: "3f0c8a52-6d1e-4b7a-9c43-2a5e8f1b7d91",
+  name: "Patrícia Lins",
 };
 
 export const draftOrder: TrackedSummary = {
@@ -77,6 +84,7 @@ export const draftOrder: TrackedSummary = {
   status: "DRAFT",
   createdAt: "2026-12-05T13:30:00.000Z",
   customer: mercadoSol,
+  seller: ana,
   totalCents: 12345,
   erpOrderNumber: null,
 };
@@ -86,6 +94,7 @@ export const sentOrder: TrackedSummary = {
   status: "SENT_TO_ERP",
   createdAt: "2026-12-04T18:00:00.000Z",
   customer: atacado,
+  seller: patricia,
   totalCents: 10500,
   erpOrderNumber: 4321,
 };
@@ -167,6 +176,7 @@ export function manyOrders(
     status: "DRAFT",
     createdAt: new Date(Date.UTC(2026, 10, 1, 12, count - index)).toISOString(),
     customer,
+    seller: ana,
     totalCents: (index + 1) * 100,
     erpOrderNumber: null,
   }));

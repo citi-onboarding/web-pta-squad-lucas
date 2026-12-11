@@ -2,22 +2,26 @@ import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { useId } from "react";
 import { useSearchParams } from "react-router-dom";
 
+import { ExportLink } from "@/shared/components/export-link";
 import { RequestFailure } from "@/shared/components/request-failure";
 import { SectionHeader } from "@/shared/components/section-header";
 import type { ApiClient } from "@/shared/lib/api/create-client";
 import { useKeptFailure } from "@/shared/lib/use-kept-failure";
 
-import { customerOptions } from "../lib/customer-options";
+import { trackedOrdersExportUrl } from "../api/tracked-order-endpoints";
+import { customerOptions, sellerOptions } from "../lib/customer-options";
 import { isSessionRefusal } from "../lib/failures";
 import { filterParams, readFilters } from "../lib/order-filters";
 import {
   countText,
   listTexts,
   orderColumnTitles,
+  orderColumnTitlesWithSeller,
 } from "../lib/tracked-order-texts";
 import { useReportSessionRefusal } from "../lib/use-report-session-refusal";
 import {
   loadedCustomers,
+  loadedSellers,
   trackedOrdersQueryOptions,
 } from "../queries/tracked-order-queries";
 import type { DraftActor } from "../types/order";
@@ -41,14 +45,25 @@ export function MyOrdersPage({
   const queryClient = useQueryClient();
   const titleId = useId();
   const [searchParams, setSearchParams] = useSearchParams();
+  const showAllSellers = actor.role === "MANAGER" || actor.role === "FINANCE";
+  const pageTitle = showAllSellers ? listTexts.allTitle : listTexts.title;
+  const pageSubtitle = showAllSellers
+    ? listTexts.allSubtitle
+    : listTexts.subtitle;
+  const emptyText = showAllSellers ? listTexts.noAllOrders : listTexts.noOrders;
+  const columns = showAllSellers
+    ? orderColumnTitlesWithSeller
+    : orderColumnTitles;
   const filters = readFilters(searchParams);
-  const hasFilters = Boolean(filters.customerId ?? filters.status);
+  const hasFilters = Boolean(
+    filters.customerId ?? filters.sellerId ?? filters.status,
+  );
   const list = useInfiniteQuery(
     trackedOrdersQueryOptions(client, actor, filters),
   );
   const orders = list.data?.pages.flatMap((page) => page.orders);
   const firstPage = useKeptFailure(
-    `${filters.customerId ?? ""}:${filters.status ?? ""}`,
+    `${filters.customerId ?? ""}:${filters.sellerId ?? ""}:${filters.status ?? ""}`,
     {
       error: orders ? null : list.error,
       isSuccess: orders !== undefined,
@@ -60,6 +75,9 @@ export function MyOrdersPage({
     loadedCustomers(queryClient, actor),
     filters.customerId,
   );
+  const sellerFilterOptions = showAllSellers
+    ? sellerOptions(loadedSellers(queryClient, actor), filters.sellerId)
+    : undefined;
   useReportSessionRefusal(list.error, onSessionRefused);
 
   // Each change starts the list again from its first page.
@@ -68,16 +86,24 @@ export function MyOrdersPage({
   }
 
   const shownTotal = orders && !list.hasNextPage ? orders.length : null;
+  // Rows are on screen: there are orders and the session was not refused.
+  const showsRows =
+    Boolean(orders?.length) && !(list.error && isSessionRefusal(list.error));
 
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className={title}>{listTexts.title}</h1>
-        <p className="text-text-secondary mt-1 text-sm">{listTexts.subtitle}</p>
+        <h1 className={title}>{pageTitle}</h1>
+        <p className="text-text-secondary mt-1 text-sm">{pageSubtitle}</p>
       </div>
 
       <section aria-labelledby={titleId} className={panel}>
         <SectionHeader
+          action={
+            showsRows ? (
+              <ExportLink href={trackedOrdersExportUrl(filters)} />
+            ) : undefined
+          }
           aside={
             shownTotal === null
               ? undefined
@@ -86,7 +112,7 @@ export function MyOrdersPage({
                 : `${shownTotal} pedidos`
           }
           icon="shoppingCart"
-          title="Pedidos"
+          title={showAllSellers ? "Lista de pedidos" : "Pedidos"}
           titleId={titleId}
         />
 
@@ -94,6 +120,7 @@ export function MyOrdersPage({
           customers={options}
           filters={filters}
           onChange={changeFilters}
+          sellers={sellerFilterOptions}
         />
 
         {list.error && isSessionRefusal(list.error) ? (
@@ -124,7 +151,7 @@ export function MyOrdersPage({
                 ) : (
                   <>
                     <p className="text-text-primary text-sm font-semibold">
-                      {listTexts.noOrders}
+                      {emptyText}
                     </p>
                     <p className="text-text-muted mt-1 text-sm">
                       Os pedidos montados na ficha do cliente aparecem aqui.
@@ -140,10 +167,10 @@ export function MyOrdersPage({
                 tabIndex={0}
               >
                 <table className="w-full min-w-3xl text-left text-sm">
-                  <caption className="sr-only">{listTexts.title}</caption>
+                  <caption className="sr-only">{pageTitle}</caption>
                   <thead className="border-border-default bg-surface-table-head text-text-secondary border-b text-xs">
                     <tr>
-                      {orderColumnTitles.map((column) => (
+                      {columns.map((column) => (
                         <th
                           className={
                             column === "Total" ? `${head} text-right` : head
@@ -158,7 +185,11 @@ export function MyOrdersPage({
                   </thead>
                   <tbody>
                     {orders.map((order) => (
-                      <OrderRow key={order.id} order={order} />
+                      <OrderRow
+                        key={order.id}
+                        order={order}
+                        showSeller={showAllSellers}
+                      />
                     ))}
                   </tbody>
                 </table>
