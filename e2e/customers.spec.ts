@@ -306,3 +306,127 @@ for (const appearance of appearances)
       });
     });
   }
+
+// Change s3-12-web-csv-export: the export link follows the search on screen.
+// The file itself is not downloaded; the address of the link is checked.
+test.describe("customer list Excel export link", () => {
+  const exportLink = (page: Page) =>
+    page.getByRole("link", { name: "Exportar Excel" });
+
+  test("follows the search, takes the keyboard focus and has no axe violation", async ({
+    page,
+  }) => {
+    await mockApi(page, { role: "MANAGER" });
+    await page.goto("/clientes");
+    const link = exportLink(page);
+
+    await expect(link).toHaveAttribute("href", /\/api\/v1\/customers\/export$/);
+    await expect(link).toHaveAttribute("download", "");
+
+    await page.getByRole("searchbox", { name: fieldName }).fill("maracatu");
+    await expect(page).toHaveURL("/clientes?q=maracatu");
+    await expect(link).toHaveAttribute(
+      "href",
+      /\/api\/v1\/customers\/export\?q=maracatu$/,
+    );
+
+    // The header comes right before the search field in the keyboard order.
+    await page.getByRole("searchbox", { name: fieldName }).focus();
+    await page.keyboard.press("Shift+Tab");
+    await expect(link).toBeFocused();
+    await expect(link).toHaveCSS("outline-style", "solid");
+    await expect(link).toHaveCSS("outline-width", "2px");
+    await expectAccessible(page);
+  });
+
+  test("is not offered when no customer was found", async ({ page }) => {
+    await mockApi(page, { customers: [] });
+    await page.goto("/clientes?q=nobody");
+
+    await expect(
+      page.getByText("Nenhum cliente encontrado.").first(),
+    ).toBeVisible();
+    await expect(exportLink(page)).toHaveCount(0);
+  });
+});
+
+// The link on the navy header: where it sits and how it reads there.
+for (const appearance of appearances) {
+  test(`customers export link sits in the header and reads on it, ${appearance}`, async ({
+    page,
+  }) => {
+    await chooseAppearance(page, appearance);
+    await mockApi(page, { role: "MANAGER" });
+    await page.goto("/clientes");
+    const link = page.getByRole("link", { name: "Exportar Excel" });
+    const count = page
+      .getByText("1 cliente encontrado", { exact: true })
+      .first();
+    const band = page.locator(".bg-surface-institutional").filter({
+      has: page.getByRole("heading", { name: "Consulta de clientes" }),
+    });
+    await expect(link).toBeVisible();
+    await expectAppearance(page, appearance);
+
+    const [bandBox, countBox, linkBox] = await Promise.all(
+      [band, count, link].map(async (item) => (await item.boundingBox())!),
+    );
+    // Inside the header, so no row of its own is left above the content.
+    expect(linkBox!.y).toBeGreaterThanOrEqual(bandBox!.y);
+    expect(linkBox!.y + linkBox!.height).toBeLessThanOrEqual(
+      bandBox!.y + bandBox!.height,
+    );
+    // After the count, on the same line, 16px apart.
+    expect(Math.round(linkBox!.x - (countBox!.x + countBox!.width))).toBe(16);
+    expect(linkBox!.height).toBe(32);
+    await expect(link).toHaveCSS("color", "rgb(255, 255, 255)");
+    await expect(link).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    await expect(link).toHaveCSS("border-top-width", "1px");
+    await expect(link).toHaveCSS("border-top-left-radius", "8px");
+    await expect(link).toHaveCSS("padding-left", "12px");
+    await expect(link).toHaveCSS("font-size", "13px");
+    await expect(link).toHaveCSS("font-weight", "500");
+
+    await link.focus();
+    await page.keyboard.press("Shift+Tab");
+    await page.keyboard.press("Tab");
+    await expect(link).toHaveCSS("outline-color", "rgb(255, 255, 255)");
+    await expect(link).toHaveCSS("outline-width", "2px");
+    await expect(link).toHaveCSS("outline-offset", "2px");
+
+    await waitForSettledAnimations(page);
+    const contrast = await new AxeBuilder({ page })
+      .include("a[download]")
+      .withRules(["color-contrast"])
+      .analyze();
+    expect(contrast.violations).toEqual([]);
+    expect(contrast.incomplete).toEqual([]);
+    const ratio = contrast.passes[0]!.nodes[0]!.any[0]!.data as {
+      contrastRatio: number;
+    };
+    expect(ratio.contrastRatio).toBeGreaterThanOrEqual(4.5);
+  });
+}
+
+test("customers export link goes below the count on a narrow screen", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await mockApi(page, { role: "MANAGER" });
+  await page.goto("/clientes");
+  const link = page.getByRole("link", { name: "Exportar Excel" });
+  const count = page.getByText("1 cliente encontrado", { exact: true }).first();
+  await expect(link).toBeVisible();
+
+  const countBox = (await count.boundingBox())!;
+  const linkBox = (await link.boundingBox())!;
+  expect(linkBox.y).toBeGreaterThanOrEqual(countBox.y + countBox.height);
+  expect(linkBox.x + linkBox.width).toBeLessThanOrEqual(360);
+  expect(
+    await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth -
+        document.documentElement.clientWidth,
+    ),
+  ).toBe(0);
+});

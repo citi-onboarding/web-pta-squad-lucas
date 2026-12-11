@@ -1,10 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 
+import { ExportLink } from "@/shared/components/export-link";
 import { RequestFailure } from "@/shared/components/request-failure";
 import { SectionHeader } from "@/shared/components/section-header";
 import type { ApiClient } from "@/shared/lib/api/create-client";
 import { useKeptFailure } from "@/shared/lib/use-kept-failure";
 
+import { customersExportUrl } from "../api/search-customers";
 import { seesSellers } from "../lib/sees-sellers";
 import { commonTexts, countMessage, searchTexts } from "../lib/texts";
 import { useFailureStatus } from "../lib/use-failure-status";
@@ -72,6 +74,11 @@ export function CustomerSearchPage({
 
       <div className="border-border-default bg-surface-card mt-8 overflow-hidden rounded-lg border">
         <SectionHeader
+          action={
+            customers?.length ? (
+              <ExportLink href={customersExportUrl(text)} />
+            ) : undefined
+          }
           aside={customers?.length ? countMessage(customers.length) : undefined}
           icon="users"
           title={searchTexts.blockTitle}
