@@ -86,7 +86,7 @@ export function FinanceQueuePage({
             setDecision(null);
             setMessage({
               tone: "success",
-              text: `Pedido recusado. ${order.customer.name} verá o motivo em Meus pedidos.`,
+              text: `Pedido recusado. ${order.seller?.name ?? "O vendedor"} verá o motivo em Meus pedidos.`,
             });
           }),
         onError: fail,

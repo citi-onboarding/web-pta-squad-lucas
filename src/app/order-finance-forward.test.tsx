@@ -1,12 +1,21 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { firstDraft } from "@/features/orders/__tests__/fixtures";
+import {
+  detergent,
+  firstDraft,
+  soap,
+} from "@/features/orders/__tests__/fixtures";
 import { formatCents } from "@/features/orders/lib/format";
 import {
+  afterPriceChange,
+  confirmationId,
   loadedRevision,
+  nextRevision,
+  pendingReview,
+  priceChange,
   problemBody,
   sendDraft,
   snapshot,
@@ -24,7 +33,14 @@ import { trackedOrdersApi } from "@/features/orders/__tests__/tracked-order-hand
 import { server } from "@/shared/testing/msw/server";
 import { apiUrl } from "@/shared/testing/test-api-client";
 
-import { buildUser, handleIdentity, renderAt } from "./testing/router-harness";
+import {
+  buildUser,
+  handleIdentity,
+  handleSession,
+  problem,
+  renderAt,
+  signInHeading,
+} from "./testing/router-harness";
 
 const draftUrl = apiUrl(`api/v1/orders/${firstDraft.id}`);
 const editorPath = `/pedidos/${firstDraft.id}/editar`;
@@ -62,7 +78,7 @@ function expectJudgedAmounts(
 // The draft whose persisted send was refused, and the forward route.
 function handleBlockedDraft(
   creditDecision: CreditBlock = insufficient,
-  forwardAnswer?: () => Response,
+  forwardAnswer?: () => Response | Promise<Response>,
 ) {
   const forwards: unknown[] = [];
   server.use(
@@ -81,7 +97,7 @@ function handleBlockedDraft(
       forwards.push(await request.json());
 
       return (
-        forwardAnswer?.() ??
+        (await forwardAnswer?.()) ??
         HttpResponse.json({
           orderId: firstDraft.id,
           status: "AWAITING_FINANCE",
@@ -245,7 +261,9 @@ describe("forwarding a credit-blocked draft to finance", () => {
     await user.click(within(dialog).getByRole("button", { name: forwardName }));
 
     expect(
-      await screen.findByText(/não foi possível encaminhar/i),
+      await screen.findByText(
+        /este pedido não pode mais ser encaminhado ao financeiro/i,
+      ),
     ).toBeVisible();
     expect(router.state.location.pathname).toBe(editorPath);
   });
@@ -395,5 +413,353 @@ describe("finance decision in the order detail", () => {
     expect(
       screen.getByRole("region", { name: "Análise do financeiro" }),
     ).toHaveTextContent(/Aprovado por Sérgio em 09\/12\/2026 11:00/);
+  });
+});
+
+// An amount as a pattern: the currency symbol and the spacing are literal.
+const asPattern = (text: string) =>
+  text.replace(/[$.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s/g, "\\s");
+
+const problemJson = { "Content-Type": "application/problem+json" };
+
+function refusal(code: string, fields: object = {}, status = 409) {
+  return () =>
+    HttpResponse.json(problemBody(code as ProblemCode, fields, status), {
+      status,
+      headers: problemJson,
+    });
+}
+
+// The order is no longer a draft once finance has it.
+const notEditable = () =>
+  HttpResponse.json(problemBody("order-not-editable", {}, 409), {
+    status: 409,
+    headers: problemJson,
+  });
+
+// jsdom has no native Escape handling for dialogs: the dialog `cancel` event
+// stands for the key.
+function pressEscape(dialog: HTMLElement) {
+  fireEvent(dialog, new Event("cancel", { cancelable: true }));
+}
+
+// Longer than the dialog's exit, so a wrongly started close has finished.
+const pastExit = () => new Promise((resolve) => setTimeout(resolve, 250));
+
+// Reads of the draft, counted; once `moved` is set the draft is no longer one.
+function watchDraft(state: { moved: boolean }) {
+  const reads = { count: 0 };
+  server.use(
+    http.get(draftUrl, () => {
+      reads.count += 1;
+
+      return state.moved ? notEditable() : HttpResponse.json(sendDraft);
+    }),
+  );
+
+  return reads;
+}
+
+async function openForward(justification = "Ok") {
+  const user = userEvent.setup();
+
+  await user.click(await screen.findByRole("button", { name: forwardName }));
+  const dialog = await screen.findByRole("dialog", { name: forwardName });
+  await user.type(
+    within(dialog).getByLabelText(justificationLabel),
+    justification,
+  );
+
+  return { user, dialog };
+}
+
+describe("forwarding PR review fixes", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("keeps the dialog open while the forward request is open", async () => {
+    let answer: (response: Response) => void = () => undefined;
+    const forwards = handleBlockedDraft(
+      insufficient,
+      () =>
+        new Promise<Response>((resolve) => {
+          answer = resolve;
+        }),
+    );
+    server.use(...trackedOrdersApi({ details: [waitingDetail] }).handlers);
+    const router = renderAt(editorPath);
+    const { user, dialog } = await openForward();
+
+    await user.click(within(dialog).getByRole("button", { name: forwardName }));
+    await waitFor(() => expect(forwards).toHaveLength(1));
+
+    expect(
+      within(dialog).getByRole("button", { name: "Cancelar" }),
+    ).toBeDisabled();
+    pressEscape(dialog);
+    await pastExit();
+    expect(screen.getByRole("dialog", { name: forwardName })).toBeVisible();
+    expect(dialog).not.toHaveAttribute("data-closing");
+
+    answer(
+      HttpResponse.json({
+        orderId: firstDraft.id,
+        status: "AWAITING_FINANCE",
+        justification: "Ok",
+      }),
+    );
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe(`/pedidos/${firstDraft.id}`),
+    );
+  });
+
+  it("waits as long as a send to the ERP before giving up", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let answer: (response: Response) => void = () => undefined;
+    const forwards = handleBlockedDraft(
+      insufficient,
+      () =>
+        new Promise<Response>((resolve) => {
+          answer = resolve;
+        }),
+    );
+    server.use(...trackedOrdersApi({ details: [waitingDetail] }).handlers);
+    const router = renderAt(editorPath);
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+
+    await user.click(await screen.findByRole("button", { name: forwardName }));
+    const dialog = await screen.findByRole("dialog", { name: forwardName });
+    await user.type(within(dialog).getByLabelText(justificationLabel), "Ok");
+    await user.click(within(dialog).getByRole("button", { name: forwardName }));
+    await waitFor(() => expect(forwards).toHaveLength(1));
+
+    // The default request timeout is 10 s; the server answers after 12 s.
+    await vi.advanceTimersByTimeAsync(12_000);
+    answer(
+      HttpResponse.json({
+        orderId: firstDraft.id,
+        status: "AWAITING_FINANCE",
+        justification: "Ok",
+      }),
+    );
+
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe(`/pedidos/${firstDraft.id}`),
+    );
+  });
+
+  describe("with new ERP prices waiting for confirmation", () => {
+    // The synchronized credit blocks the send, so the builder hides the
+    // price review and the forward carries the confirmation.
+    function handlePricedBlock() {
+      const forwards = handleBlockedDraft();
+      server.use(
+        http.get(draftUrl, () =>
+          HttpResponse.json({
+            ...afterPriceChange,
+            creditDecision: { kind: "insufficient-credit", excessCents: 600 },
+          }),
+        ),
+        http.get(`${draftUrl}/send`, () => HttpResponse.json(pendingReview)),
+      );
+      server.use(...trackedOrdersApi({ details: [waitingDetail] }).handlers);
+
+      return forwards;
+    }
+
+    it("lists each changed item with the previous and the new price", async () => {
+      handlePricedBlock();
+      renderAt(editorPath);
+      const user = userEvent.setup();
+
+      await user.click(
+        await screen.findByRole("button", { name: forwardName }),
+      );
+      const dialog = await screen.findByRole("dialog", { name: forwardName });
+
+      for (const [product, item] of [
+        [soap, priceChange.items[0]!],
+        [detergent, priceChange.items[1]!],
+      ] as const) {
+        const previous = formatCents(item.oldUnitPriceCents);
+        const next = formatCents(item.newUnitPriceCents);
+
+        expect(dialog).toHaveTextContent(
+          new RegExp(
+            `${product.description}.*${asPattern(previous)}.*${asPattern(next)}`,
+            "s",
+          ),
+        );
+      }
+      expect(dialog).toHaveTextContent(/confirma os novos preços/i);
+    });
+
+    it("sends the price confirmation with the forward", async () => {
+      const forwards = handlePricedBlock();
+      const router = renderAt(editorPath);
+      const user = userEvent.setup();
+
+      await user.click(
+        await screen.findByRole("button", { name: forwardName }),
+      );
+      const dialog = await screen.findByRole("dialog", { name: forwardName });
+      await user.type(
+        within(dialog).getByLabelText(justificationLabel),
+        "Cliente paga na sexta",
+      );
+      await user.click(
+        within(dialog).getByRole("button", { name: forwardName }),
+      );
+
+      await waitFor(() =>
+        expect(router.state.location.pathname).toBe(
+          `/pedidos/${firstDraft.id}`,
+        ),
+      );
+      expect(forwards).toEqual([
+        {
+          draftRevision: nextRevision,
+          justification: "Cliente paga na sexta",
+          priceConfirmationId: confirmationId,
+        },
+      ]);
+    });
+  });
+
+  it("re-reads the draft and asks to review the prices when they changed", async () => {
+    handleBlockedDraft(
+      insufficient,
+      refusal("order-price-changed", { priceChange }),
+    );
+    const state = { moved: false };
+    const reads = watchDraft(state);
+    const router = renderAt(editorPath);
+    const { user, dialog } = await openForward();
+    const before = reads.count;
+
+    await user.click(within(dialog).getByRole("button", { name: forwardName }));
+
+    expect(
+      await screen.findByText(
+        "Os preços mudaram no ERP. Revise os novos preços antes de encaminhar.",
+      ),
+    ).toBeVisible();
+    await waitFor(() => expect(reads.count).toBeGreaterThan(before));
+    expect(router.state.location.pathname).toBe(editorPath);
+  });
+
+  it("re-reads the draft and asks to review it when the draft changed", async () => {
+    handleBlockedDraft(insufficient, refusal("order-draft-changed"));
+    const state = { moved: false };
+    const reads = watchDraft(state);
+    const router = renderAt(editorPath);
+    const { user, dialog } = await openForward();
+    const before = reads.count;
+
+    await user.click(within(dialog).getByRole("button", { name: forwardName }));
+
+    expect(
+      await screen.findByText(/revise os itens antes de encaminhar/i),
+    ).toBeVisible();
+    await waitFor(() => expect(reads.count).toBeGreaterThan(before));
+    expect(router.state.location.pathname).toBe(editorPath);
+  });
+
+  it("re-reads the draft and keeps it when the forward is refused", async () => {
+    handleBlockedDraft(insufficient, refusal("order-not-forwardable"));
+    const state = { moved: false };
+    const reads = watchDraft(state);
+    const router = renderAt(editorPath);
+    const { user, dialog } = await openForward();
+    const before = reads.count;
+
+    await user.click(within(dialog).getByRole("button", { name: forwardName }));
+
+    expect(
+      await screen.findByText(
+        "Este pedido não pode mais ser encaminhado ao financeiro.",
+      ),
+    ).toBeVisible();
+    await waitFor(() => expect(reads.count).toBeGreaterThan(before));
+    expect(router.state.location.pathname).toBe(editorPath);
+    // The opener and the dialog's action: the draft is still being edited.
+    expect(
+      screen.getAllByRole("button", { name: forwardName }).length,
+    ).toBeGreaterThan(0);
+  });
+
+  it("opens the order when a refused forward finds it is no longer a draft", async () => {
+    const state = { moved: false };
+    handleBlockedDraft(insufficient, () => {
+      state.moved = true;
+
+      return refusal("order-not-forwardable")();
+    });
+    watchDraft(state);
+    server.use(...trackedOrdersApi({ details: [waitingDetail] }).handlers);
+    const router = renderAt(editorPath);
+    const { user, dialog } = await openForward();
+
+    await user.click(within(dialog).getByRole("button", { name: forwardName }));
+
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe(`/pedidos/${firstDraft.id}`),
+    );
+  });
+
+  it("opens the order when the result is unknown and it is no longer a draft", async () => {
+    const state = { moved: false };
+    handleBlockedDraft(insufficient, () => {
+      state.moved = true;
+
+      return HttpResponse.error();
+    });
+    watchDraft(state);
+    server.use(...trackedOrdersApi({ details: [waitingDetail] }).handlers);
+    const router = renderAt(editorPath);
+    const { user, dialog } = await openForward();
+
+    await user.click(within(dialog).getByRole("button", { name: forwardName }));
+
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe(`/pedidos/${firstDraft.id}`),
+    );
+  });
+
+  it("says the forward could not be confirmed when the order is still a draft", async () => {
+    handleBlockedDraft(insufficient, () => HttpResponse.error());
+    const state = { moved: false };
+    const reads = watchDraft(state);
+    const router = renderAt(editorPath);
+    const { user, dialog } = await openForward();
+    const before = reads.count;
+
+    await user.click(within(dialog).getByRole("button", { name: forwardName }));
+
+    expect(
+      await screen.findByText(
+        "Não foi possível confirmar o encaminhamento. Tente de novo.",
+      ),
+    ).toBeVisible();
+    await waitFor(() => expect(reads.count).toBeGreaterThan(before));
+    expect(router.state.location.pathname).toBe(editorPath);
+  });
+
+  it("follows the session handling when the forward answers 401", async () => {
+    const { session } = handleSession("SELLER");
+    handleBlockedDraft(insufficient, () => {
+      session.active = false;
+
+      return problem(401);
+    });
+    renderAt(editorPath);
+    const { user, dialog } = await openForward();
+
+    await user.click(within(dialog).getByRole("button", { name: forwardName }));
+
+    expect(
+      await screen.findByRole("heading", { name: signInHeading }),
+    ).toBeVisible();
   });
 });

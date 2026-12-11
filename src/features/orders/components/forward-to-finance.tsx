@@ -7,27 +7,50 @@ import type { ModalDialogControls } from "@/shared/components/modal-dialog";
 import type { ApiClient } from "@/shared/lib/api/create-client";
 import { ApiError } from "@/shared/lib/api/errors";
 
-import { getRefusal } from "../lib/failures";
+import { getRefusal, isNotForwardable, isTransient } from "../lib/failures";
 import { formatCents } from "../lib/format";
 import type { JudgedAmounts } from "../lib/judged-amounts";
+import { useReportSessionRefusal } from "../lib/use-report-session-refusal";
 import { useForwardToFinance } from "../queries/use-forward-to-finance";
+import type { DraftActor, Draft } from "../types/order";
+import type { PriceChange } from "../types/submission";
 import { Notice } from "./notice";
 import { outlineButton } from "./styles";
 
 const MAX_JUSTIFICATION = 500;
 
 function forwardFailureText(error: Error) {
-  if (getRefusal(error)?.code === "order-draft-changed") {
+  const code = getRefusal(error)?.code;
+
+  if (code === "order-draft-changed") {
     return "O rascunho mudou. Revise os itens antes de encaminhar.";
+  }
+  if (code === "order-price-changed") {
+    return "Os preços mudaram no ERP. Revise os novos preços antes de encaminhar.";
+  }
+  if (isNotForwardable(error)) {
+    return "Este pedido não pode mais ser encaminhado ao financeiro.";
   }
   if (error instanceof ApiError && error.status === 503) {
     return "Não foi possível consultar o crédito atual no ERP. Tente de novo em instantes.";
+  }
+  // The request may or may not have reached the server.
+  if (isTransient(error)) {
+    return "Não foi possível confirmar o encaminhamento. Tente de novo.";
   }
   return "Não foi possível encaminhar o pedido ao financeiro. Tente de novo.";
 }
 
 type ForwardToFinanceProps = {
   client: ApiClient;
+  actor: DraftActor;
+  items: Draft["items"];
+  // New ERP prices the forward confirms, when the draft waits for them.
+  priceChange: PriceChange | null;
+  onSessionRefused: () => void;
+  // Called when a request leaves, so the editor can follow the order if it
+  // stops being a draft.
+  onAttempt: () => void;
   orderId: string;
   draftRevision: string;
   customer: { erpId: string; name: string };
@@ -73,6 +96,11 @@ function JudgedSummary({
 // Offered while the reviewed draft is blocked for insufficient credit (RN-03).
 export function ForwardToFinance({
   client,
+  actor,
+  items,
+  priceChange,
+  onSessionRefused,
+  onAttempt,
   orderId,
   draftRevision,
   customer,
@@ -85,7 +113,8 @@ export function ForwardToFinance({
   // repeated click in between.
   const sent = useRef(false);
   const navigate = useNavigate();
-  const forward = useForwardToFinance(client, orderId);
+  const forward = useForwardToFinance(client, actor, orderId);
+  useReportSessionRefusal(forward.error, onSessionRefused);
   const trimmed = justification.trim();
   const canForward = trimmed.length > 0 && !forward.isPending;
 
@@ -93,9 +122,14 @@ export function ForwardToFinance({
   function submit(close: ModalDialogControls["close"]) {
     if (!canForward || sent.current) return;
     sent.current = true;
+    onAttempt();
 
     forward.mutate(
-      { draftRevision, justification: trimmed },
+      {
+        draftRevision,
+        justification: trimmed,
+        priceConfirmationId: priceChange?.confirmationId,
+      },
       {
         onError: () => {
           sent.current = false;
@@ -131,6 +165,7 @@ export function ForwardToFinance({
             sent.current = false;
           }}
           animateExit
+          dismissible={!forward.isPending}
           shortRise
           size="wide"
           title="Encaminhar ao financeiro"
@@ -138,7 +173,7 @@ export function ForwardToFinance({
             <>
               <button
                 className={`${outlineButton} flex-1 sm:flex-none`}
-                disabled={closing}
+                disabled={closing || forward.isPending}
                 onClick={() => close()}
                 type="button"
               >
@@ -166,6 +201,29 @@ export function ForwardToFinance({
             O pedido ultrapassa o crédito disponível e precisa de aprovação
             financeira para ser enviado ao ERP.
           </p>
+          {priceChange ? (
+            <div className="mt-4">
+              <p className="text-text-primary text-sm">
+                O ERP informou novos preços. Encaminhar confirma os novos
+                preços.
+              </p>
+              <ul className="mt-2 space-y-1 text-sm">
+                {priceChange.items.map((item) => (
+                  <li key={item.productId}>
+                    <span className="font-medium break-words">
+                      {items.find(
+                        ({ productId }) => productId === item.productId,
+                      )?.product.description ?? "Produto"}
+                    </span>{" "}
+                    <span className="text-text-secondary tabular-nums">
+                      {formatCents(item.oldUnitPriceCents)} →{" "}
+                      {formatCents(item.newUnitPriceCents)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
           <label
             className="text-text-primary mt-5 block text-sm font-semibold"
             htmlFor={fieldId}

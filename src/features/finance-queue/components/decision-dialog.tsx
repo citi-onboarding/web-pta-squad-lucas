@@ -79,11 +79,12 @@ export function DecisionDialog({
   return (
     <ModalDialog
       animateExit
+      dismissible={!pending}
       footer={({ close, closing }) => (
         <>
           <button
             className={outlineButton}
-            disabled={closing}
+            disabled={closing || pending}
             onClick={() => close()}
             type="button"
           >

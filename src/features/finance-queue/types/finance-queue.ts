@@ -11,7 +11,7 @@ export const financeQueueEntrySchema = z.object({
   availableCreditCents: z.number().int().nullable(),
   excessCents: z.number().int().nullable(),
   justification: z.string().nullable(),
-  forwardedAt: z.string().nullable(),
+  forwardedAt: z.iso.datetime({ offset: true }).nullable(),
   forwardedBy: namedUserSchema.nullable(),
 });
 

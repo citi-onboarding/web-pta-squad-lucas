@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
 import { LineIcon } from "@/shared/components/line-icon";
 import { SectionHeader } from "@/shared/components/section-header";
@@ -140,6 +140,7 @@ type EditableDraftProps = {
   submission: Submission | null;
   statusFailed: boolean;
   onRefreshStatus: () => void;
+  onForwardAttempt: () => void;
   send: ReturnType<typeof useSubmitOrder>;
   useCreditBreakdown: DraftEditorProps["useCreditBreakdown"];
   onSessionRefused: () => void;
@@ -152,6 +153,7 @@ function EditableDraft({
   submission,
   statusFailed,
   onRefreshStatus,
+  onForwardAttempt,
   send,
   useCreditBreakdown,
   onSessionRefused,
@@ -537,7 +539,12 @@ function EditableDraft({
           ) : null}
           {judged && saved && !sending ? (
             <ForwardToFinance
+              actor={actor}
               client={client}
+              items={draft.items}
+              onAttempt={onForwardAttempt}
+              onSessionRefused={onSessionRefused}
+              priceChange={review}
               customer={draft.customer}
               draftRevision={draft.draftRevision}
               judged={judged}
@@ -617,6 +624,18 @@ export function DraftEditor({
   useReportSessionRefusal(status.error, onSessionRefused);
   useReportSessionRefusal(send.error, onSessionRefused);
 
+  // A forward whose result is unknown, or that the server refused, may have
+  // left the order with finance: its detail then takes the seller.
+  const forwardAttempted = useRef(false);
+  const navigate = useNavigate();
+  const notEditable = isNotEditable(draft.error);
+
+  useEffect(() => {
+    if (forwardAttempted.current && notEditable) {
+      void navigate(`/pedidos/${encodeURIComponent(draftId)}`);
+    }
+  }, [notEditable, draftId, navigate]);
+
   // An order that returns to the draft state needs its content read again.
   useEffect(() => {
     const previous = previousStatus.current;
@@ -693,6 +712,9 @@ export function DraftEditor({
         actor={actor}
         client={client}
         draft={draft.data}
+        onForwardAttempt={() => {
+          forwardAttempted.current = true;
+        }}
         onRefreshStatus={() => void status.refetch()}
         onSessionRefused={onSessionRefused}
         send={send}

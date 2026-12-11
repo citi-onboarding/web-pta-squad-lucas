@@ -11,7 +11,12 @@ import { formatCents } from "@/shared/lib/format-cents";
 import { server } from "@/shared/testing/msw/server";
 import { apiUrl } from "@/shared/testing/test-api-client";
 
-import { handleSession, problem, renderAt } from "./testing/router-harness";
+import {
+  handleSession,
+  problem,
+  renderAt,
+  signInHeading,
+} from "./testing/router-harness";
 
 const path = "/financeiro/fila";
 const queueUrl = apiUrl("api/v1/orders/finance-queue");
@@ -24,7 +29,7 @@ const [first, second] = waitingOrders as [
 function handleQueue(
   options: {
     approve?: () => Response | Promise<Response>;
-    reject?: () => Response;
+    reject?: () => Response | Promise<Response>;
   } = {},
 ) {
   handleSession("FINANCE");
@@ -53,7 +58,7 @@ function handleQueue(
       async ({ params, request }) => {
         const id = String(params.id);
         api.rejections.push({ id, body: await request.json() });
-        const answer = options.reject?.();
+        const answer = await options.reject?.();
         if (answer) return answer;
         api.orders = api.orders.filter((order) => order.id !== id);
         return HttpResponse.json({
@@ -359,4 +364,233 @@ describe("finance queue page", () => {
     expect(await screen.findByText(/pedido recusado/i)).toBeVisible();
     expect(api.rejections).toHaveLength(1);
   });
+});
+
+const notAwaitingFinance = () =>
+  HttpResponse.json(
+    {
+      type: "urn:distrilux:problem:order-not-awaiting-finance",
+      title: "Conflict",
+      status: 409,
+    },
+    {
+      status: 409,
+      headers: { "Content-Type": "application/problem+json" },
+    },
+  );
+
+// jsdom has no native Escape handling for dialogs: the dialog `cancel` event
+// stands for the key.
+function pressEscape(dialog: HTMLElement) {
+  fireEvent(dialog, new Event("cancel", { cancelable: true }));
+}
+
+// Longer than the dialog's exit, so a wrongly started close has finished.
+const pastExit = () => new Promise((resolve) => setTimeout(resolve, 250));
+
+describe("finance queue PR review fixes", () => {
+  it("keeps the rejection dialog open while the request is open", async () => {
+    let answer: (response: Response) => void = () => undefined;
+    const api = handleQueue({
+      reject: () =>
+        new Promise<Response>((resolve) => {
+          answer = resolve;
+        }),
+    });
+    renderAt(path);
+    const user = userEvent.setup();
+
+    const row = await findRow(first.customer.name);
+    await user.click(within(row).getByRole("button", { name: "Recusar" }));
+    const dialog = await screen.findByRole("dialog", {
+      name: "Recusar pedido",
+    });
+    await user.type(within(dialog).getByLabelText(/motivo/i), "Sem limite");
+    await user.click(
+      within(dialog).getByRole("button", { name: "Recusar pedido" }),
+    );
+    await waitFor(() => expect(api.rejections).toHaveLength(1));
+
+    expect(
+      within(dialog).getByRole("button", { name: "Cancelar" }),
+    ).toBeDisabled();
+    pressEscape(dialog);
+    await pastExit();
+    expect(
+      screen.getByRole("dialog", { name: "Recusar pedido" }),
+    ).toBeVisible();
+    expect(dialog).not.toHaveAttribute("data-closing");
+
+    answer(
+      HttpResponse.json({
+        orderId: first.id,
+        status: "REJECTED",
+        rejectionReason: "Sem limite",
+      }),
+    );
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+  });
+
+  it("names the seller who will read the rejection reason", async () => {
+    handleQueue();
+    renderAt(path);
+    const user = userEvent.setup();
+
+    const row = await findRow(first.customer.name);
+    await user.click(within(row).getByRole("button", { name: "Recusar" }));
+    const dialog = await screen.findByRole("dialog", {
+      name: "Recusar pedido",
+    });
+    await user.type(
+      within(dialog).getByLabelText(/motivo/i),
+      "Cliente com títulos vencidos",
+    );
+    await user.click(
+      within(dialog).getByRole("button", { name: "Recusar pedido" }),
+    );
+
+    expect(
+      await screen.findByText(
+        "Pedido recusado. Ana Souza verá o motivo em Meus pedidos.",
+      ),
+    ).toBeVisible();
+    expect(screen.queryByText(/Mercado Sol verá/)).not.toBeInTheDocument();
+  });
+
+  it("says the seller will read the reason when the order has no seller", async () => {
+    handleQueue();
+    renderAt(path);
+    const user = userEvent.setup();
+    await findRow(first.customer.name);
+    await user.click(
+      screen.getByRole("button", { name: new RegExp(second.customer.name) }),
+    );
+
+    const row = await findRow(second.customer.name);
+    await user.click(within(row).getByRole("button", { name: "Recusar" }));
+    const dialog = await screen.findByRole("dialog", {
+      name: "Recusar pedido",
+    });
+    await user.type(within(dialog).getByLabelText(/motivo/i), "Sem limite");
+    await user.click(
+      within(dialog).getByRole("button", { name: "Recusar pedido" }),
+    );
+
+    expect(
+      await screen.findByText(
+        "Pedido recusado. O vendedor verá o motivo em Meus pedidos.",
+      ),
+    ).toBeVisible();
+  });
+
+  it("says that a rejected order was already decided and refreshes the list", async () => {
+    const api = handleQueue({ reject: notAwaitingFinance });
+    renderAt(path);
+    const user = userEvent.setup();
+
+    const row = await findRow(first.customer.name);
+    const readsBefore = api.reads;
+    await user.click(within(row).getByRole("button", { name: "Recusar" }));
+    const dialog = await screen.findByRole("dialog", {
+      name: "Recusar pedido",
+    });
+    await user.type(within(dialog).getByLabelText(/motivo/i), "Sem limite");
+    await user.click(
+      within(dialog).getByRole("button", { name: "Recusar pedido" }),
+    );
+
+    expect(await screen.findByText(/já foi decidido/i)).toBeVisible();
+    await waitFor(() => expect(api.reads).toBeGreaterThan(readsBefore));
+  });
+
+  it("says the order went back to the seller when the ERP refuses the approval", async () => {
+    handleQueue({
+      approve: () => HttpResponse.json(approvalResult("DRAFT", null)),
+    });
+    renderAt(path);
+    const user = userEvent.setup();
+
+    const row = await findRow(first.customer.name);
+    await user.click(within(row).getByRole("button", { name: "Aprovar" }));
+    await user.click(
+      await screen.findByRole("button", { name: "Aprovar e enviar ao ERP" }),
+    );
+
+    expect(await screen.findByText("Envio recusado pelo ERP")).toBeVisible();
+    expect(screen.getByText(/voltou ao vendedor como rascunho/i)).toBeVisible();
+  });
+
+  it("sends the approval once when it is confirmed twice before the answer", async () => {
+    let answer: (response: Response) => void = () => undefined;
+    const api = handleQueue({
+      approve: () =>
+        new Promise<Response>((resolve) => {
+          answer = resolve;
+        }),
+    });
+    renderAt(path);
+    const user = userEvent.setup();
+
+    const row = await findRow(first.customer.name);
+    await user.click(within(row).getByRole("button", { name: "Aprovar" }));
+    const confirm = await screen.findByRole("button", {
+      name: "Aprovar e enviar ao ERP",
+    });
+    fireEvent.click(confirm);
+    fireEvent.click(confirm);
+
+    expect(await screen.findByText("Enviando ao ERP")).toBeVisible();
+    answer(HttpResponse.json(approvalResult("SENT_TO_ERP", 70001)));
+    expect(
+      await screen.findByText("Pedido registrado com sucesso"),
+    ).toBeVisible();
+    expect(api.approvals).toEqual([first.id]);
+  });
+
+  it("follows the session handling when the queue answers 401", async () => {
+    const { session, identityRequests } = handleSession("FINANCE");
+    server.use(
+      http.get(apiUrl("api/v1/sync/status"), () => problem(500)),
+      http.get(queueUrl, () => {
+        session.active = false;
+        return problem(401);
+      }),
+    );
+    renderAt(path);
+
+    expect(
+      await screen.findByRole("heading", { name: signInHeading }),
+    ).toBeVisible();
+    expect(identityRequests.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it.each([
+    ["a date without offset", "2026-12-09T10:00:00"],
+    ["a date that is not ISO", "09/12/2026 10:00"],
+    ["text", "ontem"],
+  ])(
+    "treats %s as forwardedAt as an invalid answer of the queue",
+    async (_name, forwardedAt) => {
+      handleSession("FINANCE");
+      server.use(
+        http.get(apiUrl("api/v1/sync/status"), () => problem(500)),
+        http.get(queueUrl, () =>
+          HttpResponse.json({ orders: [{ ...first, forwardedAt }] }),
+        ),
+      );
+      renderAt(path);
+
+      expect(
+        await screen.findByText(
+          "Não foi possível carregar a fila do financeiro.",
+        ),
+      ).toBeVisible();
+      expect(
+        screen.getByRole("button", { name: "Tentar novamente" }),
+      ).toBeVisible();
+      expect(screen.queryByRole("article")).not.toBeInTheDocument();
+    },
+  );
 });

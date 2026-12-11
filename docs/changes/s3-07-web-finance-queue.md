@@ -20,6 +20,7 @@ Let the seller forward an order blocked for insufficient credit to finance, and 
 - `ErpCircuit` moved from the orders feature to `src/shared/components`, so the finance queue can show the send without importing another feature.
 - Orders feature: `forward-to-finance.tsx` and `use-forward-to-finance.ts`, shown in the builder summary only for an `insufficient-credit` refusal of the current revision; `forwardToFinance` endpoint; the order detail shows "Análise do financeiro" with the justification and the rejection reason; history texts for `finance-forwarded`, `finance-approved` and `finance-rejected`.
 - `justification` and `rejectionReason` are read as null when the backend does not send them.
+- PR review fixes (correcao-pr, 11/12, design D6): the forward waits as long as a send (30 s), carries the price confirmation and lists the new prices, keeps its dialog open while the request is open, re-reads the draft on any failure and opens the order detail when it is no longer a draft, and reports a refused session; the rejection dialog stays open while rejecting and its confirmation names the seller; `forwardedAt` is validated as an ISO date time with offset. `isNotForwardable` joins the order failure helpers.
 
 ## Resulting behavior
 
@@ -29,7 +30,7 @@ Let the seller forward an order blocked for insufficient credit to finance, and 
 
 ## Impact
 
-- Consumes the backend change `s3-07-finance-approval` (ADR-0018 in the backend). No shared code changed; the finance-queue feature imports no other feature.
+- Consumes the backend change `s3-07-finance-approval` (ADR-0022 in the backend). No shared code changed; the finance-queue feature imports no other feature.
 - The FINANCE menu entry now opens a working page.
 
 ## Validations executed
@@ -50,6 +51,7 @@ Let the seller forward an order blocked for insufficient credit to finance, and 
 - Forward dialog in the same shape: customer, total and excess (no available credit), warning, justification and one request on a repeated click. `src/app/order-finance-forward.test.tsx` red with 8 failing, then 12 passed; the order builder and finance queue e2e specs: 26 passed; `pnpm verify` and `pnpm test:coverage`: 2182 passed.
 - Finance analysis in the order detail, in the same look, with who forwarded and who decided from the status history: red with 2 failing, then 12 passed; after the rebase onto `develop`, the full `pnpm test:e2e` gave 309 passed, and `pnpm verify`, `pnpm test:coverage` and the `my-orders` and `finance-queue` specs passed with this change.
 - `pnpm exec playwright test e2e/finance-queue.spec.ts`: 2 passed (1280 px and 390 px, axe WCAG 2.1 AA with no violations on the list and the rejection dialog).
+- PR review fixes (11/12), after merging `develop`: Red in `src/app/order-finance-forward.test.tsx` (11 failing, the new ones) and `src/app/finance-queue.test.tsx` (6 failing; the rejection conflict, the `DRAFT` approval result, the repeated approval and the 401 on the queue already passed and now have tests); Green: 44 passed in both files, and the order, finance-queue and shared component suites passed. Refactor: the draft key comes from `draftQueryOptions` and `isNotForwardable` from the failure helpers. Gates: `pnpm format:check` passed; `pnpm verify` 2561 passed; `pnpm test:coverage` 2561 passed; `pnpm build` passed; `pnpm test:e2e` 345 passed and 2 failed in `e2e/my-orders.spec.ts` ("keeps the finance page at /pedidos without an order request" and "refuses an order detail to FINANCE without a request"), unchanged from `develop`, where S3-08 opened the orders page to FINANCE without updating them.
 - `pnpm test:e2e`: 275 passed (13.7 min), and 275 passed again after the synchronized-block fix (14.2 min).
 
 ## Related artifacts
@@ -58,7 +60,7 @@ Let the seller forward an order blocked for insufficient credit to finance, and 
 - Specifications: `openspec/changes/s3-07-web-finance-queue/specs/finance-queue/spec.md`, `openspec/changes/s3-07-web-finance-queue/specs/orders/spec.md`
 - Design: `openspec/changes/s3-07-web-finance-queue/design.md`
 - Tasks: `openspec/changes/s3-07-web-finance-queue/tasks.md`
-- ADR: Not applicable in this repository; the state model is ADR-0018 of the backend.
+- ADR: Not applicable in this repository; the state model is ADR-0022 of the backend.
 
 ## Usage
 

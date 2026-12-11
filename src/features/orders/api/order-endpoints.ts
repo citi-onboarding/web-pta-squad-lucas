@@ -53,12 +53,18 @@ export function submitOrder(
 export function forwardToFinance(
   client: ApiClient,
   orderId: string,
-  body: { draftRevision: string; justification: string },
+  body: {
+    draftRevision: string;
+    justification: string;
+    priceConfirmationId?: string;
+  },
 ) {
   return client.request(`${draftPath(orderId)}/forward`, {
     method: "POST",
     body,
     schema: forwardResultSchema,
+    // The server may check the current credit in the ERP, like a send.
+    timeoutMs: SUBMIT_TIMEOUT_MS,
   });
 }
 

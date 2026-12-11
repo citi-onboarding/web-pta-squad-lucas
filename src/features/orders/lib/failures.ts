@@ -5,6 +5,7 @@ import type { Refusal } from "../types/submission";
 
 const problemPrefix = "urn:distrilux:problem:";
 const notEditableType = `${problemPrefix}order-not-editable`;
+const notForwardableType = `${problemPrefix}order-not-forwardable`;
 const inactiveCustomerType = `${problemPrefix}customer-not-active`;
 const invalidProductType = `${problemPrefix}invalid-draft-product`;
 
@@ -78,6 +79,11 @@ export const notEditableReason =
 
 export function isNotEditable(error: Error | null) {
   return error !== null && problemType(error) === notEditableType;
+}
+
+// Finance can no longer receive this order (S3-07).
+export function isNotForwardable(error: Error) {
+  return problemType(error) === notForwardableType;
 }
 
 // Why the draft can no longer be edited, or null when it still can.
