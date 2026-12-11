@@ -205,6 +205,7 @@ describe("churn risk routes", () => {
                 daysOverdue: 5,
               },
             ],
+            erpRefreshedAt: "2026-12-10T15:30:00.000Z",
             newOrder: { allowed: true, reason: null },
             risk: {
               band: customer.band,

@@ -47,6 +47,7 @@ const card = {
       daysOverdue: 30,
     },
   ],
+  erpRefreshedAt: "2026-12-10T15:30:00.000Z",
   newOrder: { allowed: true, reason: null as string | null },
   risk: null,
 };
